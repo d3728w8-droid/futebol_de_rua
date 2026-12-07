@@ -1494,7 +1494,7 @@ window.NetTestAvatar={rainbowContact,prepareRainbow,rainbow:applyRainbow,gaze:ap
  }
  if(action==='hit'){o={aS:.22,shL:.45,shR:.45,elL:1.4,elR:1.4,thL:.18,knL:.36,thR:.15,knR:.30,tX:-.22*Math.sin(Math.PI*Math.min(1,time/.48)),hX:-.20}}
  if(blend>0){const base=moving?(stride??(fast?runningPose(walkTime):walkingPose(walkTime))):{aS:.16,elL:.08,elR:.08};for(const k in NEU)o[k]=(o[k]??NEU[k])*(1-blend)+(base[k]??NEU[k])*blend}
- setT(m,o);damp(m,1,1);m.g.rotation.x=0;
+ setT(m,o);damp(m,1,1);
  const sm=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
  if(action==='combo'){const pulse=(a,b,c)=>sm((time-a)/(b-a))*(1-sm((time-b)/(c-b))),cross=pulse(.48,.77,.96),leftHook=pulse(.96,1.25,1.50),rightHook=pulse(1.50,1.81,2.07),upper=pulse(2.07,2.40,2.78);m.an[0].rotation.y=m.fd*(-.10*leftHook-.14*upper)*(1-blend);m.an[1].rotation.y=-m.fd*(.23*cross+.18*rightHook)*(1-blend);
  }
@@ -4561,7 +4561,7 @@ function animateOwnPlayer(session,state,actor,move,dt){
  const turn=Math.atan2(Math.sin(direction-actor.angle),Math.cos(direction-actor.angle));
  updateMatchTurn(actor,turn,moving,moving,dt);
  actor.angle+=turn*Math.min(1,dt*13);
- actor.rig.g.rotation.y=actor.angle;
+ actor.rig.g.rotation.set(0,actor.angle,0);
  actor.time+=dt;
  const preview=session.localActionPose;
  const phase=preview?(performance.now()-preview.at)/1000:0;
@@ -4610,7 +4610,7 @@ function renderOnlineState(session,dt,move){
  const localPose=session.dedicated&&!snap&&!state.pause&&state.winner==null&&
   (motion===1||!!session.localActionPose&&motion===2&&session.localActionPose.kind==='combat');
  if(localPose)animateOwnPlayer(session,state,actorLocal,move,dt);
- else{actorLocal.turnAnim=null;actorLocal.angle=actorLocal.rig.g.rotation.y;}
+ else actorLocal.turnAnim=null;
  session.nodes.forEach((nodes,slot)=>nodes.forEach((node,index)=>{
   if(slot===local&&index>0&&localPose)return;
   if(session.dedicated&&slot===local&&index>0&&!snap){
@@ -4702,6 +4702,10 @@ function renderOnlineState(session,dt,move){
   }else q.fromArray(state.pose[local],3).normalize();
   node.quaternion.slerp(q,weight);
  }));
+ if(!localPose){
+  const forward=session.blendPoint.set(0,0,1).applyQuaternion(actorLocal.rig.g.quaternion);
+  if(forward.x*forward.x+forward.z*forward.z>.000001)actorLocal.angle=Math.atan2(forward.x,forward.z);
+ }
  session.lastLocalMotion=motion;
  if(!sample||motion)session.actionOffset.set(0,0,0);
  renderOnlineBall(session,state,dt,snap,sample);
@@ -4710,24 +4714,22 @@ function renderOnlineState(session,dt,move){
 function renderOnlineBall(session,state,dt,snap,sample=null){
  const position=session.ballPoint.fromArray(state.ball),moving=!state.pause&&state.winner==null;
  let from=state,to=state,t=1,extra=0;
- if(sample&&!snap&&moving){from=sample.a;to=sample.b;t=sample.t;extra=sample.extra||0;}
- // Show a confirmed local reception immediately, even if the pose buffer is behind.
- if(moving&&state.owner===session.localSlot){
-  from=to=state;t=1;extra=0;
- }else if(sample&&moving&&state.owner==null&&from.owner==null&&to.owner==null){
-  // Give a loose ball a shorter playback delay than the remote skeletons.
-  const stamp=Math.min(state.stamp+120,session.renderStamp+32);
-  if(stamp>=session.renderStamp){
-   const history=session.history;
-   for(let i=1;i<history.length&&to.stamp<stamp;i++){
-    const next=history[i];
-    if(next.stamp<=to.stamp)continue;
-    if(next.owner!=null||next.round!==state.round)break;
-    from=to;to=next;
-   }
-   t=T.MathUtils.clamp((stamp-from.stamp)/Math.max(1,to.stamp-from.stamp),0,1);
-   extra=to===state?Math.min(.12,Math.max(0,stamp-to.stamp)/1000):0;
+ if(snap||!moving||state.owner===session.localSlot){
+  session.ballStamp=state.stamp;
+ }else if(sample&&session.history.length){
+  const history=session.history;
+  const desired=session.renderStamp+(state.owner==null?32:0);
+  const last=session.ballStamp??desired;
+  // Ease back to buffered playback after an immediate local release.
+  const rate=T.MathUtils.clamp(1+(desired-last)*.008,.65,1.25);
+  const stamp=Math.max(history[0].stamp,Math.min(state.stamp+50,last+dt*1000*rate));
+  session.ballStamp=stamp;
+  to=history[history.length-1];from=history[history.length-2]??to;
+  for(let i=1;i<history.length;i++){
+   if(history[i].stamp>=stamp){from=history[i-1];to=history[i];break;}
   }
+  t=T.MathUtils.clamp((stamp-from.stamp)/Math.max(1,to.stamp-from.stamp),0,1);
+  extra=Math.max(0,stamp-to.stamp)/1000;
  }
 
  const owner=from.owner===to.owner||t>=1?to.owner:from.owner;
@@ -4768,7 +4770,7 @@ function renderOnlineBall(session,state,dt,snap,sample=null){
    if(to.ball[1]>groundY+ballRadius+.005||to.ballVelocity[1]>.05)position.y-=4.905*extra*extra;
   }
  }else if(moving&&!snap&&state.owner==null){
-  const age=T.MathUtils.clamp((performance.now()-session.stateReceivedAt)/1000,0,.09);
+  const age=T.MathUtils.clamp((performance.now()-session.stateReceivedAt)/1000,0,.05);
   position.addScaledVector(session.ballSpeed.fromArray(state.ballVelocity),age);
   if(state.ball[1]>groundY+ballRadius+.005||state.ballVelocity[1]>.05)position.y-=4.905*age*age;
  }
@@ -4783,7 +4785,7 @@ function renderOnlineBall(session,state,dt,snap,sample=null){
   // Carry the visible offset through the handoff, then remove it over several frames.
   const offset=session.ballHandoffOffset??=new T.Vector3();
   if(session.ballVisualOwner!==undefined&&session.ballVisualOwner!==owner){
-   offset.copy(football.position).sub(position).clampLength(0,1.2);
+   offset.copy(football.position).sub(position);
   }
   offset.multiplyScalar(Math.exp(-dt*(localControl?36:18)));
   position.add(offset);
@@ -4984,6 +4986,7 @@ function receiveOnlineData(session,event,link,viaFast=false,viaRelay=false){
   return;
  }
  const previousState=session.state,observed=received-m.stamp;
+ if(previousState?.owner===session.localSlot&&m.owner!==session.localSlot)session.ballStamp=m.stamp;
  if(previousState&&previousState.round!==m.round)session.moveHistory.length=0;
  if(previousState){
   const interval=Math.max(10,Math.min(200,m.stamp-previousState.stamp)),arrival=received-session.stateReceivedAt;
