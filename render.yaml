@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: futebol-de-rua
+    runtime: docker
+    plan: free
+    healthCheckPath: /

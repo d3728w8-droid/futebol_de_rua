@@ -1,0 +1,13 @@
+FUTEBOL DE RUA — MULTIPLAYER
+
+PUBLICAR NO RENDER
+1. Descompacte o ZIP.
+2. No GitHub, crie um repositório. Em “uploading an existing file” ou “Add file → Upload files”, envie os arquivos extraídos e confirme em “Commit changes”. O render.yaml e o Dockerfile precisam ficar na raiz.
+3. No painel do Render, escolha “New → Blueprint”. Conecte o GitHub e selecione o repositório.
+4. Confira o serviço futebol-de-rua e o plano Free. Clique em “Deploy Blueprint”.
+5. Quando o serviço aparecer como Live, abra seu endereço onrender.com nos dois aparelhos.
+
+COMO JOGAR
+Em Multiplayer, Partida rápida reúne 2 pessoas no 1×1 e 4 no 2×2. A busca usa travinha e 3 gols. O botão Cancelar e voltar retira você da fila.
+Sala personalizada permite definir as regras e compartilhar o código de 6 caracteres. Os times começam equilibrados. No 2×2, dá para trocar de lado enquanto houver vaga. A partida começa com as vagas preenchidas.
+Abra o mesmo endereço publicado nos dois aparelhos. O código de sala só funciona dentro daquele servidor. Ao sair de uma partida, os demais recebem um aviso.
