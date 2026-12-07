@@ -4360,7 +4360,7 @@ function onlineExit(session,message){
 }
 // Compact snapshots preserve millimetre positions and higher precision rotations.
 function encodeOnlineState(session,state){
- const actors=state.pose.length,nodes=state.pose[0].length/7,size=44+actors*4+14*(actors*nodes+1);
+ const actors=state.pose.length,nodes=state.pose[0].length/7,baseSize=44+actors*4+14*(actors*nodes+1),size=baseSize+(session.dedicated?6*actors:0);
  let view=session.encodedState;
  if(!view||view.byteLength!==size)view=session.encodedState=new DataView(new ArrayBuffer(size));
  view.setUint32(0,0x33565254,true);view.setUint8(4,actors);view.setUint8(5,nodes);
@@ -4373,12 +4373,19 @@ function encodeOnlineState(session,state){
  for(let i=0;i<actors;i++){view.setUint8(offset++,state.charge?.[i*2]??0);view.setUint16(offset,state.charge?.[i*2+1]??0,true);offset+=2;}
  const transform=values=>{for(let i=0;i<values.length;i++){const scale=i%7<3?1000:32767;view.setInt16(offset,Math.max(-32767,Math.min(32767,Math.round(values[i]*scale))),true);offset+=2;}};
  for(const values of state.pose)transform(values);transform(state.ball);
+ if(session.dedicated){
+  for(const link of session.links.values()){
+   const i=baseSize+link.slot*6;
+   view.setUint32(i,link.lastMoveSeq||0,true);
+   view.setUint16(i+4,Math.min(65535,Math.max(0,state.stamp-(link.lastMoveAt??state.stamp))),true);
+  }
+ }
  return view.buffer;
 }
 function decodeOnlineState(session,buffer){
  if(!session.nodes||buffer.byteLength<44||buffer.byteLength>8192)return null;
  const view=new DataView(buffer),actors=view.getUint8(4),nodes=view.getUint8(5);
- if(view.getUint32(0,true)!==0x33565254||actors!==session.nodes.length||nodes!==session.nodes[0].length||buffer.byteLength!==44+actors*4+14*(actors*nodes+1))return null;
+ if(view.getUint32(0,true)!==0x33565254||actors!==session.nodes.length||nodes!==session.nodes[0].length||![44+actors*4+14*(actors*nodes+1),44+actors*10+14*(actors*nodes+1)].includes(buffer.byteLength))return null;
  const score=[view.getInt16(28,true),view.getInt16(30,true)],owner=view.getInt8(6),winner=view.getInt8(7);
  const state={type:'state',pose:[],ball:[],ballVelocity:[],motion:[],charge:[],owner:owner<0?null:owner,winner:winner<0?null:winner,
   stamp:view.getFloat64(8,true),round:view.getUint32(16,true),seq:view.getUint32(20,true),pause:view.getFloat32(24,true),score:score[0]<0?null:score};
@@ -4388,6 +4395,10 @@ function decodeOnlineState(session,buffer){
  for(let i=0;i<actors;i++){state.charge.push(view.getUint8(offset++),view.getUint16(offset,true));offset+=2;}
  const transform=count=>{const values=new Array(count);for(let i=0;i<count;i++){values[i]=view.getInt16(offset,true)/(i%7<3?1000:32767);offset+=2;}return values;};
  for(let i=0;i<actors;i++)state.pose.push(transform(nodes*7));state.ball=transform(7);
+ if(buffer.byteLength===offset+actors*6){
+  const i=offset+session.localSlot*6;
+  state.moveAck=view.getUint32(i,true);state.moveAge=view.getUint16(i+4,true);
+ }
  return state;
 }
 function onlineStateChannel(link){return !link.reliableStates&&link.stateChannel?.readyState==='open'?link.stateChannel:link.channel;}
@@ -4407,6 +4418,11 @@ function sendOnline(session,message,only=null){
   const channel=message.type==='state'?onlineStateChannel(link):link.channel;
   if(channel?.readyState!=='open'||(message.type==='state'&&channel.bufferedAmount>(channel===link.stateChannel?1024:0))||(input&&channel.bufferedAmount>4096))continue;
   try{
+   if(session.dedicated&&input&&Number.isFinite(message.x)&&Number.isFinite(message.z)){
+    const history=session.moveHistory;
+    history.push({seq:message.inputSeq,at:now,x:message.x,z:message.z});
+    if(history.length>100)history.shift();
+   }
    channel.send(packet??=(message.type==='state'?encodeOnlineState(session,message):JSON.stringify(message)));
    // Recover silently dropped snapshots over the reliable channel. Probe the
    // fast path using a real snapshot, then return to it only after an ACK.
@@ -4446,6 +4462,17 @@ function onlineLocalAction(session,code,down,cancelled=false){
   delete session.held[kind];
  }
  const actor=match?.actors[session.localSlot];
+ if(session.dedicated&&actor&&!cancelled&&session.state?.motion[session.localSlot]===1&&!duelPlayPaused()){
+  const strike=kind==='combat'&&down;
+  const kick=kind!=='combat'&&!down&&match.owner===actor&&actor.charge?.code===code;
+  if(strike||kick){
+   session.localActionPose={kind,at:performance.now(),round:session.state.round};
+   if(kick){
+    actor.rig.g.userData.runningShot=!!actor.rig.g.userData.lastMoving;
+    actor.rig.g.userData.passShot=kind==='pass';
+   }
+  }
+ }
  if(actor&&kind!=='combat'){
   if(down){if(kind==='pass')beginMatchPassInput(actor,code);else beginMatchCharge(actor,kind,code);}
   else clearMatchCharge(actor);
@@ -4528,6 +4555,27 @@ function smoothOnlinePosition(current,target,weight,maxStep){
  const distance=current.distanceTo(target);
  if(distance>0)current.lerp(target,Math.min(weight,maxStep/distance));
 }
+function animateOwnPlayer(session,state,actor,move,dt){
+ const moving=move.lengthSq()>.01,owns=state.owner===session.localSlot;
+ const direction=moving?Math.atan2(move.x,move.z):actor.angle;
+ const turn=Math.atan2(Math.sin(direction-actor.angle),Math.cos(direction-actor.angle));
+ updateMatchTurn(actor,turn,moving,moving,dt);
+ actor.angle+=turn*Math.min(1,dt*13);
+ actor.rig.g.rotation.y=actor.angle;
+ actor.time+=dt;
+ const preview=session.localActionPose;
+ const phase=preview?(performance.now()-preview.at)/1000:0;
+ const kick=preview&&preview.kind!=='combat'?phase:-1;
+ const avatar=window.NetTestAvatar;
+ avatar.pose(actor.rig,actor.time,moving,moving,kick,-1,owns);
+ if(preview?.kind==='combat'){
+  const step=MATCH_COMBO_STEPS[0];
+  avatar.combat(actor.rig,'combo',Math.min(step.end,phase*1.30),moving,0,actor.time,moving);
+ }else if(kick<0){
+  if(actor.turnAnim&&moving)avatar.turn(actor.rig,actor.time,actor.turnAnim.clock,actor.turnAnim.mode,actor.turnAnim.sign,owns);
+  if(actor.charge&&owns)avatar.prepareCharge(actor.rig,actor.time,matchChargePower(actor.charge),moving,moving,actor.charge.kind);
+ }
+}
 function renderOnlineState(session,dt,move){
  const state=session.state;
  if(!state)return;
@@ -4555,8 +4603,19 @@ function renderOnlineState(session,dt,move){
   else node.position.lerp(p,weight);
   node.quaternion.slerp(q.fromArray(values,index+3).normalize(),weight);
  };
- const local=session.localSlot,motion=state.motion[local];
+ const local=session.localSlot,motion=state.motion[local],actorLocal=match.actors[local];
+ const preview=session.localActionPose;
+ if(preview&&(snap||state.pause||state.winner!=null||preview.round!==state.round||
+  performance.now()-preview.at>(preview.kind==='combat'?320:preview.kind==='pass'?460:420)))session.localActionPose=null;
+ const localPose=session.dedicated&&!snap&&!state.pause&&state.winner==null&&
+  (motion===1||!!session.localActionPose&&motion===2&&session.localActionPose.kind==='combat');
+ if(localPose)animateOwnPlayer(session,state,actorLocal,move,dt);
+ else{actorLocal.turnAnim=null;actorLocal.angle=actorLocal.rig.g.rotation.y;}
  session.nodes.forEach((nodes,slot)=>nodes.forEach((node,index)=>{
+  if(slot===local&&index>0&&localPose)return;
+  if(session.dedicated&&slot===local&&index>0&&!snap){
+   apply(node,state.pose[slot],index*7);return;
+  }
   // Keep limbs on one playback clock across run, punch and kick transitions.
   if(sample&&(slot!==local||index>0)){
    blendNode(node,sample.a.pose[slot],sample.b.pose[slot],index*7,sample.t,sample.extra,sample.b.stamp-sample.a.stamp);return;
@@ -4590,7 +4649,22 @@ function renderOnlineState(session,dt,move){
   // Follow the confirmed trajectory between arrivals instead of pulling toward
   // a stationary packet position throughout an otherwise continuous run.
   const history=session.history,prior=history?.[history.length-2];
-  if(moving&&prior&&prior.round===state.round&&prior.motion[local]===motion){
+  const historyInputs=session.moveHistory;
+  const confirmed=state.moveAck?historyInputs.findIndex(cmd=>cmd.seq===state.moveAck):-1;
+  const replay=confirmed>=0;
+  if(replay){
+   const start=historyInputs[confirmed].at+state.moveAge;
+   let cursor=Math.max(start,now-500);
+   const delta=session.unconfirmedMove.set(0,0,0);
+   for(let i=confirmed;i<historyInputs.length;i++){
+    const cmd=historyInputs[i],end=historyInputs[i+1]?.at??now;
+    if(end<=cursor)continue;
+    const seconds=(end-cursor)/1000;
+    delta.x+=cmd.x*seconds;delta.z+=cmd.z*seconds;cursor=end;
+   }
+   target.addScaledVector(delta,speed);
+  }
+  if(!replay&&moving&&prior&&prior.round===state.round&&prior.motion[local]===motion){
    const span=state.stamp-prior.stamp;
    if(span>=12&&span<=150){
     const velocity=session.rootVelocity.fromArray(state.pose[local]).sub(session.blendPoint.fromArray(prior.pose[local])).setY(0).multiplyScalar(1000/span);
@@ -4601,22 +4675,25 @@ function renderOnlineState(session,dt,move){
   if(moving)session.lastStickMotionAt=now;
   // After release, the last host sample may still predate the stop command.
   const waitingForStop=!moving&&(now-(session.lastStickMotionAt??-Infinity)) < Math.min(150,roundTrip+33);
-  const lead=Math.min(.85,.12+speed*(roundTrip+age)/1000);
+  const lead=replay?.10:Math.min(.85,.12+speed*(roundTrip+age)/1000);
   const distance=correction.length();
-  if(distance>0&&(!waitingForStop||distance>lead)){
+  const fresh=!session.dedicated||now-session.stateReceivedAt<150;
+  if(fresh&&distance>0&&(!waitingForStop||distance>lead)){
    const excess=Math.max(0,distance-lead);
    const correctionStep=distance*(1-Math.exp(-dt*(moving?1.2:10)))+excess*(1-Math.exp(-dt*12));
    // Keep reconciliation from cancelling the current stick displacement.
    // Large errors still converge, but normal reversals retain forward motion.
    let step=Math.min(correctionStep,dt*(speed+2));
-   if(moving&&distance<2.0){
+   if(moving&&(replay||distance<2.0)){
     const opposing=correction.dot(move)/Math.sqrt(move.lengthSq())/distance;
     if(opposing>0)step=Math.min(step,dt*speed*Math.sqrt(move.lengthSq())*.55/opposing);
    }
+   if(session.dedicated&&motion===1)step=Math.min(step,dt*(moving?speed*.16:2.5));
    desired.addScaledVector(correction,-step/distance);
   }
   matchMove(actor,desired.sub(previous).setY(0));
   node.position.y=T.MathUtils.lerp(node.position.y,target.y,weight);
+  if(localPose)return;
   if(moving&&motion===1){
    session.yawEuler.set(0,Math.atan2(move.x,move.z),0);
    q.setFromEuler(session.yawEuler);
@@ -4742,6 +4819,7 @@ function beginOnlineMatch(session,light){
  session.soundSentAt=new Map();
  session.simAt=performance.now();
  session.lastMove=new T.Vector3();
+ session.moveHistory=[];session.unconfirmedMove=new T.Vector3();
  session.previous=new T.Vector3();session.predicted=new T.Vector3();session.correction=new T.Vector3();
  session.actionOffset=new T.Vector3();session.lastLocalMotion=0;
  session.yawEuler=new T.Euler();
@@ -4831,6 +4909,11 @@ function receiveOnlineData(session,event,link,viaFast=false,viaRelay=false){
    if(!Number.isSafeInteger(m.inputSeq)||m.inputSeq<1||m.inputSeq<=(link.inputSequence||0))return;
    link.inputSequence=m.inputSeq;
   }
+  if(session.dedicated&&(sync||move)){
+   // Advance the previous command to the receipt time before switching direction.
+   advanceOnlineHost(session);
+   link.lastMoveSeq=m.inputSeq;link.lastMoveAt=performance.now();
+  }
   if(sync){
    link.move.set(T.MathUtils.clamp(m.x,-1,1),0,T.MathUtils.clamp(m.z,-1,1));if(link.move.lengthSq()>1)link.move.normalize();
    for(const kind of Object.keys(remoteActionKeys)){
@@ -4901,6 +4984,7 @@ function receiveOnlineData(session,event,link,viaFast=false,viaRelay=false){
   return;
  }
  const previousState=session.state,observed=received-m.stamp;
+ if(previousState&&previousState.round!==m.round)session.moveHistory.length=0;
  if(previousState){
   const interval=Math.max(10,Math.min(200,m.stamp-previousState.stamp)),arrival=received-session.stateReceivedAt;
   updateOnlinePlaybackDelay(session,interval,arrival);
@@ -4937,7 +5021,7 @@ function applyOnlineCharge(session){
   if(code){
    if(!a.charge||a.charge.kind!==kind||a.charge.code!==code){clearMatchCharge(a);beginMatchCharge(a,kind,code,received);}
    a.charge.start=received-m.charge[session.localSlot*2+1];a.charge.released=false;
-  }else if(a.charge||a.armed)clearMatchCharge(a);
+  }else if((a.charge||a.armed)&&!(session.dedicated&&a.charge&&session.held[a.charge.kind]))clearMatchCharge(a);
  }
 }
 function advanceOnlineHost(session){
@@ -4948,7 +5032,7 @@ function advanceOnlineHost(session){
  if(steps>=8)session.accumulator=Math.min(session.accumulator,1/60);
  if(now>=session.sendAt){
   // Preserve the 30 Hz cadence across uneven frames and skip missed sends.
-  const period=1000/30;
+  const period=session.dedicated?50:1000/30;
   session.sendAt+=period*(1+Math.floor((now-session.sendAt)/period));
   sendOnlineState(session);
  }
@@ -4959,8 +5043,9 @@ function updateOnlineMatch(session,dt){
  requestOnlineRelay(session,now);
  if(session.state&&now-session.stateReceivedAt>350)requestOnlineRefresh(session);
  const changed=move.distanceToSquared(session.lastMove)>.0025;
- if(now>=session.sendAt||(changed&&now>=session.sendAt-25)){
-  session.sendAt=now+33;
+ const heartbeat=session.dedicated?90:33;
+ if(now>=session.sendAt||(changed&&now>=session.sendAt-heartbeat+8)){
+  session.sendAt=now+heartbeat;
   session.lastMove.copy(move);
   sendOnline(session,{type:'move',x:move.x,z:move.z});
  }
@@ -5594,7 +5679,9 @@ if(globalThis.simulationOnly){
   };
   globalThis.stepSimulation=()=>{
    const now=performance.now();
-   for(const link of links.values())if(now-link.lastHeard>350)link.move.set(0,0,0);
+   for(const link of links.values()){
+    if(now-link.lastMoveAt>600){link.move.set(0,0,0);link.lastMoveSeq=0;}
+   }
    advanceOnlineHost(session);
   };
   globalThis.applyInput=(slot,data)=>receiveOnlineData(session,{data},links.get(slot));
