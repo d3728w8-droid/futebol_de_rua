@@ -2999,21 +2999,42 @@ function updatePlayerHealthBar(a){
   healthBarAssets??={
    plane:new T.PlaneGeometry(1,1),
    back:new T.MeshBasicMaterial({color:0x242024,depthWrite:false}),
-   fill:new T.MeshBasicMaterial({color:0x8be79a,depthWrite:false})
+   yellow:new T.MeshBasicMaterial({color:0xffce30,depthWrite:false}),
+   red:new T.MeshBasicMaterial({color:0xf34343,depthWrite:false})
   };
   const g=new T.Group(),back=new T.Mesh(healthBarAssets.plane,healthBarAssets.back);
-  const fill=new T.Mesh(healthBarAssets.plane,healthBarAssets.fill);
+  const fill=new T.Mesh(healthBarAssets.plane,healthBarAssets.yellow);
   back.scale.set(.54,.066,1);fill.scale.y=.041;fill.position.z=.003;
   g.add(back,fill);world.add(g);a.healthBar={g,fill};
  }
  const {g,fill}=a.healthBar,ratio=a.hp/PLAYER_MAX_HP;
  g.visible=true;a.rig.head.getWorldPosition(g.position);g.position.y+=.27;
  g.quaternion.copy(camera.quaternion);
+ fill.material=a.hp<=10?healthBarAssets.red:healthBarAssets.yellow;
  fill.visible=ratio>0;fill.scale.x=.50*ratio;fill.position.x=(ratio-1)*.25;
+}
+function poseMatchKnockdown(a){
+ const rig=a.rig,t=RECOVERY_SECONDS-a.stun;
+ const fall=T.MathUtils.smoothstep(t,0,.38);
+ const rise=T.MathUtils.smoothstep(t,.55,RECOVERY_SECONDS);
+ const tilt=1.48*fall*(1-rise);
+ const brace=fall*(1-T.MathUtils.smoothstep(t,1.05,1.45));
+ const crouch=Math.sin(Math.PI*rise);
+ window.NetTestAvatar.pose(rig,a.time,false,false,-1,-1,false);
+ rig.pel.rotation.z=tilt;
+ rig.pel.position.y=.93*Math.cos(tilt)+.20*Math.sin(tilt)-.20*crouch;
+ rig.tor.rotation.x+=.26*crouch;
+ rig.th[0].rotation.x+=rig.sgn*(.42*brace+.74*crouch);
+ rig.kn[0].rotation.x-=rig.sgn*(.75*brace+1.15*crouch);
+ rig.th[1].rotation.x+=rig.sgn*.58*crouch;
+ rig.kn[1].rotation.x-=rig.sgn*.96*crouch;
+ rig.sh[0].rotation.x+=rig.sgn*.68*brace;
+ rig.el[0].rotation.x+=rig.sgn*.92*brace*(1-rise);
+ rig.sh[0].rotation.z-=.36*brace*crouch;
 }
 function recoverPlayerHealth(a,dt){
  a.stun=Math.max(0,a.stun-dt);
- if(a.hp===0&&a.stun<1e-8){a.stun=0;a.hp=PLAYER_MAX_HP;a.healthBarUntil=0;}
+ if(a.hp===0&&a.stun<1e-8){a.stun=0;a.hp=PLAYER_MAX_HP;a.healthBarUntil=0;a.rig.pel.rotation.z=0;a.rig.pel.position.y=.93;}
 }
 const matchSweat=[],sweatPool=[];
 let matchSweatGeometry=null;
@@ -3211,7 +3232,7 @@ function checkDuelGoal(previous,current){
  return false;
 }
 function duelPlayPaused(){return match?.duelRules&&(match.duelRules.pause>0||match.duelRules.winner!=null);}
-function resetMatchPositions(possession=0){if(!match)return;match.stuckGoalTime=0;match.stuckGoalSide=0;if(match.online){match.online.round++;for(const link of match.online.links.values())link.move.set(0,0,0);}mobileMove.set(0,0);duelMoves.forEach(move=>move.set(0,0));keys={};match.afterComputerGoal=null;match.ballRelease=null;match.pull=null;match.ePress=null;match.secondPress=null;clearMatchCharge();match.pickupDelay=.15;match.selectionDelay=.25;resetBall();for(const a of match.actors){const x=match.size===1?0:match.size===2?(a.index===0?-1.35:1.35):[-2.25,0,2.25][a.index],z=(a.team? -1:1)*(3.2+(a.index%2)*2.0);a.rig.g.position.set(x,groundY,z);a.rig.g.rotation.set(0,a.team?0:Math.PI,0,'XYZ');a.angle=a.team?0:Math.PI;a.kick=-1;a.step=-1;a.stepCooldown=0;a.balanceWindow=0;a.aiMotion=null;a.footballPlay=null;a.carryTarget=null;a.nextFootballDecision=0;a.specialReady=0;a.seekFootball=0;a.minorHit=null;a.pullRecover=null;a.pullVulnerableUntil=0;a.turnAnim=null;a.juggle=null;a.juggleNextLeg=null;a.bodyTackle=null;a.tackleNext=0;a.aiComboTarget=null;a.aiComboRemaining=0;a.aiThreatTarget=null;a.aiThreatUntil=0;a.lastCombatPress=-100;a.combatFocus=null;a.combo=-1;a.comboDisarm=false;a.comboStep=0;a.comboNext=0;a.comboQueue=0;a.comboGrace=0;a.chest=-1;a.air=null;a.interruptedAir=null;a.armed=false;a.firstShotUntil=0;a.stun=0;a.hp=PLAYER_MAX_HP;a.healthBarUntil=0;a.hitPoseUntil=0;a.damage=null;a.damageRecoveryUntil=0;a.knockback.set(0,0,0);a.cooldown=.25;a.steal=.7;a.guardBreak=0;a.guardRecovery=0;a.guardPressure=0;a.hits.clear();a.rig.c={};a.rig.juggleApplied=false;updatePlayerHealthBar(a);}
+function resetMatchPositions(possession=0){if(!match)return;match.stuckGoalTime=0;match.stuckGoalSide=0;if(match.online){match.online.round++;for(const link of match.online.links.values())link.move.set(0,0,0);}mobileMove.set(0,0);duelMoves.forEach(move=>move.set(0,0));keys={};match.afterComputerGoal=null;match.ballRelease=null;match.pull=null;match.ePress=null;match.secondPress=null;clearMatchCharge();match.pickupDelay=.15;match.selectionDelay=.25;resetBall();for(const a of match.actors){const x=match.size===1?0:match.size===2?(a.index===0?-1.35:1.35):[-2.25,0,2.25][a.index],z=(a.team? -1:1)*(3.2+(a.index%2)*2.0);a.rig.g.position.set(x,groundY,z);a.rig.g.rotation.set(0,a.team?0:Math.PI,0,'XYZ');a.angle=a.team?0:Math.PI;a.kick=-1;a.step=-1;a.stepCooldown=0;a.balanceWindow=0;a.aiMotion=null;a.footballPlay=null;a.carryTarget=null;a.nextFootballDecision=0;a.specialReady=0;a.seekFootball=0;a.minorHit=null;a.pullRecover=null;a.pullVulnerableUntil=0;a.turnAnim=null;a.juggle=null;a.juggleNextLeg=null;a.bodyTackle=null;a.tackleNext=0;a.aiComboTarget=null;a.aiComboRemaining=0;a.aiThreatTarget=null;a.aiThreatUntil=0;a.lastCombatPress=-100;a.combatFocus=null;a.combo=-1;a.comboDisarm=false;a.comboStep=0;a.comboNext=0;a.comboQueue=0;a.comboGrace=0;a.chest=-1;a.air=null;a.interruptedAir=null;a.armed=false;a.firstShotUntil=0;a.stun=0;a.hp=PLAYER_MAX_HP;a.healthBarUntil=0;a.hitPoseUntil=0;a.rig.pel.rotation.z=0;a.rig.pel.position.y=.93;a.damage=null;a.damageRecoveryUntil=0;a.knockback.set(0,0,0);a.cooldown=.25;a.steal=.7;a.guardBreak=0;a.guardRecovery=0;a.guardPressure=0;a.hits.clear();a.rig.c={};a.rig.juggleApplied=false;updatePlayerHealthBar(a);}
  match.owner=match.actors.find(a=>a.team===(match.training?0:possession)&&a.index===0);match.controlled=match.online?match.actors[match.online.localSlot]:match.actors.find(a=>a.team===0&&a.index===0);attachMatchBall(match.owner);}
 function attachMatchBall(a){const lead=a.rig.g.userData.lastMoving?.10*Math.sin(a.time*20)**2:0;football.position.copy(a.rig.g.position);football.position.x+=Math.sin(a.angle)*(.46+lead);football.position.z+=Math.cos(a.angle)*(.46+lead);football.position.y=groundY+ballRadius;ballVelocity.set(0,0,0);collideGoals();
  const roll=carriedBallRoll;
@@ -3221,7 +3242,7 @@ function attachMatchBall(a){const lead=a.rig.g.userData.lastMoving?.10*Math.sin(
  }
  roll.owner=a;roll.root.copy(a.rig.g.position);roll.ball.copy(football.position);
  ballShadow.position.set(football.position.x,groundY+.004,football.position.z);}
-const MATCH_OFF_BALL_SPEED_MULTIPLIER=1.24;
+const MATCH_OFF_BALL_SPEED_MULTIPLIER=1.30;
 const MATCH_COMBO_STEPS=[{start:0,end:.48,impact:.31,hand:0,reach:1.25,damage:10},{start:.48,end:.96,impact:.77,hand:1,reach:1.25,damage:10},{start:.96,end:1.50,impact:1.25,hand:0,reach:1.18,damage:12},{start:1.50,end:2.07,impact:1.81,hand:1,reach:1.18,damage:12},{start:2.07,end:2.78,impact:2.40,hand:0,reach:1.15,damage:18}
 ];
 function isHumanActor(a){return a===match.controlled||match.local;}
@@ -3908,7 +3929,7 @@ function updateMatch(dt){if(!match)return;
 let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldMatchCombat();releaseEnemyToFootball();const bicycle=match.actors.find(a=>a.air?.type==='bicycle');if(bicycle&&bicycle.air.clock<bicycle.air.contact+(2.05-1.04)/2.7)dt*=.4;
  updateMatchCharges();match.pickupDelay=Math.max(0,match.pickupDelay-dt);match.selectionDelay=Math.max(0,match.selectionDelay-dt);
  const positionPlans=match.local?null:planMatchPositions();
- for(const a of match.actors){const human=isHumanActor(a);a.time+=dt;a.seekFootball=Math.max(0,(a.seekFootball||0)-dt);a.guardImpact=Math.max(0,(a.guardImpact||0)-dt);a.guardBreak=Math.max(0,(a.guardBreak||0)-dt);a.guardPressure=Math.max(0,(a.guardPressure||0)-dt*.25);a.guardRecovery=a.combo>=0?.25:Math.max(0,(a.guardRecovery||0)-dt);if(a.turnAnim){a.turnAnim.clock+=dt;if(a.turnAnim.clock>=.7)a.turnAnim=null;}a.balanceWindow=Math.max(0,(a.balanceWindow||0)-dt);a.stepCooldown=Math.max(0,(a.stepCooldown||0)-dt);if(a.step>=0){a.step+=dt;if(a.step>=.9||match.owner!==a){a.step=-1;a.rig.th.forEach(b=>b.rotation.y=0);}}a.cooldown=Math.max(0,a.cooldown-dt);a.steal=Math.max(0,a.steal-dt);recoverPlayerHealth(a,dt);if(a.hp===0){window.NetTestAvatar.pose(a.rig,a.time,false,false,-1,-1,false);a.rig.tor.rotation.x+=.30*Math.min(1,a.stun/.22);continue;}a.comboGrace=Math.max(0,(a.comboGrace||0)-dt);if(a.combo<0&&a.comboGrace===0)a.comboNext=0;updateAIFootballPlay(a);tryMatchBicycle(a);let movement=a.scratch.movement.set(0,0,0),fast=false;a.scratch.juggleVelocity.set(0,0,0);
+ for(const a of match.actors){const human=isHumanActor(a);a.time+=dt;a.seekFootball=Math.max(0,(a.seekFootball||0)-dt);a.guardImpact=Math.max(0,(a.guardImpact||0)-dt);a.guardBreak=Math.max(0,(a.guardBreak||0)-dt);a.guardPressure=Math.max(0,(a.guardPressure||0)-dt*.25);a.guardRecovery=a.combo>=0?.25:Math.max(0,(a.guardRecovery||0)-dt);if(a.turnAnim){a.turnAnim.clock+=dt;if(a.turnAnim.clock>=.7)a.turnAnim=null;}a.balanceWindow=Math.max(0,(a.balanceWindow||0)-dt);a.stepCooldown=Math.max(0,(a.stepCooldown||0)-dt);if(a.step>=0){a.step+=dt;if(a.step>=.9||match.owner!==a){a.step=-1;a.rig.th.forEach(b=>b.rotation.y=0);}}a.cooldown=Math.max(0,a.cooldown-dt);a.steal=Math.max(0,a.steal-dt);recoverPlayerHealth(a,dt);if(a.hp===0){poseMatchKnockdown(a);continue;}a.comboGrace=Math.max(0,(a.comboGrace||0)-dt);if(a.combo<0&&a.comboGrace===0)a.comboNext=0;updateAIFootballPlay(a);tryMatchBicycle(a);let movement=a.scratch.movement.set(0,0,0),fast=false;a.scratch.juggleVelocity.set(0,0,0);
   const heldRival=human&&a.combo>=0&&heldMatchCombat(a)
    ?nearestOnlineRival(a):null;
   if(!a.air&&a.stun<=0&&(a.kick<0||a.kick>(a.kind==='pass'?.14:.10)+.10)){
@@ -4654,7 +4675,7 @@ function renderOnlineState(session,dt,move){
   performance.now()-preview.at>320))session.localActionPose=null;
  const localPose=session.dedicated&&!(actorLocal.hitPoseUntil>performance.now())&&!juggleSample&&!snap&&!state.pause&&state.winner==null&&
   (motion===1||!!session.localActionPose&&motion===2&&session.localActionPose.kind==='combat');
- if(localPose)animateOwnPlayer(session,state,actorLocal,move,dt);
+ if(localPose){actorLocal.rig.pel.rotation.z=0;animateOwnPlayer(session,state,actorLocal,move,dt);}
  else actorLocal.turnAnim=null;
  session.nodes.forEach((nodes,slot)=>nodes.forEach((node,index)=>{
   if(slot===local&&index>0&&localPose)return;
