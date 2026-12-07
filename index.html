@@ -3568,8 +3568,30 @@ function planAICarry(a){
  }
  return a.footballPlay?.target||a.carryTarget||a.scratch.destination.set(p.x,groundY,goal);
 }
-function fireMatchKick(a){if(match.owner!==a){a.footballPlay=null;return;}playGameplaySound(a.kind==='pass'?'touch':'kick',football.position,a.kind==='pass'?.75:1);match.ballRelease={actor:a,time:a.time};if(fireAIFootballPlay(a))return;const goalZ=a.team?13:-13;if(a.kind==='shot'){const angle=a.angle,elevation=.025+a.lift*.875;ballVelocity.set(Math.sin(angle)*9.9*Math.cos(elevation),11*Math.sin(elevation),Math.cos(angle)*9.9*Math.cos(elevation));}
- else{const mates=matchPassReceivers(a).sort((b,c)=>b.rig.g.position.distanceToSquared(a.rig.g.position)-c.rig.g.position.distanceToSquared(a.rig.g.position)),receiver=mates.includes(a.passTarget)?a.passTarget:mates[0];a.passTarget=null;let angle=a.angle,distance=4;if(receiver){const delta=receiver.rig.g.position.clone().sub(football.position);if(!isHumanActor(a))angle=Math.atan2(delta.x,delta.z);distance=Math.hypot(delta.x,delta.z)}const vertical=.15+7.2*Math.sqrt(a.lift),height=Math.min(1.05,vertical*vertical/19.62*.65),flight=(vertical+Math.sqrt(Math.max(0,vertical*vertical-19.62*height)))/9.81,horizontal=a.lift>.02?Math.max(isHumanActor(a)?1+4.2*(1-T.MathUtils.clamp((a.lift-.20)/.15,0,1)):1,distance/Math.max(.10,flight)):Math.max(isHumanActor(a)?5.2:4.5,Math.sqrt(9+1.3*distance));ballVelocity.set(Math.sin(angle)*horizontal*.90,vertical,Math.cos(angle)*horizontal*.90);selectMatchPassReceiver(a,receiver);}
+function matchPassTarget(a){
+ const mates=matchPassReceivers(a);
+ return mates.includes(a.passTarget)?a.passTarget:mates.sort((b,c)=>b.rig.g.position.distanceToSquared(a.rig.g.position)-c.rig.g.position.distanceToSquared(a.rig.g.position))[0];
+}
+function setKickVelocity(velocity,kind,lift,angle,receiver,origin,human){
+ if(kind==='shot'){const elevation=.025+lift*.875;velocity.set(Math.sin(angle)*9.9*Math.cos(elevation),11*Math.sin(elevation),Math.cos(angle)*9.9*Math.cos(elevation));}
+ else{let distance=4;if(receiver){const delta=receiver.rig.g.position.clone().sub(origin);if(!human)angle=Math.atan2(delta.x,delta.z);distance=Math.hypot(delta.x,delta.z)}const vertical=.15+7.2*Math.sqrt(lift),height=Math.min(1.05,vertical*vertical/19.62*.65),flight=(vertical+Math.sqrt(Math.max(0,vertical*vertical-19.62*height)))/9.81,horizontal=lift>.02?Math.max(human?1+4.2*(1-T.MathUtils.clamp((lift-.20)/.15,0,1)):1,distance/Math.max(.10,flight)):Math.max(human?5.2:4.5,Math.sqrt(9+1.3*distance));velocity.set(Math.sin(angle)*horizontal*.90,vertical,Math.cos(angle)*horizontal*.90);}
+}
+// Only the local display uses this prediction. Possession, collisions and goals
+// continue to use the confirmed simulation.
+function previewOnlineKick(session,a,code){
+ const press=session.kickPress;
+ if(!press||press.used||press.code!==code||session.state?.owner!==session.localSlot||
+    session.state.motion[session.localSlot]!==1||a.hp<=0||duelPlayPaused())return;
+ press.used=true;
+ const now=performance.now(),kind=press.kind;
+ session.predictedKick={kind,at:now,contact:kind==='pass'?.14:.10,round:session.state.round,
+  lift:T.MathUtils.clamp((now-press.at)/600,0,1),origin:null,seen:false,released:false};
+ a.rig.g.userData.runningShot=!!a.rig.g.userData.lastMoving;
+ a.rig.g.userData.passShot=kind==='pass';
+}
+function fireMatchKick(a){if(match.owner!==a){a.footballPlay=null;return;}playGameplaySound(a.kind==='pass'?'touch':'kick',football.position,a.kind==='pass'?.75:1);match.ballRelease={actor:a,time:a.time};if(fireAIFootballPlay(a))return;const goalZ=a.team?13:-13;const receiver=a.kind==='pass'?matchPassTarget(a):null;
+ setKickVelocity(ballVelocity,a.kind,a.lift,a.angle,receiver,football.position,isHumanActor(a));
+ if(a.kind==='pass'){a.passTarget=null;selectMatchPassReceiver(a,receiver);}
  if(a.kind==='shot')varyAIShot(a);
  match.owner=null;match.lastTouch=a.team;match.pickupDelay=.20;a.cooldown=.6;ballSpin.set(ballVelocity.z/ballRadius,0,-ballVelocity.x/ballRadius);
 }
@@ -4528,8 +4550,15 @@ function onlineLocalAction(session,code,down,cancelled=false){
   session.localActionPose={kind,at:performance.now(),round:session.state.round};
  }
  if(actor&&kind!=='combat'){
-  if(down){if(kind==='pass')beginMatchPassInput(actor,code);else beginMatchCharge(actor,kind,code);}
-  else clearMatchCharge(actor);
+  if(down){
+   if(kind==='pass')beginMatchPassInput(actor,code);else beginMatchCharge(actor,kind,code);
+   if(actor.charge?.code===code&&session.state?.owner===session.localSlot)
+    session.kickPress={code,kind,at:performance.now(),used:false,round:session.state.round};
+  }else{
+   if(!cancelled)previewOnlineKick(session,actor,code);
+   if(session.kickPress?.code===code)session.kickPress=null;
+   clearMatchCharge(actor);
+  }
  }
  sendOnline(session,{type:'action',kind,down,cancelled});
 }
@@ -4567,7 +4596,7 @@ function sendOnlineState(session,only=null,fresh=false){
   packet.health[slot]=a.hp;
   const canPredict=!a.air&&!a.interruptedAir&&a.chest<0&&a.stun<=0
    &&a.kick<0&&a.step<0&&!a.bodyTackle&&!rules?.pause&&rules?.winner==null;
-  packet.motion[slot]=canPredict?(a.juggle?3:a.combo>=0?2:1):0;
+  packet.motion[slot]=a.kick>=0?4:canPredict?(a.juggle?3:a.combo>=0?2:1):0;
   packet.charge[slot*2]=a.charge?(a.charge.kind==='pass'?2:1):0;
   packet.charge[slot*2+1]=a.charge?Math.round(matchChargePower(a.charge)*600):0;
  }
@@ -4657,7 +4686,7 @@ function renderOnlineState(session,dt,move){
   else node.position.lerp(p,weight);
   node.quaternion.slerp(q.fromArray(values,index+3).normalize(),weight);
  };
- const local=session.localSlot,motion=state.motion[local],actorLocal=match.actors[local];
+ const local=session.localSlot,motion=state.motion[local]===4?0:state.motion[local],actorLocal=match.actors[local];
  // During a juggle the host has already solved the active foot against the ball.
  let juggleSample=null;
  if(sample&&session.dedicated&&session.history.length){
@@ -4673,12 +4702,27 @@ function renderOnlineState(session,dt,move){
  const preview=session.localActionPose;
  if(preview&&(motion===3||snap||state.pause||state.winner!=null||preview.round!==state.round||
   performance.now()-preview.at>320))session.localActionPose=null;
+ const kick=session.predictedKick;
+ if(kick){
+  const confirmed=state.motion[local]===4;
+  kick.seen||=confirmed;
+  kick.released||=state.owner!==local;
+  if(snap||state.pause||state.winner!=null||kick.round!==state.round||actorLocal.hp<=0||
+     (state.owner!=null&&state.owner!==local)||(!confirmed&&(kick.seen||kick.released||motion!==1))||
+     performance.now()-kick.at>1500)session.predictedKick=null;
+ }
  const localPose=session.dedicated&&!(actorLocal.hitPoseUntil>performance.now())&&!juggleSample&&!snap&&!state.pause&&state.winner==null&&
   (motion===1||!!session.localActionPose&&motion===2&&session.localActionPose.kind==='combat');
- if(localPose){actorLocal.rig.pel.rotation.z=0;animateOwnPlayer(session,state,actorLocal,move,dt);}
+ if(session.predictedKick){
+  const phase=(performance.now()-kick.at)/1000;
+  const moving=move.lengthSq()>.01;
+  actorLocal.time+=dt;
+  window.NetTestAvatar.pose(actorLocal.rig,actorLocal.time,moving,moving,
+   phase<=kick.contact+.32?phase:-1,-1,state.owner===local);
+ }else if(localPose){actorLocal.rig.pel.rotation.z=0;animateOwnPlayer(session,state,actorLocal,move,dt);}
  else actorLocal.turnAnim=null;
  session.nodes.forEach((nodes,slot)=>nodes.forEach((node,index)=>{
-  if(slot===local&&index>0&&localPose)return;
+  if(slot===local&&index>0&&(localPose||session.predictedKick))return;
   if(juggleSample&&slot===local&&index>0){
    blendNode(node,juggleSample.a.pose[local],juggleSample.b.pose[local],index*7,juggleSample.t);
    return;
@@ -4763,7 +4807,7 @@ function renderOnlineState(session,dt,move){
   }
   matchMove(actor,desired.sub(previous).setY(0));
   node.position.y=T.MathUtils.lerp(node.position.y,target.y,weight);
-  if(localPose)return;
+  if(localPose&&!session.predictedKick)return;
   if(moving&&(motion===1||motion===3)){
    session.yawEuler.set(0,Math.atan2(move.x,move.z),0);
    q.setFromEuler(session.yawEuler);
@@ -4788,11 +4832,16 @@ function renderOnlineBall(session,state,dt,snap,sample=null){
   session.ballStamp=state.stamp;
  }else if(sample&&session.history.length){
   const history=session.history;
-  const desired=session.renderStamp+(state.owner==null?32:0);
+  // Loose balls need only a short sample window on a steady connection.
+  const looseDelay=T.MathUtils.clamp((session.packetInterval??50)*.5+(session.packetJitter??0),24,85);
+  const desired=state.owner==null&&Number.isFinite(session.clockOffset)
+   ?performance.now()-session.clockOffset-looseDelay:session.renderStamp;
   const last=session.ballStamp??desired;
   // Ease back to buffered playback after an immediate local release.
   const rate=T.MathUtils.clamp(1+(desired-last)*.008,.65,1.25);
-  const stamp=Math.max(history[0].stamp,Math.min(state.stamp+50,last+dt*1000*rate));
+  const now=performance.now();
+  const elapsed=T.MathUtils.clamp((now-(session.ballFrameAt??now-dt*1000))/1000,0,.20);
+  const stamp=Math.max(history[0].stamp,Math.min(state.stamp+50,last+elapsed*1000*rate));
   session.ballStamp=stamp;
   to=history[history.length-1];from=history[history.length-2]??to;
   for(let i=1;i<history.length;i++){
@@ -4802,6 +4851,7 @@ function renderOnlineBall(session,state,dt,snap,sample=null){
   extra=Math.max(0,stamp-to.stamp)/1000;
  }
 
+ session.ballFrameAt=performance.now();
  const owner=from.owner===to.owner||t>=1?to.owner:from.owner;
  const localControl=moving&&owner===session.localSlot;
  if(owner!=null&&from.owner===to.owner){
@@ -4844,17 +4894,32 @@ function renderOnlineBall(session,state,dt,snap,sample=null){
   position.addScaledVector(session.ballSpeed.fromArray(state.ballVelocity),age);
   if(state.ball[1]>groundY+ballRadius+.005||state.ballVelocity[1]>.05)position.y-=4.905*age*age;
  }
+ const kick=session.predictedKick;
+ let forecasting=false;
+ if(kick&&!kick.released&&state.owner===session.localSlot){
+  const flight=(performance.now()-kick.at)/1000-kick.contact;
+  if(flight>=0){
+   if(!kick.origin){
+    const a=match.actors[session.localSlot];
+    kick.origin=position.clone();kick.velocity=new T.Vector3();
+    setKickVelocity(kick.velocity,kick.kind,kick.lift,a.angle,kick.kind==='pass'?matchPassTarget(a):null,kick.origin,true);
+   }
+   const t=Math.min(flight,.22);
+   position.copy(kick.origin).addScaledVector(kick.velocity,t);
+   position.y-=4.905*t*t;forecasting=true;
+  }
+ }
  position.x=T.MathUtils.clamp(position.x,-4.20+ballRadius,4.20-ballRadius);
  position.y=Math.max(groundY+ballRadius,position.y);
  position.z=T.MathUtils.clamp(position.z,-14.95+ballRadius,14.95-ballRadius);
  const weight=snap||!moving?1:1-Math.exp(-dt*(localControl?32:24));
  if(snap||!moving){football.position.copy(position);session.ballHandoffOffset?.set(0,0,0);}
  else{
-  const maxSpeed=owner==null?Math.max(10,Math.hypot(...to.ballVelocity)+5):10;
+  const maxSpeed=forecasting?kick.velocity.length()+5:owner==null?Math.max(10,Math.hypot(...to.ballVelocity)+5):10;
   // A new ownership reference can be ahead of the displayed foot after a late packet.
   // Carry the visible offset through the handoff, then remove it over several frames.
   const offset=session.ballHandoffOffset??=new T.Vector3();
-  if(session.ballVisualOwner!==undefined&&session.ballVisualOwner!==owner){
+  if((session.forecastBall&&!forecasting)||(session.ballVisualOwner!==undefined&&session.ballVisualOwner!==owner)){
    offset.copy(football.position).sub(position);
   }
   offset.multiplyScalar(Math.exp(-dt*(localControl?36:18)));
@@ -4862,11 +4927,13 @@ function renderOnlineBall(session,state,dt,snap,sample=null){
   position.x=T.MathUtils.clamp(position.x,-4.20+ballRadius,4.20-ballRadius);
   position.z=T.MathUtils.clamp(position.z,-14.95+ballRadius,14.95-ballRadius);
   position.y=Math.max(groundY+ballRadius,position.y);
-  smoothOnlinePosition(football.position,position,weight,dt*maxSpeed);
+  // The target is already interpolated. Follow it in this frame and limit
+  // only large corrections, such as a reversal after a missing packet.
+  smoothOnlinePosition(football.position,position,1,dt*maxSpeed);
  }
  session.rotation.fromArray(from.ball,3).normalize().slerp(session.blendRotation.fromArray(to.ball,3).normalize(),t);
  football.quaternion.slerp(session.rotation,weight);
- session.ballVisualOwner=owner;
+ session.forecastBall=forecasting;session.ballVisualOwner=owner;
  // Play remote net impacts when the displayed ball reaches the contact area.
  const pending=session.pendingNetImpacts;
  if(pending?.length){
@@ -5042,7 +5109,7 @@ function receiveOnlineData(session,event,link,viaFast=false,viaRelay=false){
   ||!m.pose.every((values,i)=>finiteArray(values,session.nodes[i].length*7))
   ||!finiteArray(m.ball,7)||!finiteArray(m.ballVelocity,3)||(m.score!==null&&!finiteArray(m.score,2))||!Number.isFinite(m.pause)||!Number.isSafeInteger(m.round)||!Number.isFinite(m.stamp)
   ||(m.owner!==null&&(!Number.isInteger(m.owner)||!match.actors[m.owner]))
-  ||![0,1,2,null].includes(m.winner)||!finiteArray(m.motion,match.actors.length)||!m.motion.every(v=>[0,1,2,3].includes(v)))return;
+  ||![0,1,2,null].includes(m.winner)||!finiteArray(m.motion,match.actors.length)||!m.motion.every(v=>[0,1,2,3,4].includes(v)))return;
  if(viaFast){
   if(performance.now()-(session.reliableStateAt??-Infinity)<4000&&performance.now()-(link.fastAckAt??-Infinity)>=500){
    link.fastAckAt=performance.now();sendOnline(session,{type:'fastStateAck',seq:m.seq},link);
@@ -5134,6 +5201,10 @@ function updateOnlineMatch(session,dt){
  const elapsed=session.guestFrameAt==null?dt:(now-session.guestFrameAt)/1000;
  session.guestFrameAt=now;
  applyOnlineCharge(session);
+ const press=session.kickPress;
+ if(press&&press.round!==session.state?.round)session.kickPress=null;
+ else if(press&&!press.used&&session.held[press.kind]===press.code&&now-press.at>=600)
+  previewOnlineKick(session,match.actors[session.localSlot],press.code);
  renderOnlineState(session,T.MathUtils.clamp(elapsed,0,.065),move);
 }
 function roomTeamCounts(session){
