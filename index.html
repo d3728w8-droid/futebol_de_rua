@@ -1828,7 +1828,7 @@ function updateMatchVisibility(){
  if(!match)return;
  for(const actor of match.actors){
   const point=matchVisibility.point.copy(actor.rig.g.position);point.y+=.9;
-  actor.visualVisible=visibleMatchPoint(point,2.15);actor.rig.g.visible=actor.visualVisible;
+  actor.visualVisible=visibleMatchPoint(point,2.15);actor.rig.g.visible=actor.visualVisible;updatePlayerHealthBar(actor);
  }
 }
 function animateMatchActor(actor){
@@ -2990,7 +2990,31 @@ function updateStreetChildren(dt){
   m.g.position.y=.135;m.g.updateMatrixWorld(true);let lowest=Infinity;for(const foot of m.an)for(const z of [-.07,.17])lowest=Math.min(lowest,new T.Vector3(0,-.065,m.fd*z).applyMatrix4(foot.matrixWorld).y);m.g.position.y+=.135-lowest;
  }
 }
-function updatePlayerHealthBar(a){}
+const PLAYER_MAX_HP=30, PUNCH_DAMAGE=5, RECOVERY_SECONDS=1.5;
+let healthBarAssets;
+function updatePlayerHealthBar(a){
+ const visible=a.visualVisible&&(a.hp===0||performance.now()<a.healthBarUntil);
+ if(!visible){if(a.healthBar)a.healthBar.g.visible=false;return;}
+ if(!a.healthBar){
+  healthBarAssets??={
+   plane:new T.PlaneGeometry(1,1),
+   back:new T.MeshBasicMaterial({color:0x242024,depthWrite:false}),
+   fill:new T.MeshBasicMaterial({color:0x8be79a,depthWrite:false})
+  };
+  const g=new T.Group(),back=new T.Mesh(healthBarAssets.plane,healthBarAssets.back);
+  const fill=new T.Mesh(healthBarAssets.plane,healthBarAssets.fill);
+  back.scale.set(.54,.066,1);fill.scale.y=.041;fill.position.z=.003;
+  g.add(back,fill);world.add(g);a.healthBar={g,fill};
+ }
+ const {g,fill}=a.healthBar,ratio=a.hp/PLAYER_MAX_HP;
+ g.visible=true;a.rig.head.getWorldPosition(g.position);g.position.y+=.27;
+ g.quaternion.copy(camera.quaternion);
+ fill.visible=ratio>0;fill.scale.x=.50*ratio;fill.position.x=(ratio-1)*.25;
+}
+function recoverPlayerHealth(a,dt){
+ a.stun=Math.max(0,a.stun-dt);
+ if(a.hp===0&&a.stun<1e-8){a.stun=0;a.hp=PLAYER_MAX_HP;a.healthBarUntil=0;}
+}
 const matchSweat=[],sweatPool=[];
 let matchSweatGeometry=null;
 function prepareMatchEffects(){
@@ -3041,11 +3065,16 @@ function updateMatchSweat(dt,clear=false){
 }
 function isMatchGuarding(a){return false;}
 function applyMatchDamage(victim,attacker,amount){
- if(!victim)return;
- victim.hp=Math.max(1,victim.hp-amount);victim.stun=0;victim.damage=null;victim.minorHit=null;victim.knockback.set(0,0,0);
+ if(!victim||victim.hp<=0)return;
+ victim.hp=Math.max(0,victim.hp-PUNCH_DAMAGE);victim.healthBarUntil=performance.now()+2500;
+ if(victim.hp===0){
+  victim.stun=RECOVERY_SECONDS;cancelMatchCombo(victim);stopMatchPull(victim);
+  victim.bodyTackle=null;victim.step=-1;victim.chest=-1;
+ }
+ victim.damage=null;victim.minorHit=null;victim.knockback.set(0,0,0);
  const kind=amount===14?'hitLeg':amount>=18?'hitBody':'hitHead';const offset=attacker.rig.g.position.clone().sub(victim.rig.g.position);
  const lateral=offset.lengthSq()>1e-8?offset.normalize().dot(new T.Vector3(Math.cos(victim.angle),0,-Math.sin(victim.angle))):0;
- victim.minorHit={clock:0,kind,lateral};
+ victim.minorHit=victim.hp>0?{clock:0,kind,lateral}:null;
  spawnMatchSweat(victim,kind,attacker);
 }
 function initializeGameModes(){for(let n=1;n<=1;n++)$('mode'+n).onclick=()=>startMatch(n);$('modeTrain').onclick=()=>startMatch(1,true);$('modeLocal').onclick=()=>startMatch(1,false,true);$('modeDuelTouch').onclick=()=>startMatch(1,false,true,true);
@@ -3116,7 +3145,7 @@ function updateRoomClock(session,stamp){
 }
 function newGoalRules(first){return {score:[0,0],pause:0,conceded:null,winner:null,first};}
 function startMatch(size,training=false,local=false,duelTouch=false,first=0,online=null){if(size!==1&&!(online&&size===2))return;closeWarmup();leaveMatch();miniGoals(online?.limits.goalType||"small");$('courtPreview').hidden=true;syncLobbyMusic();$('modeLobby').hidden=false;const actors=[];for(let team=0;team<(training?1:2);team++)for(let i=0;i<size;i++){
- const player=i===0?matchTestPlayers[team]:onlineTeamPartners[team],rig=getCourtRig(team,i);rig.g.visible=true;rig.g.name=player.name;world.add(rig.g);actors.push({rig,scratch:makeActorScratch(),ballBody:makeBallBodyPool(),visualVisible:true,team,index:i,onlineSlot:actors.length,time:0,angle:team?0:Math.PI,kick:-1,kind:'shot',lift:0,fired:false,cooldown:0,steal:0,combo:-1,comboStep:0,comboNext:0,comboQueue:0,comboGrace:0,hits:new Set(),stun:0,chest:-1,air:null,armed:false,hp:100,damage:null,knockback:new T.Vector3(),healthBar:null});}
+ const player=i===0?matchTestPlayers[team]:onlineTeamPartners[team],rig=getCourtRig(team,i);rig.g.visible=true;rig.g.name=player.name;world.add(rig.g);actors.push({rig,scratch:makeActorScratch(),ballBody:makeBallBodyPool(),visualVisible:true,team,index:i,onlineSlot:actors.length,time:0,angle:team?0:Math.PI,kick:-1,kind:'shot',lift:0,fired:false,cooldown:0,steal:0,combo:-1,comboStep:0,comboNext:0,comboQueue:0,comboGrace:0,hits:new Set(),stun:0,chest:-1,air:null,armed:false,hp:PLAYER_MAX_HP,damage:null,knockback:new T.Vector3(),healthBar:null});}
  for(const actor of actors){
   actor.contactShadow=createPlayerShadow(actor.team*3+actor.index);
   world.add(actor.contactShadow);
@@ -3182,7 +3211,7 @@ function checkDuelGoal(previous,current){
  return false;
 }
 function duelPlayPaused(){return match?.duelRules&&(match.duelRules.pause>0||match.duelRules.winner!=null);}
-function resetMatchPositions(possession=0){if(!match)return;match.stuckGoalTime=0;match.stuckGoalSide=0;if(match.online){match.online.round++;for(const link of match.online.links.values())link.move.set(0,0,0);}mobileMove.set(0,0);duelMoves.forEach(move=>move.set(0,0));keys={};match.afterComputerGoal=null;match.ballRelease=null;match.pull=null;match.ePress=null;match.secondPress=null;clearMatchCharge();match.pickupDelay=.15;match.selectionDelay=.25;resetBall();for(const a of match.actors){const x=match.size===1?0:match.size===2?(a.index===0?-1.35:1.35):[-2.25,0,2.25][a.index],z=(a.team? -1:1)*(3.2+(a.index%2)*2.0);a.rig.g.position.set(x,groundY,z);a.rig.g.rotation.set(0,a.team?0:Math.PI,0,'XYZ');a.angle=a.team?0:Math.PI;a.kick=-1;a.step=-1;a.stepCooldown=0;a.balanceWindow=0;a.aiMotion=null;a.footballPlay=null;a.carryTarget=null;a.nextFootballDecision=0;a.specialReady=0;a.seekFootball=0;a.minorHit=null;a.pullRecover=null;a.pullVulnerableUntil=0;a.turnAnim=null;a.juggle=null;a.juggleNextLeg=null;a.bodyTackle=null;a.tackleNext=0;a.aiComboTarget=null;a.aiComboRemaining=0;a.aiThreatTarget=null;a.aiThreatUntil=0;a.lastCombatPress=-100;a.combatFocus=null;a.combo=-1;a.comboDisarm=false;a.comboStep=0;a.comboNext=0;a.comboQueue=0;a.comboGrace=0;a.chest=-1;a.air=null;a.interruptedAir=null;a.armed=false;a.firstShotUntil=0;a.stun=0;a.hp=100;a.damage=null;a.damageRecoveryUntil=0;a.knockback.set(0,0,0);a.cooldown=.25;a.steal=.7;a.guardBreak=0;a.guardRecovery=0;a.guardPressure=0;a.hits.clear();a.rig.c={};a.rig.juggleApplied=false;updatePlayerHealthBar(a);}
+function resetMatchPositions(possession=0){if(!match)return;match.stuckGoalTime=0;match.stuckGoalSide=0;if(match.online){match.online.round++;for(const link of match.online.links.values())link.move.set(0,0,0);}mobileMove.set(0,0);duelMoves.forEach(move=>move.set(0,0));keys={};match.afterComputerGoal=null;match.ballRelease=null;match.pull=null;match.ePress=null;match.secondPress=null;clearMatchCharge();match.pickupDelay=.15;match.selectionDelay=.25;resetBall();for(const a of match.actors){const x=match.size===1?0:match.size===2?(a.index===0?-1.35:1.35):[-2.25,0,2.25][a.index],z=(a.team? -1:1)*(3.2+(a.index%2)*2.0);a.rig.g.position.set(x,groundY,z);a.rig.g.rotation.set(0,a.team?0:Math.PI,0,'XYZ');a.angle=a.team?0:Math.PI;a.kick=-1;a.step=-1;a.stepCooldown=0;a.balanceWindow=0;a.aiMotion=null;a.footballPlay=null;a.carryTarget=null;a.nextFootballDecision=0;a.specialReady=0;a.seekFootball=0;a.minorHit=null;a.pullRecover=null;a.pullVulnerableUntil=0;a.turnAnim=null;a.juggle=null;a.juggleNextLeg=null;a.bodyTackle=null;a.tackleNext=0;a.aiComboTarget=null;a.aiComboRemaining=0;a.aiThreatTarget=null;a.aiThreatUntil=0;a.lastCombatPress=-100;a.combatFocus=null;a.combo=-1;a.comboDisarm=false;a.comboStep=0;a.comboNext=0;a.comboQueue=0;a.comboGrace=0;a.chest=-1;a.air=null;a.interruptedAir=null;a.armed=false;a.firstShotUntil=0;a.stun=0;a.hp=PLAYER_MAX_HP;a.healthBarUntil=0;a.hitPoseUntil=0;a.damage=null;a.damageRecoveryUntil=0;a.knockback.set(0,0,0);a.cooldown=.25;a.steal=.7;a.guardBreak=0;a.guardRecovery=0;a.guardPressure=0;a.hits.clear();a.rig.c={};a.rig.juggleApplied=false;updatePlayerHealthBar(a);}
  match.owner=match.actors.find(a=>a.team===(match.training?0:possession)&&a.index===0);match.controlled=match.online?match.actors[match.online.localSlot]:match.actors.find(a=>a.team===0&&a.index===0);attachMatchBall(match.owner);}
 function attachMatchBall(a){const lead=a.rig.g.userData.lastMoving?.10*Math.sin(a.time*20)**2:0;football.position.copy(a.rig.g.position);football.position.x+=Math.sin(a.angle)*(.46+lead);football.position.z+=Math.cos(a.angle)*(.46+lead);football.position.y=groundY+ballRadius;ballVelocity.set(0,0,0);collideGoals();
  const roll=carriedBallRoll;
@@ -3228,7 +3257,7 @@ function updateMatchComboMovement(a,movement){
  if(!a.comboMoveDirection)a.comboMoveDirection=direction;
 }
 function pressMatchCombo(a,disarm=false){
- if(!a||a.air||a.kick>=0||a.stun>0||a.chest>=0)return;
+ if(!a||a.hp===0||a.air||a.kick>=0||a.stun>0||a.chest>=0)return;
  clearMatchCharge(a);a.juggle=null;a.comboDisarm=disarm;
  if(a.combo>=0){a.comboQueue=Math.min(MATCH_COMBO_STEPS.length-1-a.comboStep,(a.comboQueue||0)+1);return;}
  a.comboStep=a.comboGrace>0?(a.comboNext||0):0;a.combo=MATCH_COMBO_STEPS[a.comboStep].start;a.comboQueue=0;a.comboGrace=0;a.hits.clear();a.strikeAngle=a.angle;a.comboMoveDirection=isHumanActor(a)?matchComboMoveIntent(a):null;a.comboMovementStopped=false;
@@ -3390,6 +3419,7 @@ function matchKeyDown(e){
  if(e.code==='Tab'&&!match.local){match.selectionDelay=.6;clearMatchCharge(match.controlled);return;}
  if(!action)return;
  const {actor:a,kind}=action;
+ if(a.hp===0)return;
  if(kind==='combat'){
   if(match.owner===a){
    match[combatPressSlot(a)]={actor:a,code:e.code,rainbowAt:a.time+.35};
@@ -3709,7 +3739,7 @@ function updateMatchBodyTackle(a,dt){const t=a.bodyTackle;if(!t)return;t.clock+=
 function findMatchStrikeTarget(a,step){
  const result=a.scratch.strike,human=isHumanActor(a),reach=step.reach+(human?.12:0),cone=human?.60:.68;
  const angle=a.strikeAngle??a.angle,fx=Math.sin(angle),fz=Math.cos(angle);let victim=null,distance=Infinity,alignment=0;
- for(const b of match.actors){if(b.team===a.team)continue;
+ for(const b of match.actors){if(b.team===a.team||b.hp===0)continue;
   const dx=b.rig.g.position.x-a.rig.g.position.x,dz=b.rig.g.position.z-a.rig.g.position.z,gap=Math.hypot(dx,dz),dot=gap>.001?(dx*fx+dz*fz)/gap:1;
   if(gap<reach&&dot>cone&&gap<distance){victim=b;distance=gap;alignment=dot;}
  }
@@ -3747,7 +3777,7 @@ function isPlayerContinuingStrikes(){
 function releaseEnemyToFootball(){
  if(match.local||isPlayerContinuingStrikes())return;
  for(const a of match.actors){if(a===match.controlled||!a.aiThreatTarget)continue;
-  cancelMatchCombo(a);a.aiComboRemaining=0;a.aiThreatTarget=null;a.aiThreatUntil=0;a.damage=null;a.stun=0;a.knockback.set(0,0,0);if(a.hp<=0)a.hp=50;
+  cancelMatchCombo(a);a.aiComboRemaining=0;a.aiThreatTarget=null;a.aiThreatUntil=0;a.damage=null;a.knockback.set(0,0,0);
   a.cooldown=0;a.rig.g.userData.cancelComboPose=true;
   resetAIMotion(a,0).target.copy(football.position);
  }
@@ -3878,7 +3908,7 @@ function updateMatch(dt){if(!match)return;
 let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldMatchCombat();releaseEnemyToFootball();const bicycle=match.actors.find(a=>a.air?.type==='bicycle');if(bicycle&&bicycle.air.clock<bicycle.air.contact+(2.05-1.04)/2.7)dt*=.4;
  updateMatchCharges();match.pickupDelay=Math.max(0,match.pickupDelay-dt);match.selectionDelay=Math.max(0,match.selectionDelay-dt);
  const positionPlans=match.local?null:planMatchPositions();
- for(const a of match.actors){const human=isHumanActor(a);a.time+=dt;a.seekFootball=Math.max(0,(a.seekFootball||0)-dt);a.guardImpact=Math.max(0,(a.guardImpact||0)-dt);a.guardBreak=Math.max(0,(a.guardBreak||0)-dt);a.guardPressure=Math.max(0,(a.guardPressure||0)-dt*.25);a.guardRecovery=a.combo>=0?.25:Math.max(0,(a.guardRecovery||0)-dt);if(a.turnAnim){a.turnAnim.clock+=dt;if(a.turnAnim.clock>=.7)a.turnAnim=null;}a.balanceWindow=Math.max(0,(a.balanceWindow||0)-dt);a.stepCooldown=Math.max(0,(a.stepCooldown||0)-dt);if(a.step>=0){a.step+=dt;if(a.step>=.9||match.owner!==a){a.step=-1;a.rig.th.forEach(b=>b.rotation.y=0);}}a.cooldown=Math.max(0,a.cooldown-dt);a.steal=Math.max(0,a.steal-dt);a.stun=Math.max(0,a.stun-dt);a.comboGrace=Math.max(0,(a.comboGrace||0)-dt);if(a.combo<0&&a.comboGrace===0)a.comboNext=0;updateAIFootballPlay(a);tryMatchBicycle(a);let movement=a.scratch.movement.set(0,0,0),fast=false;a.scratch.juggleVelocity.set(0,0,0);
+ for(const a of match.actors){const human=isHumanActor(a);a.time+=dt;a.seekFootball=Math.max(0,(a.seekFootball||0)-dt);a.guardImpact=Math.max(0,(a.guardImpact||0)-dt);a.guardBreak=Math.max(0,(a.guardBreak||0)-dt);a.guardPressure=Math.max(0,(a.guardPressure||0)-dt*.25);a.guardRecovery=a.combo>=0?.25:Math.max(0,(a.guardRecovery||0)-dt);if(a.turnAnim){a.turnAnim.clock+=dt;if(a.turnAnim.clock>=.7)a.turnAnim=null;}a.balanceWindow=Math.max(0,(a.balanceWindow||0)-dt);a.stepCooldown=Math.max(0,(a.stepCooldown||0)-dt);if(a.step>=0){a.step+=dt;if(a.step>=.9||match.owner!==a){a.step=-1;a.rig.th.forEach(b=>b.rotation.y=0);}}a.cooldown=Math.max(0,a.cooldown-dt);a.steal=Math.max(0,a.steal-dt);recoverPlayerHealth(a,dt);if(a.hp===0){window.NetTestAvatar.pose(a.rig,a.time,false,false,-1,-1,false);a.rig.tor.rotation.x+=.30*Math.min(1,a.stun/.22);continue;}a.comboGrace=Math.max(0,(a.comboGrace||0)-dt);if(a.combo<0&&a.comboGrace===0)a.comboNext=0;updateAIFootballPlay(a);tryMatchBicycle(a);let movement=a.scratch.movement.set(0,0,0),fast=false;a.scratch.juggleVelocity.set(0,0,0);
   const heldRival=human&&a.combo>=0&&heldMatchCombat(a)
    ?nearestOnlineRival(a):null;
   if(!a.air&&a.stun<=0&&(a.kick<0||a.kick>(a.kind==='pass'?.14:.10)+.10)){
@@ -3945,13 +3975,12 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
   const pull=match.pull;
   if(pull&&(pull.actor===a||pull.victim===a)&&!a.air&&a.combo<0&&a.kick<0){window.NetTestAvatar.pullPose(a.rig,Math.min(.88,pull.clock),pull.victim===a,!!a.rig.g.userData.lastMoving,a.time);}
   else if(a.pullRecover!=null){a.pullRecover+=dt;if(!a.air&&a.combo<0&&a.kick<0)window.NetTestAvatar.pullPose(a.rig,a.pullRecover,true,!!a.rig.g.userData.lastMoving,a.time);if(a.pullRecover>=2.2)a.pullRecover=null;}
-  if(a.minorHit){a.minorHit.clock+=dt;if(!a.air)window.NetTestAvatar.graze(a.rig,a.minorHit.clock,a.minorHit.kind,a.minorHit.lateral);if(a.minorHit.clock>=.65)a.minorHit=null;}
+  if(a.hp>0&&a.minorHit){a.minorHit.clock+=dt;if(!a.air)window.NetTestAvatar.graze(a.rig,a.minorHit.clock,a.minorHit.kind,a.minorHit.lateral);if(a.minorHit.clock>=.65)a.minorHit=null;}
   updateInterruptedMatchAir(a,dt);
   poseMatchJuggle(a,dt);
-  updatePlayerHealthBar(a);
  }
  // Resolve body overlap before attaching the carried ball.
- for(let i=0;i<match.actors.length;i++)for(let j=i+1;j<match.actors.length;j++){const a=match.actors[i],b=match.actors[j];if(a.air||b.air)continue;const d=runtimeScratch.separation.copy(b.rig.g.position).sub(a.rig.g.position);d.y=0;const distance=d.length();if(distance<.58&&distance>.00001){matchMove(a,runtimeScratch.push.copy(d).multiplyScalar(-(.58-distance)/distance*.5));matchMove(b,d.multiplyScalar((.58-distance)/distance*.5));}}
+ for(let i=0;i<match.actors.length;i++)for(let j=i+1;j<match.actors.length;j++){const a=match.actors[i],b=match.actors[j];if(a.air||b.air||(a.hp===0&&b.hp===0))continue;const d=runtimeScratch.separation.copy(b.rig.g.position).sub(a.rig.g.position);d.y=0;const distance=d.length();if(distance<.58&&distance>.00001){if(a.hp>0)matchMove(a,runtimeScratch.push.copy(d).multiplyScalar(-(.58-distance)/distance*(b.hp===0?1:.5)));if(b.hp>0)matchMove(b,d.multiplyScalar((.58-distance)/distance*(a.hp===0?1:.5)));}}
  const previous=runtimeScratch.previousBall.copy(football.position);if(match.owner){if(match.owner.air?.type!=='rainbow')attachMatchBall(match.owner);}else{const trapping=match.actors.find(a=>a.chest>=0&&a.chest<.18);if(trapping){trapping.rig.g.updateMatrixWorld(true);const contact=trapping.rig.tor.localToWorld(trapping.scratch.chest.set(0,.43,trapping.rig.fd*.214));contact.x+=Math.sin(trapping.angle)*.10;contact.z+=Math.cos(trapping.angle)*.10;football.position.lerp(contact,1-Math.exp(-dt*28));}else updateBall(dt);}
  if(duelPlayPaused())return;
  for(const a of match.actors){if(a.air){updateMatchAir(a,dt);continue}if(a.footballPlay?.phase==='lift'||match.afterComputerGoal?.opponent===a)continue;if(a.chest>=0){const before=a.chest;a.chest+=dt;if(before<.18&&a.chest>=.18)ballVelocity.set(Math.sin(a.angle)*.18,-.65,Math.cos(a.angle)*.18);if(!match.owner&&football.position.y<=groundY+ballRadius+.08){a.chest=-1;recoverMatchBall(a);}else if(a.chest>1.15)a.chest=-1;continue}if(!match.owner&&match.pickupDelay<=0&&a.cooldown<=0&&a.kick<0&&a.combo<0&&a.stun<=0){if(a.rig.g.position.distanceToSquared(football.position)>6.25)continue;a.rig.g.updateMatrixWorld(true);const chest=a.rig.tor.localToWorld(a.scratch.chest.set(0,.43,a.rig.fd*.214));if(!hasMatchJuggleInput(a)&&!isMatchJuggleArc(a)&&football.position.y>.75&&football.position.distanceTo(chest)<.48&&ballVelocity.y<2){a.angle=Math.atan2(football.position.x-a.rig.g.position.x,football.position.z-a.rig.g.position.z);a.chest=0;a.firstShotUntil=0;ballVelocity.multiplyScalar(.12);ballSpin.multiplyScalar(.15);match.pickupDelay=.2;}else if(football.position.y<.5&&(!hasMatchJuggleInput(a)||football.position.y<=groundY+ballRadius+.035)&&(previous.distanceToSquared(football.position)<1e-10?(match.online?Math.hypot(football.position.x-a.rig.g.position.x,football.position.z-a.rig.g.position.z):football.position.distanceTo(a.rig.g.position)):matchFootSweepDistance(previous,football.position,a.rig.g.position))<footControlReach()){receiveMatchFootBall(a);}}}
@@ -4367,7 +4396,7 @@ function onlineExit(session,message){
 }
 // Compact snapshots preserve millimetre positions and higher precision rotations.
 function encodeOnlineState(session,state){
- const actors=state.pose.length,nodes=state.pose[0].length/7,baseSize=44+actors*4+14*(actors*nodes+1),size=baseSize+(session.dedicated?6*actors:0);
+ const actors=state.pose.length,nodes=state.pose[0].length/7,baseSize=44+actors*4+14*(actors*nodes+1),size=baseSize+(session.dedicated?6*actors:0)+actors;
  let view=session.encodedState;
  if(!view||view.byteLength!==size)view=session.encodedState=new DataView(new ArrayBuffer(size));
  view.setUint32(0,0x33565254,true);view.setUint8(4,actors);view.setUint8(5,nodes);
@@ -4387,12 +4416,13 @@ function encodeOnlineState(session,state){
    view.setUint16(i+4,Math.min(65535,Math.max(0,state.stamp-(link.lastMoveAt??state.stamp))),true);
   }
  }
+ for(let i=0;i<actors;i++)view.setUint8(size-actors+i,state.health[i]);
  return view.buffer;
 }
 function decodeOnlineState(session,buffer){
  if(!session.nodes||buffer.byteLength<44||buffer.byteLength>8192)return null;
  const view=new DataView(buffer),actors=view.getUint8(4),nodes=view.getUint8(5);
- if(view.getUint32(0,true)!==0x33565254||actors!==session.nodes.length||nodes!==session.nodes[0].length||![44+actors*4+14*(actors*nodes+1),44+actors*10+14*(actors*nodes+1)].includes(buffer.byteLength))return null;
+ if(view.getUint32(0,true)!==0x33565254||actors!==session.nodes.length||nodes!==session.nodes[0].length||![4,5,10,11].some(stride=>44+actors*stride+14*(actors*nodes+1)===buffer.byteLength))return null;
  const score=[view.getInt16(28,true),view.getInt16(30,true)],owner=view.getInt8(6),winner=view.getInt8(7);
  const state={type:'state',pose:[],ball:[],ballVelocity:[],motion:[],charge:[],owner:owner<0?null:owner,winner:winner<0?null:winner,
   stamp:view.getFloat64(8,true),round:view.getUint32(16,true),seq:view.getUint32(20,true),pause:view.getFloat32(24,true),score:score[0]<0?null:score};
@@ -4402,7 +4432,10 @@ function decodeOnlineState(session,buffer){
  for(let i=0;i<actors;i++){state.charge.push(view.getUint8(offset++),view.getUint16(offset,true));offset+=2;}
  const transform=count=>{const values=new Array(count);for(let i=0;i<count;i++){values[i]=view.getInt16(offset,true)/(i%7<3?1000:32767);offset+=2;}return values;};
  for(let i=0;i<actors;i++)state.pose.push(transform(nodes*7));state.ball=transform(7);
- if(buffer.byteLength===offset+actors*6){
+ if(buffer.byteLength===offset+actors||buffer.byteLength===offset+actors*7){
+  state.health=Array.from(new Uint8Array(buffer,buffer.byteLength-actors,actors));
+ }
+ if(buffer.byteLength===offset+actors*6||buffer.byteLength===offset+actors*7){
   const i=offset+session.localSlot*6;
   state.moveAck=view.getUint32(i,true);state.moveAge=view.getUint16(i+4,true);
  }
@@ -4470,7 +4503,7 @@ function onlineLocalAction(session,code,down,cancelled=false){
  }
  const actor=match?.actors[session.localSlot];
  // The server animates the kicking foot and releases the ball on contact.
- if(kind==='combat'&&down&&session.dedicated&&actor&&match.owner!==actor&&!cancelled&&session.state?.motion[session.localSlot]===1&&!duelPlayPaused()){
+ if(kind==='combat'&&down&&session.dedicated&&actor?.hp>0&&match.owner!==actor&&!cancelled&&session.state?.motion[session.localSlot]===1&&!duelPlayPaused()){
   session.localActionPose={kind,at:performance.now(),round:session.state.round};
  }
  if(actor&&kind!=='combat'){
@@ -4493,7 +4526,7 @@ function sendOnlineState(session,only=null,fresh=false){
  if(!session.nodes||!(only?[only]:[...session.links.values()]).some(link=>{const channel=fresh?link.channel:onlineStateChannel(link);return link.relayUntil>performance.now()||channel?.readyState==='open'&&channel.bufferedAmount<=4096;}))return;
  const packet=session.statePacket||(session.statePacket={type:'state',
   pose:session.nodes.map(nodes=>new Array(nodes.length*7)),ball:new Array(7),
-  ballVelocity:new Array(3),motion:new Array(match.actors.length),charge:new Array(match.actors.length*2)
+  ballVelocity:new Array(3),health:new Array(match.actors.length),motion:new Array(match.actors.length),charge:new Array(match.actors.length*2)
  });
  const round=value=>Math.round(value*1000)/1000;
  const writeTransform=(node,values,index)=>{
@@ -4510,6 +4543,7 @@ function sendOnlineState(session,only=null,fresh=false){
  const rules=match.duelRules;
  for(let slot=0;slot<match.actors.length;slot++){
   const a=match.actors[slot];
+  packet.health[slot]=a.hp;
   const canPredict=!a.air&&!a.interruptedAir&&a.chest<0&&a.stun<=0
    &&a.kick<0&&a.step<0&&!a.bodyTackle&&!rules?.pause&&rules?.winner==null;
   packet.motion[slot]=canPredict?(a.juggle?3:a.combo>=0?2:1):0;
@@ -4618,7 +4652,7 @@ function renderOnlineState(session,dt,move){
  const preview=session.localActionPose;
  if(preview&&(motion===3||snap||state.pause||state.winner!=null||preview.round!==state.round||
   performance.now()-preview.at>320))session.localActionPose=null;
- const localPose=session.dedicated&&!juggleSample&&!snap&&!state.pause&&state.winner==null&&
+ const localPose=session.dedicated&&!(actorLocal.hitPoseUntil>performance.now())&&!juggleSample&&!snap&&!state.pause&&state.winner==null&&
   (motion===1||!!session.localActionPose&&motion===2&&session.localActionPose.kind==='combat');
  if(localPose)animateOwnPlayer(session,state,actorLocal,move,dt);
  else actorLocal.turnAnim=null;
@@ -5014,6 +5048,14 @@ function receiveOnlineData(session,event,link,viaFast=false,viaRelay=false){
  if(fullRefresh)session.fullRefreshAt=received;
  session.history.push(m);if(session.history.length>24)session.history.shift();
  session.state=m;session.stateReceivedAt=received;
+ for(const a of match.actors){
+  const hp=m.health?.[a.onlineSlot]??PLAYER_MAX_HP;
+  if(!Number.isInteger(hp)||hp<0||hp>PLAYER_MAX_HP)continue;
+  if(a.hp!==hp||previousState?.round!==m.round){
+   a.healthBarUntil=hp<PLAYER_MAX_HP?received+2500:0;
+   a.hitPoseUntil=hp<PLAYER_MAX_HP?received+650:0;a.hp=hp;
+  }
+ }
  match.owner=m.owner==null?null:match.actors[m.owner];
  updateRoomClock(session,m.stamp);
  const previous=match.duelRules,enabled=m.score!==null;
