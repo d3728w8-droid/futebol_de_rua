@@ -181,7 +181,7 @@
 <dialog id="keyboardGuide" aria-labelledby="keyboardGuideTitle">
  <h2 id="keyboardGuideTitle">Como jogar</h2>
  <details open><summary>Celular · tela de toque</summary>
-  <p>Arraste o dedo na área do analógico para mover o jogador. Toque em <b>○</b> para chutar, <b>×</b> para passar e <b>□</b> para golpear.</p>
+  <p>Arraste o dedo na área do analógico para mover o jogador. Toque em <b>○</b> para chutar, <b>×</b> para passar e <b>□</b> para golpear sem a bola. Com a bola dominada, segure <b>□</b> para fazer a lambreta.</p>
   <p>No 1×1 no mesmo celular, cada jogador usa o analógico e os três botões do seu lado da tela.</p>
  </details>
  <details><summary>Computador · teclado e mouse</summary>
@@ -190,17 +190,17 @@
   <tbody><tr><th>Mover</th><td>W A S D</td><td>Setas</td></tr>
   <tr><th>Passar</th><td>H</td><td>2 numérico</td></tr>
   <tr><th>Chutar</th><td>G</td><td>1 numérico</td></tr>
-  <tr><th>Golpear</th><td>J</td><td>3 numérico</td></tr></tbody></table>
+  <tr><th>Golpear sem a bola / segurar com a bola para lambreta</th><td>J</td><td>3 numérico</td></tr></tbody></table>
   <p>*No 1×1 no mesmo teclado. No online, cada pessoa usa as teclas do Jogador 1 no próprio aparelho.</p>
  </details>
  <details><summary>Controle · Bluetooth ou USB</summary>
   <p>Pareie o controle por Bluetooth ou conecte por USB e aperte um botão. Use o analógico esquerdo ou o direcional para mover.</p>
   <p id="padStatus" role="status">Aguardando controle.</p>
   <table><thead><tr><th>Ação</th><th>Xbox</th><th>PlayStation</th></tr></thead>
-  <tbody><tr><th>Passar</th><td>A</td><td>×</td></tr><tr><th>Chutar</th><td>B</td><td>○</td></tr><tr><th>Golpear</th><td>X</td><td>□</td></tr></tbody></table>
+  <tbody><tr><th>Passar</th><td>A</td><td>×</td></tr><tr><th>Chutar</th><td>B</td><td>○</td></tr><tr><th>Golpear sem a bola / segurar com a bola para lambreta</th><td>X</td><td>□</td></tr></tbody></table>
  </details>
  <h3>Comandos de bola</h3>
- <p>Segure passe ou chute para carregar. Para a lambreta, pressione os dois juntos com a bola dominada.</p>
+ <p>Segure passe ou chute para carregar. Com a bola dominada, segure o botão de golpe para dar a lambreta.</p>
  <p>Com a bola no ar, toque no passe para fazer embaixadinhas. Segure o passe para levantar mais a bola e aperte chute para tentar a bicicleta.</p>
  <div class="keyboardGuideActions"><button id="closeKeyboardGuide" type="button" autofocus>Fechar</button></div>
 </dialog>
@@ -246,7 +246,7 @@
 @media(pointer:coarse) and (orientation:portrait){body.mobilePlaying #rotatePhone{display:flex;position:fixed;inset:0;z-index:60;align-items:center;justify-content:center;text-align:center;background:#142522f5;color:white;font:600 20px system-ui;padding:30px}body.mobilePlaying #mobileControls{display:none}}
 #onlineLobby [hidden]{display:none!important}#modePicker{display:flex;gap:8px}#modePicker button{flex:1}#quickSearch,#cancelSearch{margin-top:10px;width:100%}
 </style>
-<div id="mobileControls" aria-label="Controles de toque"><button id="mobileAction" class="mobileAction" aria-label="Chutar"><span class="mobileCircleSymbol" aria-hidden="true"></span><i class="shotPowerMeter" aria-hidden="true"></i></button><button id="mobileCombat" class="mobileAction" aria-label="Toque para golpear ou segure para repetir"><span class="mobileSquareSymbol" aria-hidden="true"></span></button><button id="mobilePass" class="mobileAction" aria-label="Passar ou dar uma embaixadinha por toque"><span aria-hidden="true">X</span></button><div id="mobileStickZone" aria-label="Área do analógico"><div id="mobileStick" aria-hidden="true" hidden><div id="mobileKnob"></div></div></div></div>
+<div id="mobileControls" aria-label="Controles de toque"><button id="mobileAction" class="mobileAction" aria-label="Chutar"><span class="mobileCircleSymbol" aria-hidden="true"></span><i class="shotPowerMeter" aria-hidden="true"></i></button><button id="mobileCombat" class="mobileAction" aria-label="Sem a bola, golpear. Com a bola, segurar para lambreta"><span class="mobileSquareSymbol" aria-hidden="true"></span></button><button id="mobilePass" class="mobileAction" aria-label="Passar ou dar uma embaixadinha por toque"><span aria-hidden="true">X</span></button><div id="mobileStickZone" aria-label="Área do analógico"><div id="mobileStick" aria-hidden="true" hidden><div id="mobileKnob"></div></div></div></div>
 <div id="duelTouch" aria-label="Controles do 1x1 local mobile"></div>
 <div id="duelScorePanel" hidden>
  <button id="duelRematch" type="button" hidden>Revanche</button>
@@ -3192,6 +3192,7 @@ function attachMatchBall(a){const lead=a.rig.g.userData.lastMoving?.10*Math.sin(
  }
  roll.owner=a;roll.root.copy(a.rig.g.position);roll.ball.copy(football.position);
  ballShadow.position.set(football.position.x,groundY+.004,football.position.z);}
+const MATCH_OFF_BALL_SPEED_MULTIPLIER=1.24;
 const MATCH_COMBO_STEPS=[{start:0,end:.48,impact:.31,hand:0,reach:1.25,damage:10},{start:.48,end:.96,impact:.77,hand:1,reach:1.25,damage:10},{start:.96,end:1.50,impact:1.25,hand:0,reach:1.18,damage:12},{start:1.50,end:2.07,impact:1.81,hand:1,reach:1.18,damage:12},{start:2.07,end:2.78,impact:2.40,hand:0,reach:1.15,damage:18}
 ];
 function isHumanActor(a){return a===match.controlled||match.local;}
@@ -3257,14 +3258,20 @@ function stopMatchPull(actor=null){
 }
 function heldMatchCombat(a){
  const press=match[combatPressSlot(a)];
- return press?.actor===a&&!!keys[press.code];
+ return press?.actor===a&&press.rainbowAt===undefined&&match.owner!==a&&!!keys[press.code];
 }
 function updateHeldMatchCombat(){
  for(const actor of match.actors){
   const slot=combatPressSlot(actor),press=match[slot];
-  if(!press)continue;
+  if(!press||press.actor!==actor)continue;
   const a=press.actor;
   if(!keys[press.code]||!isHumanActor(a)){match[slot]=null;continue;}
+  if(press.rainbowAt!==undefined){
+   if(match.owner!==a){match[slot]=null;continue;}
+   if(a.time>=press.rainbowAt){match[slot]=null;startMatchRainbow(a);}
+   continue;
+  }
+  if(match.owner===a){match[slot]=null;cancelMatchCombo(a);continue;}
   if(a.combo<0)pressMatchCombo(a,true);
  }
 }
@@ -3298,7 +3305,6 @@ function matchKeyAction(code){
   default:return null;
  }
 }
-const rainbowChords={PadShot:'PadPass',PadPass:'PadShot',KeyG:'KeyH',KeyH:'KeyG',Numpad1:'Numpad2',Numpad2:'Numpad1',Space:'KeyX',KeyX:'Space'};
 function startMatchRainbow(a){
  if(match.owner!==a||a.air||a.interruptedAir||a.stun>0||a.chest>=0||a.kick>=0)return false;
  stopMatchPull(a);cancelMatchCombo(a);a.bodyTackle=null;a.turnAnim=null;a.step=-1;
@@ -3344,10 +3350,10 @@ function heldMatchPassCode(a){
  if(!isHumanActor(a))return null;
  if(match.online&&(globalThis.simulationOnly||a.onlineSlot!==match.online.localSlot)){
   const code='OnlinePass'+a.onlineSlot;
-  return keys[code]&&!keys['OnlineShot'+a.onlineSlot]?code:null;
+  return keys[code]?code:null;
  }
  for(const code of MATCH_PASS_CODES){
-  if(keys[code]&&matchKeyAction(code)?.actor===a&&!keys[rainbowChords[code]])return code;
+  if(keys[code]&&matchKeyAction(code)?.actor===a)return code;
  }
  return null;
 }
@@ -3385,6 +3391,10 @@ function matchKeyDown(e){
  if(!action)return;
  const {actor:a,kind}=action;
  if(kind==='combat'){
+  if(match.owner===a){
+   match[combatPressSlot(a)]={actor:a,code:e.code,rainbowAt:a.time+.35};
+   return;
+  }
   a.lastCombatPress=a.time;
   a.combatFocus=nearestOnlineRival(a);
   a.bodyTackle=null;a.step=-1;
@@ -3393,9 +3403,6 @@ function matchKeyDown(e){
   return;
  }
  stopMatchPull(a);a.bodyTackle=null;a.step=-1;cancelMatchCombo(a);
- const chord=e.code.startsWith('Online')&&(kind==='shot'||kind==='pass')
-  ?onlineRemoteCode(kind==='shot'?'pass':'shot',a.onlineSlot):rainbowChords[e.code];
- if(keys[chord]&&startMatchRainbow(a))return;
  if(a.air||a.stun>0||a.chest>=0||a.kick>=0)return;
  if(kind==='pass')beginMatchPassInput(a,e.code);else beginMatchCharge(a,kind,e.code);
 }
@@ -3891,7 +3898,7 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
    }
    fast=movement.lengthSq()>.01;
    if(human)updateMatchComboMovement(a,movement);
-   const speed=human?(fast?(a.combo>=0?3.7:4.4):2.3):(fast?(match.owner===a?3.8:4.25):2.35);const beforeMove=a.scratch.beforeMove.copy(a.rig.g.position);matchMove(a,a.scratch.step.copy(movement).multiplyScalar(dt*speed*1.10*(match.owner!==a&&!hasMatchChestBall(a)?1.18:1)*matchPullSpeed(a)*(isMatchGuarding(a)?.90:1)*(match.owner===a?.85:1)*(a.step>=0?.65:1)));const traveled=a.rig.g.position.distanceTo(beforeMove);a.scratch.juggleVelocity.copy(a.rig.g.position).sub(beforeMove).setY(0).divideScalar(Math.max(.000001,dt));if(traveled>.0001){
+   const speed=human?(fast?(a.combo>=0?3.7:4.4):2.3):(fast?(match.owner===a?3.8:4.25):2.35);const beforeMove=a.scratch.beforeMove.copy(a.rig.g.position);matchMove(a,a.scratch.step.copy(movement).multiplyScalar(dt*speed*1.10*(match.owner!==a&&!hasMatchChestBall(a)?MATCH_OFF_BALL_SPEED_MULTIPLIER:1)*matchPullSpeed(a)*(isMatchGuarding(a)?.90:1)*(match.owner===a?.85:1)*(a.step>=0?.65:1)));const traveled=a.rig.g.position.distanceTo(beforeMove);a.scratch.juggleVelocity.copy(a.rig.g.position).sub(beforeMove).setY(0).divideScalar(Math.max(.000001,dt));if(traveled>.0001){
     if(match.owner===a){a.soundTouchDistance=(a.soundTouchDistance||0)+traveled;if(a.soundTouchDistance>1.35){a.soundTouchDistance%=1.35;playGameplaySound('touch',football.position,.35);}}}if(a.chest>=.18&&!match.owner){const carried=a.scratch.carried.copy(a.rig.g.position).sub(beforeMove);carried.y=0;football.position.add(carried);}if(movement.lengthSq()>.01&&!heldRival&&!(a.kick>=0&&a.kind==='pass'&&!a.fired)){const desired=Math.atan2(movement.x,movement.z);const turn=Math.atan2(Math.sin(desired-a.angle),Math.cos(desired-a.angle));updateMatchTurn(a,turn,fast,true,0);a.angle+=human?turn*Math.min(1,dt*13):Math.max(-dt*3.2,Math.min(dt*3.2,turn))}
   }
   if(a.kick>=0){a.kick+=dt;if(!a.fired&&a.kick>=(a.kind==='pass'?.14:.10)){a.fired=true;fireMatchKick(a)}if(a.kick>(a.kind==='pass'?.14:.10)+.32)a.kick=-1;}
@@ -4068,8 +4075,8 @@ function setupDuelTouch(){
  const container=$('duelTouch');
  if(!container.querySelectorAll)return;
  const controls=[
-  [['KeyG','○','Chutar'],['KeyH','×','Passar'],['KeyJ','□','Golpear ou segurar para repetir']],
-  [['Numpad1','○','Chutar'],['Numpad2','×','Passar'],['Numpad3','□','Golpear ou segurar para repetir']]
+  [['KeyG','○','Chutar'],['KeyH','×','Passar'],['KeyJ','□','Golpear sem a bola ou segurar com a bola para lambreta']],
+  [['Numpad1','○','Chutar'],['Numpad2','×','Passar'],['Numpad3','□','Golpear sem a bola ou segurar com a bola para lambreta']]
  ];
  const classes=['duelShot','duelPass','duelCombat'];
  container.innerHTML=controls.map((buttons,team)=>`<div class="duelPanel" aria-label="${matchTestPlayers[team].name}">
@@ -4462,16 +4469,9 @@ function onlineLocalAction(session,code,down,cancelled=false){
   delete session.held[kind];
  }
  const actor=match?.actors[session.localSlot];
- if(session.dedicated&&actor&&!cancelled&&session.state?.motion[session.localSlot]===1&&!duelPlayPaused()){
-  const strike=kind==='combat'&&down;
-  const kick=kind!=='combat'&&!down&&match.owner===actor&&actor.charge?.code===code;
-  if(strike||kick){
-   session.localActionPose={kind,at:performance.now(),round:session.state.round};
-   if(kick){
-    actor.rig.g.userData.runningShot=!!actor.rig.g.userData.lastMoving;
-    actor.rig.g.userData.passShot=kind==='pass';
-   }
-  }
+ // The server animates the kicking foot and releases the ball on contact.
+ if(kind==='combat'&&down&&session.dedicated&&actor&&match.owner!==actor&&!cancelled&&session.state?.motion[session.localSlot]===1&&!duelPlayPaused()){
+  session.localActionPose={kind,at:performance.now(),round:session.state.round};
  }
  if(actor&&kind!=='combat'){
   if(down){if(kind==='pass')beginMatchPassInput(actor,code);else beginMatchCharge(actor,kind,code);}
@@ -4512,7 +4512,7 @@ function sendOnlineState(session,only=null,fresh=false){
   const a=match.actors[slot];
   const canPredict=!a.air&&!a.interruptedAir&&a.chest<0&&a.stun<=0
    &&a.kick<0&&a.step<0&&!a.bodyTackle&&!rules?.pause&&rules?.winner==null;
-  packet.motion[slot]=canPredict?(a.combo>=0?2:1):0;
+  packet.motion[slot]=canPredict?(a.juggle?3:a.combo>=0?2:1):0;
   packet.charge[slot*2]=a.charge?(a.charge.kind==='pass'?2:1):0;
   packet.charge[slot*2+1]=a.charge?Math.round(matchChargePower(a.charge)*600):0;
  }
@@ -4565,13 +4565,12 @@ function animateOwnPlayer(session,state,actor,move,dt){
  actor.time+=dt;
  const preview=session.localActionPose;
  const phase=preview?(performance.now()-preview.at)/1000:0;
- const kick=preview&&preview.kind!=='combat'?phase:-1;
  const avatar=window.NetTestAvatar;
- avatar.pose(actor.rig,actor.time,moving,moving,kick,-1,owns);
+ avatar.pose(actor.rig,actor.time,moving,moving,-1,-1,owns);
  if(preview?.kind==='combat'){
   const step=MATCH_COMBO_STEPS[0];
   avatar.combat(actor.rig,'combo',Math.min(step.end,phase*1.30),moving,0,actor.time,moving);
- }else if(kick<0){
+ }else{
   if(actor.turnAnim&&moving)avatar.turn(actor.rig,actor.time,actor.turnAnim.clock,actor.turnAnim.mode,actor.turnAnim.sign,owns);
   if(actor.charge&&owns)avatar.prepareCharge(actor.rig,actor.time,matchChargePower(actor.charge),moving,moving,actor.charge.kind);
  }
@@ -4604,15 +4603,31 @@ function renderOnlineState(session,dt,move){
   node.quaternion.slerp(q.fromArray(values,index+3).normalize(),weight);
  };
  const local=session.localSlot,motion=state.motion[local],actorLocal=match.actors[local];
+ // During a juggle the host has already solved the active foot against the ball.
+ let juggleSample=null;
+ if(sample&&session.dedicated&&session.history.length){
+  const history=session.history;
+  const stamp=(session.ballStamp??session.renderStamp)+dt*1000;
+  let end=1;
+  while(end<history.length-1&&history[end].stamp<stamp)end++;
+  const a=history[end-1],b=history[end]??a;
+  if(a.motion[local]===3||b.motion[local]===3){
+   juggleSample={a,b,t:T.MathUtils.clamp((stamp-a.stamp)/Math.max(1,b.stamp-a.stamp),0,1)};
+  }
+ }
  const preview=session.localActionPose;
- if(preview&&(snap||state.pause||state.winner!=null||preview.round!==state.round||
-  performance.now()-preview.at>(preview.kind==='combat'?320:preview.kind==='pass'?460:420)))session.localActionPose=null;
- const localPose=session.dedicated&&!snap&&!state.pause&&state.winner==null&&
+ if(preview&&(motion===3||snap||state.pause||state.winner!=null||preview.round!==state.round||
+  performance.now()-preview.at>320))session.localActionPose=null;
+ const localPose=session.dedicated&&!juggleSample&&!snap&&!state.pause&&state.winner==null&&
   (motion===1||!!session.localActionPose&&motion===2&&session.localActionPose.kind==='combat');
  if(localPose)animateOwnPlayer(session,state,actorLocal,move,dt);
  else actorLocal.turnAnim=null;
  session.nodes.forEach((nodes,slot)=>nodes.forEach((node,index)=>{
   if(slot===local&&index>0&&localPose)return;
+  if(juggleSample&&slot===local&&index>0){
+   blendNode(node,juggleSample.a.pose[local],juggleSample.b.pose[local],index*7,juggleSample.t);
+   return;
+  }
   if(session.dedicated&&slot===local&&index>0&&!snap){
    apply(node,state.pose[slot],index*7);return;
   }
@@ -4635,7 +4650,7 @@ function renderOnlineState(session,dt,move){
    return;
   }
   if(slot!==local||index!==0||snap||!motion||!move){apply(node,state.pose[slot],index*7);return;}
-  const speed=(motion===2?3.7:4.4)*1.10*(state.owner===local?.85:1.18);
+  const speed=(motion===2?3.7:4.4)*1.10*(state.owner===local?.85:MATCH_OFF_BALL_SPEED_MULTIPLIER);
   const target=p.fromArray(state.pose[local]);
   const actor=match.actors[local];
   const previous=session.previous.copy(node.position);
@@ -4688,13 +4703,13 @@ function renderOnlineState(session,dt,move){
     const opposing=correction.dot(move)/Math.sqrt(move.lengthSq())/distance;
     if(opposing>0)step=Math.min(step,dt*speed*Math.sqrt(move.lengthSq())*.55/opposing);
    }
-   if(session.dedicated&&motion===1)step=Math.min(step,dt*(moving?speed*.16:2.5));
+   if(session.dedicated&&(motion===1||motion===3))step=Math.min(step,dt*(moving?speed*.16:2.5));
    desired.addScaledVector(correction,-step/distance);
   }
   matchMove(actor,desired.sub(previous).setY(0));
   node.position.y=T.MathUtils.lerp(node.position.y,target.y,weight);
   if(localPose)return;
-  if(moving&&motion===1){
+  if(moving&&(motion===1||motion===3)){
    session.yawEuler.set(0,Math.atan2(move.x,move.z),0);
    q.setFromEuler(session.yawEuler);
   }else if(motion===2&&sample){
@@ -4972,7 +4987,7 @@ function receiveOnlineData(session,event,link,viaFast=false,viaRelay=false){
   ||!m.pose.every((values,i)=>finiteArray(values,session.nodes[i].length*7))
   ||!finiteArray(m.ball,7)||!finiteArray(m.ballVelocity,3)||(m.score!==null&&!finiteArray(m.score,2))||!Number.isFinite(m.pause)||!Number.isSafeInteger(m.round)||!Number.isFinite(m.stamp)
   ||(m.owner!==null&&(!Number.isInteger(m.owner)||!match.actors[m.owner]))
-  ||![0,1,2,null].includes(m.winner)||!finiteArray(m.motion,match.actors.length)||!m.motion.every(v=>[0,1,2].includes(v)))return;
+  ||![0,1,2,null].includes(m.winner)||!finiteArray(m.motion,match.actors.length)||!m.motion.every(v=>[0,1,2,3].includes(v)))return;
  if(viaFast){
   if(performance.now()-(session.reliableStateAt??-Infinity)<4000&&performance.now()-(link.fastAckAt??-Infinity)>=500){
    link.fastAckAt=performance.now();sendOnline(session,{type:'fastStateAck',seq:m.seq},link);
