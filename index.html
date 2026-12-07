@@ -4788,16 +4788,11 @@ function renderOnlineBall(session,state,dt,snap,sample=null){
   session.ballStamp=state.stamp;
  }else if(sample&&session.history.length){
   const history=session.history;
-  // Loose balls need only a short sample window on a steady connection.
-  const looseDelay=T.MathUtils.clamp((session.packetInterval??50)*.5+(session.packetJitter??0),24,85);
-  const desired=state.owner==null&&Number.isFinite(session.clockOffset)
-   ?performance.now()-session.clockOffset-looseDelay:session.renderStamp;
+  const desired=session.renderStamp+(state.owner==null?32:0);
   const last=session.ballStamp??desired;
   // Ease back to buffered playback after an immediate local release.
   const rate=T.MathUtils.clamp(1+(desired-last)*.008,.65,1.25);
-  const now=performance.now();
-  const elapsed=T.MathUtils.clamp((now-(session.ballFrameAt??now-dt*1000))/1000,0,.20);
-  const stamp=Math.max(history[0].stamp,Math.min(state.stamp+50,last+elapsed*1000*rate));
+  const stamp=Math.max(history[0].stamp,Math.min(state.stamp+50,last+dt*1000*rate));
   session.ballStamp=stamp;
   to=history[history.length-1];from=history[history.length-2]??to;
   for(let i=1;i<history.length;i++){
@@ -4807,7 +4802,6 @@ function renderOnlineBall(session,state,dt,snap,sample=null){
   extra=Math.max(0,stamp-to.stamp)/1000;
  }
 
- session.ballFrameAt=performance.now();
  const owner=from.owner===to.owner||t>=1?to.owner:from.owner;
  const localControl=moving&&owner===session.localSlot;
  if(owner!=null&&from.owner===to.owner){
@@ -4868,9 +4862,7 @@ function renderOnlineBall(session,state,dt,snap,sample=null){
   position.x=T.MathUtils.clamp(position.x,-4.20+ballRadius,4.20-ballRadius);
   position.z=T.MathUtils.clamp(position.z,-14.95+ballRadius,14.95-ballRadius);
   position.y=Math.max(groundY+ballRadius,position.y);
-  // The target is already interpolated. Follow it in this frame and limit
-  // only large corrections, such as a reversal after a missing packet.
-  smoothOnlinePosition(football.position,position,1,dt*maxSpeed);
+  smoothOnlinePosition(football.position,position,weight,dt*maxSpeed);
  }
  session.rotation.fromArray(from.ball,3).normalize().slerp(session.blendRotation.fromArray(to.ball,3).normalize(),t);
  football.quaternion.slerp(session.rotation,weight);
