@@ -135,7 +135,7 @@
 #nicknameGate::backdrop{background:#07110dc9}
 #nicknameForm{display:grid;gap:12px}#nicknameForm label{font-size:1.2rem;font-weight:700}
 #nicknameForm input{width:100%;padding:10px;font:inherit;border-radius:6px}#nicknameStatus:empty{display:none}
-.courtNickname{position:fixed;left:0;top:0;pointer-events:none;user-select:none;color:white;font:bold clamp(12px,2vmin,16px)/1.1 system-ui;-webkit-text-stroke:3px #131819;paint-order:stroke fill;text-shadow:0 1px 2px #111;white-space:nowrap;z-index:2}
+.courtNickname{position:fixed;left:0;top:0;pointer-events:none;user-select:none;color:white;font:bold clamp(10px,1.55vmin,12px)/1.1 system-ui;-webkit-text-stroke:2px #131819;paint-order:stroke fill;text-shadow:0 1px 2px #111;white-space:nowrap;z-index:2}
 </style>
 <dialog id="nicknameGate" aria-labelledby="nicknamePrompt"><form id="nicknameForm">
 <label id="nicknamePrompt" for="nicknameInput">Coloque seu apelido</label>
@@ -264,31 +264,31 @@
  <button id="duelRematch" type="button" hidden>Revanche</button>
  <output id="duelScore" aria-live="polite" aria-atomic="true" hidden>
   <span class="scoreRow">
-   <span class="scoreName scoreHome" id="scoreHomeName">Caio</span>
+   <span class="scoreName scoreHome" id="scoreHomeName"></span>
    <span class="scoreDigits">
     <span id="scoreHomeValue">0</span><span class="scoreDivider" id="scoreDivider">×</span><span id="scoreAwayValue">0</span>
    </span>
-   <span class="scoreName scoreAway" id="scoreAwayName">Rafa</span>
+   <span class="scoreName scoreAway" id="scoreAwayName"></span>
   </span>
   <span id="scoreClock" hidden></span>
   <span id="scoreResult" hidden></span>
  </output>
 </div>
 <style>
-#duelScorePanel{position:fixed;z-index:44;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(250px,calc(100vw - 128px));pointer-events:none}
+#duelScorePanel{position:fixed;z-index:44;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));width:max-content;max-width:calc(100vw - 72px);pointer-events:none}
 #duelScorePanel[hidden],#duelScore[hidden],#duelRematch[hidden],#scoreResult[hidden]{display:none}
-#duelScore{display:block;overflow:hidden;border:1px solid #ffffff24;border-radius:12px;background:#10201ff5;color:#f6faf8;box-shadow:0 4px 14px #0005;font:650 12px system-ui,sans-serif}
-.scoreRow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;min-height:40px}
+#duelScore{display:block;overflow:hidden;border:1px solid #ffffff24;border-radius:7px;background:#10201ff5;color:#f6faf8;box-shadow:0 4px 14px #0005;font:650 11px system-ui,sans-serif}
+.scoreRow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;min-height:26px}
 .scoreName[hidden]{display:none}
-.scoreName{display:flex;align-items:center;justify-content:center;padding:0 6px;white-space:nowrap}
+.scoreName{display:flex;align-items:center;justify-content:center;padding:3px 7px;white-space:pre;text-align:center;line-height:1.15}
 .scoreHome{box-shadow:inset 3px 0 #ff996f;color:#ffbd9f}
 .scoreAway{box-shadow:inset -3px 0 #79cfed;color:#a4e4fa}
-.scoreDigits{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 9px;background:#f0f5f1;color:#142422;font-size:23px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.scoreDigits{display:flex;align-items:center;justify-content:center;gap:4px;padding:0 6px;background:#f0f5f1;color:#142422;font-size:16px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 .scoreDivider{color:#596d68;font-size:13px}
 #scoreResult{display:block;padding:5px 8px;border-top:1px solid #ffffff24;text-align:center;color:#c8f0d6}
 #duelScorePanel[data-training] .scoreRow{grid-template-columns:minmax(0,1fr) auto}
 #duelScorePanel[data-training] .scoreHome{color:#c8f0d6;box-shadow:inset 3px 0 #99d8af}
-@media(max-width:360px){.scoreDigits{gap:5px;padding:0 6px;font-size:20px}.scoreName{padding:0 4px}}
+@media(max-width:360px){.scoreDigits{gap:3px;padding:0 4px;font-size:15px}.scoreName{padding:0 4px}}
 #duelRematch{pointer-events:auto;padding:4px 8px}
 #duelTouch{display:none;position:fixed;inset:0;z-index:40;pointer-events:none;user-select:none}
 body.duelTouch #duelTouch{display:block}
@@ -3005,8 +3005,12 @@ function updateStreetChildren(dt){
 const PLAYER_MAX_HP=30, PUNCH_DAMAGE=5, RECOVERY_SECONDS=1.5;
 let healthBarAssets;
 const nameAnchor=new T.Vector3();
+function courtPlayerName(a){
+ if(match.online)return match.online.names?.[a.onlineSlot]||('Jogador '+(a.onlineSlot+1));
+ return (a===match.controlled&&nickname.name)||a.rig.g.name;
+}
 function updateCourtNickname(a){
- const name=match.online?.names?.[a.onlineSlot]??(a===match.controlled?nickname.name:a.rig.g.name);
+ const name=courtPlayerName(a);
  if(!name)return;
  if(!a.nameTag){
   const tag=document.createElement('span');tag.className='courtNickname';
@@ -3213,15 +3217,16 @@ function paintDuelScore(){
   const [caio,rafa]=rules.score;
   hudText('duelRematch',match.training?'Recomeçar':'Revanche');
   const panel=$('duelScorePanel');if(panel.hasAttribute?.('data-training')!==match.training)panel.toggleAttribute?.('data-training',match.training);
-  hudText('scoreHomeName',match.training?'Treino':match.size===2?'Camisa':'Caio');
-  hudText('scoreAwayName',match.size===2?'Sem camisa':'Rafa');
+  const names=match.teams.map(team=>team.map(courtPlayerName));
+  hudText('scoreHomeName',match.training?'Treino':names[0].join('\n'));
+  hudText('scoreAwayName',names[1].join('\n'));
   hudHidden('scoreAwayName',match.training);
   hudText('scoreHomeValue',caio);
   hudText('scoreDivider',match.training?'/':'×');
   hudText('scoreAwayValue',match.training?3:rafa);
   const result=$('scoreResult');
   hudHidden('scoreResult',rules.winner==null);
-  hudText('scoreResult',rules.winner==null?'':rules.winner===2?'Empate!':match.training?'Meta concluída!':`${match.size===2?['Time com camisa','Time sem camisa'][rules.winner]:matchTestPlayers[rules.winner].name} venceu!`);
+  hudText('scoreResult',rules.winner==null?'':rules.winner===2?'Empate!':match.training?'Meta concluída!':`${names[rules.winner].join(' e ')} ${names[rules.winner].length>1?'venceram':'venceu'}!`);
  }
 }
 function crossedGoalLine(previous,current,side){
