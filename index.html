@@ -135,13 +135,37 @@
 #nicknameGate::backdrop{background:#07110dc9}
 #nicknameForm{display:grid;gap:12px}#nicknameForm label{font-size:1.2rem;font-weight:700}
 #nicknameForm input{width:100%;padding:10px;font:inherit;border-radius:6px}#nicknameStatus:empty{display:none}
+#seasonActions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.seasonPanel{width:min(410px,calc(100vw - 28px));max-height:85dvh;box-sizing:border-box;overflow:auto;padding:18px;background:#142521;color:#fff8e8;border:1px solid #72918a;border-radius:12px}
+.seasonPanel::backdrop{background:#07110dbb}
+.seasonPanel header,.seasonPanel #profileSearch div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.seasonPanel h2{font-size:1.2rem;margin:0}.seasonPanel table{width:100%;border-collapse:collapse}.seasonPanel th,.seasonPanel td{text-align:left;border-bottom:1px solid #496258;padding:4px}
+.seasonPanel th:last-child,.seasonPanel td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.seasonPanel .playerLink{color:#ffe3a3;text-decoration:underline;background:none;border:0;padding:6px 3px;font:inherit}
+.seasonPanel input{min-width:0;flex:1;padding:8px;font:inherit}.seasonPanel #profileSearch{margin-top:14px}
+#profileTrophies{line-height:1.6;font-size:1.2rem;overflow-wrap:anywhere}
 .courtNickname{position:fixed;left:0;top:0;pointer-events:none;user-select:none;color:white;font:bold clamp(10px,1.55vmin,12px)/1.1 system-ui;-webkit-text-stroke:2px #131819;paint-order:stroke fill;text-shadow:0 1px 2px #111;white-space:nowrap;z-index:2}
 </style>
 <dialog id="nicknameGate" aria-labelledby="nicknamePrompt"><form id="nicknameForm">
-<label id="nicknamePrompt" for="nicknameInput">Coloque seu apelido</label>
+<label id="nicknamePrompt" for="nicknameInput">Seu apelido permanente</label>
 <input id="nicknameInput" autocomplete="nickname" placeholder="Até 7 letras" required aria-describedby="nicknameStatus">
+<label for="accountPin">PIN de 6 dígitos</label>
+<input id="accountPin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password">
 <span id="nicknameStatus" role="status"></span><button id="nicknameSubmit">Entrar</button>
-<button type="button" id="nicknameOffline" hidden>Jogar offline</button></form></dialog>
+<button type="button" id="registerAccount">Criar conta</button><button type="button" id="nicknameOffline">Jogar offline</button></form></dialog>
+<dialog class="seasonPanel" id="rankingPanel" aria-labelledby="rankingTitle">
+ <header><h2 id="rankingTitle">Top 10 da temporada</h2><form method="dialog"><button>Voltar</button></form></header>
+ <p id="rankingSeason"></p>
+ <p id="pastWinners" hidden></p>
+ <table><thead><tr><th scope="col">Posição</th><th scope="col">Jogador</th><th scope="col">Pontos</th></tr></thead><tbody id="rankingRows"></tbody></table>
+ <p id="rankingMessage" role="status"></p>
+ <form id="profileSearch"><label for="searchPlayer">Ver perfil pelo apelido</label>
+ <div><input id="searchPlayer" maxlength="14" required autocomplete="off"><button>Ver perfil</button></div></form>
+</dialog>
+<dialog class="seasonPanel" id="playerProfile" aria-labelledby="profileName">
+ <header><h2 id="profileName">Perfil do jogador</h2><form method="dialog"><button>Voltar</button></form></header>
+ <p id="profilePoints" role="status"></p><p id="profileTrophies"></p>
+</dialog>
 <dialog id="onlineLobby" aria-labelledby="onlineLobbyTitle">
  <div id="onlineLobbyHead">
   <h2 id="onlineLobbyTitle">Multiplayer</h2>
@@ -166,6 +190,8 @@
  <div id="modePicker"><button id="pickQuick">Partida rápida</button> <button id="pickPrivate">Sala personalizada</button></div>
  <button id="quickSearch" hidden>Buscar partida</button>
  <button id="cancelSearch" hidden>Cancelar e voltar</button>
+ <p id="seasonProfile" aria-live="polite"></p>
+ <div id="seasonActions" hidden><button type="button" id="showRanking">Top 10</button> <button type="button" id="myProfile">Meu perfil</button></div>
  <div id="onlineRoomActions">
   <button id="onlineCreate" type="button">Criar sala</button>
   <button id="onlineJoin" type="button" aria-controls="onlineJoinForm" aria-expanded="false">Entrar com código</button>
@@ -5840,53 +5866,128 @@ function openNicknameGate(){
  const gate=$('nicknameGate');
  if(!gate.open)gate.showModal();
 }
+function setupRankings(){
+ const panel=$('rankingPanel'),card=$('playerProfile'),rows=$('rankingRows'),past=$('pastWinners');
+ let boardRequest=0,profileRequest=0,selected='';
+ function playerButton(name){
+  const button=document.createElement('button');
+  button.type='button';button.className='playerLink';button.textContent=name;
+  button.onclick=()=>openProfile(name);
+  return button;
+ }
+ async function openProfile(name){
+  selected=name;
+  const request=++profileRequest;
+  $('profileName').textContent=name;
+  $('profilePoints').textContent='Carregando perfil…';
+  $('profileTrophies').replaceChildren();
+  if(!card.open)card.showModal();
+  try{
+   const response=await fetch('/classificacao?apelido='+encodeURIComponent(name));
+   if(!response.ok)throw Error(response.status===404?'Jogador não encontrado.':'Não foi possível carregar o perfil.');
+   const info=await response.json();
+   if(request!==profileRequest||!card.open)return;
+   $('profileName').textContent=info.name;
+   $('profilePoints').textContent='Temporada '+info.season+' · '+info.points+' pontos';
+   const trophies=$('profileTrophies');
+   trophies.textContent=info.titles?'🏆 '.repeat(info.titles).trim():'Ainda sem títulos';
+   trophies.setAttribute('aria-label',info.titles+' títulos de temporada');
+  }catch(error){if(request===profileRequest)$('profilePoints').textContent=error.message;}
+ }
+ async function refresh(){
+  if(card.open)openProfile(selected);
+  if(!panel.open)return;
+  const request=++boardRequest;
+  try{
+   const response=await fetch('/classificacao');
+   if(!response.ok)throw Error();
+   const board=await response.json();
+   if(request!==boardRequest||!panel.open)return;
+   $('rankingSeason').textContent='Temporada '+board.season;
+   rows.replaceChildren();
+   board.top.forEach((player,index)=>{
+    const row=rows.insertRow();row.insertCell().textContent=(index+1)+'º';
+    row.insertCell().append(playerButton(player.name));row.insertCell().textContent=player.points;
+   });
+   past.replaceChildren();past.hidden=!board.champions.length;
+   if(board.champions.length){
+    past.append('Último título · ');
+    board.champions.forEach((name,i)=>{if(i)past.append(' e ');past.append(playerButton(name));});
+   }
+   $('rankingMessage').textContent=board.top.length?'':'A primeira vitória abre a classificação.';
+  }catch{if(request===boardRequest)$('rankingMessage').textContent='Classificação indisponível. Feche e abra para tentar novamente.';}
+ }
+ $('showRanking').onclick=()=>{
+  panel.showModal();$('rankingMessage').textContent='Carregando classificação…';refresh();
+ };
+ $('myProfile').onclick=()=>openProfile(nickname.name);
+ $('profileSearch').onsubmit=event=>{
+  event.preventDefault();const name=$('searchPlayer').value.trim().normalize('NFC');
+  if(name)openProfile(name);
+ };
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+ nickname.refreshRankings=refresh;
+}
+
 function setupNickname(){
+ setupRankings();
  const form=$('nicknameForm'),input=$('nicknameInput'),status=$('nicknameStatus'),submit=$('nicknameSubmit'),offline=$('nicknameOffline');
+ const pin=$('accountPin'),register=$('registerAccount');
+ function showProfile(profile){
+  $('seasonActions').hidden=false;
+  const champion=profile.champions?' · Último título: '+profile.champions:'';
+  $('seasonProfile').textContent=nickname.name+' · Temporada '+profile.season+' · '+profile.points+'/70 pontos'+champion;
+ }
  let resume='',leaving=false;
- try{input.value=localStorage.getItem('street.nickname')||'';resume=sessionStorage.getItem('street.ticket')||'';}catch{}
+ try{input.value=localStorage.getItem('street.nickname')||'';resume=localStorage.getItem('street.session')||'';}catch{}
  const validName=()=>input.value.trim().normalize('NFC');
  function localSave(name){nickname.name=name;try{localStorage.setItem('street.nickname',name);}catch{}}
- function claim(name){
+ function claim(name,credentials={}){
   clearTimeout(nickname.retry);
   if(nickname.socket)nickname.socket.close();
-  nickname.offline=false;nickname.ticket='';submit.disabled=true;input.disabled=true;
+  nickname.offline=false;nickname.ticket='';submit.disabled=true;input.disabled=register.disabled=true;
   status.textContent='Conferindo apelido…';
   const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/apelido');
   nickname.socket=ws;
   let accepted=false,denied=false;
   const timeout=setTimeout(()=>{if(!accepted)ws.close();},12000);
-  ws.onopen=()=>ws.send(JSON.stringify({name,ticket:resume}));
+  ws.onopen=()=>ws.send(JSON.stringify({name,session:credentials.pin?null:resume,...credentials}));
   ws.onmessage=e=>{
    if(nickname.socket!==ws)return;
    clearTimeout(timeout);const m=JSON.parse(e.data);
-   if(m.error){denied=true;openNicknameGate();status.textContent=m.error;offline.hidden=true;return;}
-   accepted=true;resume=nickname.ticket=m.ticket;localSave(m.name);
-   try{sessionStorage.setItem('street.ticket',resume);}catch{}
+   if(m.rankingChanged||m.refresh){nickname.refreshRankings();if(m.refresh&&ws.readyState===1)ws.send('profile');return;}
+   if(m.profile&&!m.ticket){showProfile(m.profile);return;}
+   if(m.error){denied=true;openNicknameGate();status.textContent=m.error;offline.hidden=false;return;}
+   accepted=true;resume=m.session;nickname.ticket=m.ticket;localSave(m.name);pin.value="";showProfile(m.profile);
+   try{localStorage.setItem('street.session',resume);}catch{}
    $('nicknameGate').close();status.textContent='';offline.hidden=true;
    const next=nickname.pendingSearch;nickname.pendingSearch=null;
    if(next&&$('onlineLobby').open)next();
   };
-  ws.onclose=()=>{
+  ws.onclose=event=>{
    clearTimeout(timeout);if(nickname.socket!==ws)return;
-   nickname.socket=null;nickname.ticket='';submit.disabled=input.disabled=false;
+   nickname.socket=null;nickname.ticket='';submit.disabled=input.disabled=register.disabled=false;
    if(leaving||nickname.offline)return;
-   if(denied){input.focus();return;}
+   if(event.code===4001){openNicknameGate();status.textContent='Conta aberta em outra janela.';return;}
+   if(denied){pin.focus();return;}
    status.textContent='Servidor indisponível. Tente de novo ou jogue offline.';offline.hidden=false;
    if(nickname.pendingSearch)setOnlineStatus('Aguardando conexão com o servidor para buscar a partida…');
    if(accepted||nickname.pendingSearch||resume&&nickname.name)nickname.retry=setTimeout(()=>claim(name),2000);
   };
  }
  nickname.claim=claim;
- function submitName(localOnly){
+ function submitName(localOnly,create=false){
   const name=validName();
   if(!/^\p{L}{1,7}$/u.test(name)){status.textContent='Use de 1 a 7 letras.';input.focus();return;}
   if(localOnly||!/^https?:$/.test(location.protocol)){
    clearTimeout(nickname.retry);nickname.pendingSearch=null;nickname.offline=true;nickname.ticket='';
-   nickname.socket?.close();nickname.socket=null;submit.disabled=input.disabled=false;
+   nickname.socket?.close();nickname.socket=null;submit.disabled=input.disabled=register.disabled=false;
    localSave(name);$('nicknameGate').close();return;
   }
-  claim(name);
+  if(!/^[0-9]{6}$/.test(pin.value)){status.textContent='Digite um PIN de 6 dígitos.';pin.focus();return;}
+  claim(name,{pin:pin.value,create});
  }
+ register.onclick=()=>submitName(false,true);
  form.onsubmit=e=>{e.preventDefault();submitName(false);};
  input.oninput=()=>{if(!input.matches(':focus'))return;const chars=Array.from(input.value.normalize('NFC'));if(chars.length>7)input.value=chars.slice(0,7).join('');};
  offline.onclick=()=>submitName(true);
@@ -5896,6 +5997,7 @@ function setupNickname(){
   if(nickname.socket?.readyState===1)nickname.socket.send('leave');nickname.socket?.close();});
  addEventListener('pageshow',e=>{if(e.persisted){leaving=false;if(nickname.name&&!nickname.offline)claim(nickname.name);}});
  openNicknameGate();
+ if(resume&&input.value&&/^https?:$/.test(location.protocol))claim(input.value);
 }
 setupCourtPreview();
 initGameplayAudio();
