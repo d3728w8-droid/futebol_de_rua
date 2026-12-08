@@ -130,6 +130,18 @@
   <button id="courtNight" type="button" aria-pressed="true">Noite</button>
  </div>
 </section>
+<style>
+#nicknameGate{background:#142521;color:#fff8e8;border:1px solid #72918a;border-radius:14px;padding:22px;width:min(340px,92vw)}
+#nicknameGate::backdrop{background:#07110dc9}
+#nicknameForm{display:grid;gap:12px}#nicknameForm label{font-size:1.2rem;font-weight:700}
+#nicknameForm input{width:100%;padding:10px;font:inherit;border-radius:6px}#nicknameStatus:empty{display:none}
+.courtNickname{position:fixed;left:0;top:0;pointer-events:none;user-select:none;color:white;font:bold clamp(12px,2vmin,16px)/1.1 system-ui;-webkit-text-stroke:3px #131819;paint-order:stroke fill;text-shadow:0 1px 2px #111;white-space:nowrap;z-index:2}
+</style>
+<dialog id="nicknameGate" aria-labelledby="nicknamePrompt"><form id="nicknameForm">
+<label id="nicknamePrompt" for="nicknameInput">Coloque seu apelido</label>
+<input id="nicknameInput" autocomplete="nickname" placeholder="Até 7 letras" required aria-describedby="nicknameStatus">
+<span id="nicknameStatus" role="status"></span><button id="nicknameSubmit">Entrar</button>
+<button type="button" id="nicknameOffline" hidden>Jogar offline</button></form></dialog>
 <dialog id="onlineLobby" aria-labelledby="onlineLobbyTitle">
  <div id="onlineLobbyHead">
   <h2 id="onlineLobbyTitle">Multiplayer</h2>
@@ -1828,7 +1840,7 @@ function updateMatchVisibility(){
  if(!match)return;
  for(const actor of match.actors){
   const point=matchVisibility.point.copy(actor.rig.g.position);point.y+=.9;
-  actor.visualVisible=visibleMatchPoint(point,2.15);actor.rig.g.visible=actor.visualVisible;updatePlayerHealthBar(actor);
+  actor.visualVisible=visibleMatchPoint(point,2.15);actor.rig.g.visible=actor.visualVisible;updatePlayerHealthBar(actor);updateCourtNickname(actor);
  }
 }
 function animateMatchActor(actor){
@@ -2992,6 +3004,22 @@ function updateStreetChildren(dt){
 }
 const PLAYER_MAX_HP=30, PUNCH_DAMAGE=5, RECOVERY_SECONDS=1.5;
 let healthBarAssets;
+const nameAnchor=new T.Vector3();
+function updateCourtNickname(a){
+ const name=match.online?.names?.[a.onlineSlot]??(a===match.controlled?nickname.name:a.rig.g.name);
+ if(!name)return;
+ if(!a.nameTag){
+  const tag=document.createElement('span');tag.className='courtNickname';
+  document.body.appendChild(tag);a.nameTag=tag;
+ }
+ const tag=a.nameTag;
+ if(tag.textContent!==name)tag.textContent=name;
+ if(!a.visualVisible){tag.hidden=true;return;}
+ a.rig.head.getWorldPosition(nameAnchor);nameAnchor.y+=.27;nameAnchor.project(camera);
+ tag.hidden=nameAnchor.z < -1||nameAnchor.z>1;
+ tag.style.transform='translate('+Math.round((1+nameAnchor.x)*innerWidth*.5)+'px,'+
+  (Math.round((1-nameAnchor.y)*innerHeight*.5)-5)+'px) translate(-50%,-100%)';
+}
 function updatePlayerHealthBar(a){
  const visible=a.visualVisible&&(a.hp===0||performance.now()<a.healthBarUntil);
  if(!visible){if(a.healthBar)a.healthBar.g.visible=false;return;}
@@ -3107,7 +3135,7 @@ function initializeGameModes(){for(let n=1;n<=1;n++)$('mode'+n).onclick=()=>star
  };}
 
 function showMatchScore(){hudHidden('matchScore',true);hudText('matchScore','');}
-function leaveMatch(){closeGameSettings();clearDuelTouch();clearMobileControls();$('duelScorePanel').hidden=true;mobileMove.set(0,0);document.body.classList?.remove('mobilePlaying','duelTouch');camera.up.set(0,1,0);updateMatchSweat(0,true);if(match)for(const a of match.actors){world.remove(a.rig.g);world.remove(a.contactShadow);if(a.healthBar)world.remove(a.healthBar.g);}match=null;miniGoals("small");keys={};$('modeTrain').classList.remove('selected');world.remove(football);world.remove(ballShadow);ballPaused=true;$('matchScore').hidden=true;$('matchHint').hidden=true;for(let n=1;n<=1;n++)$('mode'+n).classList.remove('selected');$('modeLocal').classList.remove('selected');$('modeDuelTouch').classList.remove('selected');}
+function leaveMatch(){closeGameSettings();clearDuelTouch();clearMobileControls();$('duelScorePanel').hidden=true;mobileMove.set(0,0);document.body.classList?.remove('mobilePlaying','duelTouch');camera.up.set(0,1,0);updateMatchSweat(0,true);if(match)for(const a of match.actors){world.remove(a.rig.g);world.remove(a.contactShadow);if(a.healthBar)world.remove(a.healthBar.g);a.nameTag?.remove();}match=null;miniGoals("small");keys={};$('modeTrain').classList.remove('selected');world.remove(football);world.remove(ballShadow);ballPaused=true;$('matchScore').hidden=true;$('matchHint').hidden=true;for(let n=1;n<=1;n++)$('mode'+n).classList.remove('selected');$('modeLocal').classList.remove('selected');$('modeDuelTouch').classList.remove('selected');}
 let playerShadowTexture=null;
 const playerShadowGeometry=new T.PlaneGeometry(.72,.46),playerShadowCache=[];
 function createPlayerShadow(slot){
@@ -5444,6 +5472,9 @@ function newOnlineRoom(host,code,size=1,limits=null){
  }
 }
 function connectMatchServer(kind,size,code='',limits=null){
+ if(!nickname.ticket||nickname.socket?.readyState!==1){
+  openNicknameGate();setOnlineStatus('Confirme seu apelido e escolha a partida novamente.');return;
+ }
  closeOnlineRoom();
  if(!/^https?:$/.test(location.protocol)){
   setOnlineStatus('Para jogar online, abra o jogo pelo endereço do servidor.');return;
@@ -5462,7 +5493,7 @@ function connectMatchServer(kind,size,code='',limits=null){
  $('cancelSearch').hidden=false;
  setOnlineStatus('Conectando ao servidor…');
  ws.onopen=()=>{
-  ws.send(JSON.stringify({type:kind,size,code,limits:session.limits}));
+  ws.send(JSON.stringify({type:kind,size,code,limits:session.limits,ticket:nickname.ticket}));
   session.maintenanceTimer=setInterval(()=>{if(ws.readyState===1)ws.send(JSON.stringify({type:'ping',sent:performance.now()}));},2000);
  };
  ws.onclose=()=>fail('A conexão com o servidor terminou. Você pode entrar novamente.');
@@ -5473,6 +5504,7 @@ function connectMatchServer(kind,size,code='',limits=null){
    const msg=JSON.parse(event.data);
    if(msg.type==='error'){fail(msg.message);return;}
    if(msg.type==='clock'){session.endsAt=msg.endsAt;return;}
+   if(msg.type==='start')session.names=msg.names;
    if(msg.type==='waiting'){
     session.size=msg.size;session.code=msg.code||'';session.limits=roomLimits(msg.limits);
     drawRoomCourt(msg.size,msg.teams);
@@ -5483,7 +5515,8 @@ function connectMatchServer(kind,size,code='',limits=null){
      $(id+'Count').textContent=msg.teams[i]+'/2';$(id).disabled=msg.teams[i]>=2&&msg.team!==i;
      $(id).setAttribute('aria-pressed',String(msg.team===i));
     }
-    setOnlineStatus(msg.count+'/'+(2*msg.size)+' jogadores · '+(msg.count===2*msg.size?'Preparando a partida…':'Aguardando jogadores…'));return;
+    const teams=(msg.roster||[]).map(team=>team.join(' + ')||'…').join(' × ');
+    setOnlineStatus((teams?teams+' · ':'')+msg.count+'/'+(2*msg.size)+' jogadores · '+(msg.count===2*msg.size?'Preparando a partida…':'Aguardando jogadores…'));return;
    }
   }
   receiveOnlineData(session,event,link);
@@ -5726,8 +5759,67 @@ function setupCourtPreview(){
  $('modeLobby').onclick=show;
  show();
 }
+const nickname={name:'',ticket:'',socket:null,retry:0,offline:false};
+function openNicknameGate(){
+ const gate=$('nicknameGate');
+ if(!gate.open)gate.showModal();
+}
+function setupNickname(){
+ const form=$('nicknameForm'),input=$('nicknameInput'),status=$('nicknameStatus'),submit=$('nicknameSubmit'),offline=$('nicknameOffline');
+ let resume='',leaving=false;
+ try{input.value=localStorage.getItem('street.nickname')||'';resume=sessionStorage.getItem('street.ticket')||'';}catch{}
+ const validName=()=>input.value.trim().normalize('NFC');
+ function localSave(name){nickname.name=name;try{localStorage.setItem('street.nickname',name);}catch{}}
+ function claim(name){
+  clearTimeout(nickname.retry);
+  if(nickname.socket)nickname.socket.close();
+  nickname.offline=false;nickname.ticket='';submit.disabled=true;input.disabled=true;
+  status.textContent='Conferindo apelido…';
+  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/apelido');
+  nickname.socket=ws;
+  let accepted=false,denied=false;
+  const timeout=setTimeout(()=>{if(!accepted)ws.close();},12000);
+  ws.onopen=()=>ws.send(JSON.stringify({name,ticket:resume}));
+  ws.onmessage=e=>{
+   if(nickname.socket!==ws)return;
+   clearTimeout(timeout);const m=JSON.parse(e.data);
+   if(m.error){denied=true;openNicknameGate();status.textContent=m.error;offline.hidden=true;return;}
+   accepted=true;resume=nickname.ticket=m.ticket;localSave(m.name);
+   try{sessionStorage.setItem('street.ticket',resume);}catch{}
+   $('nicknameGate').close();status.textContent='';offline.hidden=true;
+  };
+  ws.onclose=()=>{
+   clearTimeout(timeout);if(nickname.socket!==ws)return;
+   nickname.socket=null;nickname.ticket='';submit.disabled=input.disabled=false;
+   if(leaving||nickname.offline)return;
+   if(denied){input.focus();return;}
+   status.textContent='Servidor indisponível. Tente de novo ou jogue offline.';offline.hidden=false;
+   if(accepted||resume&&nickname.name)nickname.retry=setTimeout(()=>claim(name),2000);
+  };
+ }
+ function submitName(localOnly){
+  const name=validName();
+  if(!/^\p{L}{1,7}$/u.test(name)){status.textContent='Use de 1 a 7 letras.';input.focus();return;}
+  if(localOnly||!/^https?:$/.test(location.protocol)){
+   clearTimeout(nickname.retry);nickname.offline=true;nickname.ticket='';
+   nickname.socket?.close();nickname.socket=null;submit.disabled=input.disabled=false;
+   localSave(name);$('nicknameGate').close();return;
+  }
+  claim(name);
+ }
+ form.onsubmit=e=>{e.preventDefault();submitName(false);};
+ input.oninput=()=>{if(!input.matches(':focus'))return;const chars=Array.from(input.value.normalize('NFC'));if(chars.length>7)input.value=chars.slice(0,7).join('');};
+ offline.onclick=()=>submitName(true);
+ $('nicknameGate').oncancel=e=>e.preventDefault();
+ form.onkeydown=form.onkeyup=e=>e.stopPropagation();
+ addEventListener('pagehide',()=>{leaving=true;clearTimeout(nickname.retry);
+  if(nickname.socket?.readyState===1)nickname.socket.send('leave');nickname.socket?.close();});
+ addEventListener('pageshow',e=>{if(e.persisted){leaving=false;if(nickname.name&&!nickname.offline)claim(nickname.name);}});
+ openNicknameGate();
+}
 setupCourtPreview();
 initGameplayAudio();
+if(!globalThis.simulationOnly)setupNickname();
 
 function frame(t){requestAnimationFrame(frame);const frameTime=(t-last)/1000||0,dt=Math.min(.04,frameTime);last=t;
  if(document.hidden){

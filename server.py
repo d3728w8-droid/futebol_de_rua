@@ -5,6 +5,7 @@ import os
 import secrets
 import string
 import time
+import unicodedata
 from pathlib import Path
 
 from aiohttp import web, WSMsgType
@@ -14,9 +15,76 @@ rooms = {}
 DEFAULT = dict(goals=3, minutes=0, goalType="small")
 
 
+
+# Presence is shared by every room in this server process.
+names = {}
+tickets = {}
+
+
+class Presence:
+    def __init__(self, name):
+        self.name = name
+        self.key = name.casefold()
+        self.ticket = secrets.token_urlsafe(32)
+        self.socket = self.game = self.expiry = None
+
+    def expire(self):
+        if self.socket is None and self.game is None:
+            names.pop(self.key, None)
+            tickets.pop(self.ticket, None)
+
+    def disconnected(self):
+        if self.socket is None and self.game is None:
+            if self.expiry:
+                self.expiry.cancel()
+            self.expiry = asyncio.get_running_loop().call_later(30, self.expire)
+
+
+async def presence(request):
+    ws = web.WebSocketResponse(heartbeat=15, max_msg_size=1024)
+    await ws.prepare(request)
+    identity = None
+    leaving = False
+    try:
+        data = await asyncio.wait_for(ws.receive_json(), 15)
+        if not isinstance(data, dict) or not isinstance(data.get("name"), str):
+            raise ValueError("Digite seu apelido.")
+        name = unicodedata.normalize("NFC", data["name"].strip())
+        if not (1 <= len(name) <= 7 and name.isalpha()):
+            raise ValueError("Use de 1 a 7 letras.")
+        record = names.get(name.casefold())
+        if record is not None:
+            if record.socket is not None or record.ticket != data.get("ticket"):
+                raise ValueError("Esse apelido já está em uso. Escolha outro.")
+        else:
+            record = Presence(name)
+            names[record.key] = tickets[record.ticket] = record
+        identity = record
+        if record.expiry:
+            record.expiry.cancel()
+        record.socket = ws
+        await ws.send_json(dict(name=record.name, ticket=record.ticket))
+        async for msg in ws:
+            if msg.type == WSMsgType.TEXT and msg.data == "leave":
+                leaving = True
+            break
+    except (ValueError, TypeError, asyncio.TimeoutError) as exc:
+        await ws.send_json(dict(error=str(exc) or "Tente novamente."))
+    finally:
+        if identity and identity.socket is ws:
+            identity.socket = None
+            identity.disconnected()
+            if leaving and identity.game is None:
+                if identity.expiry:
+                    identity.expiry.cancel()
+                identity.expire()
+    return ws
+
+
 class Player:
     def __init__(self, ws):
         self.ws = ws
+        self.identity = None
         self.room = None
         self.team = None
         self.slot = None
@@ -64,6 +132,7 @@ class Room:
         for p in self.players:
             p.send(json.dumps(dict(type="waiting", size=self.size, limits=self.limits,
                 count=len(self.players), teams=self.counts(), team=p.team,
+                roster=[[q.identity.name for q in self.players if q.team == t] for t in (0, 1)],
                 code=None if self.quick else self.code)))
 
     def add(self, p):
@@ -100,7 +169,7 @@ class Room:
             for slot, p in enumerate(players):
                 p.slot = slot
                 p.send(json.dumps(dict(type="start", size=self.size, light="day", slot=slot,
-                    endsAt=ready['endsAt'], limits=self.limits)))
+                    names=[q.identity.name for q in players], endsAt=ready['endsAt'], limits=self.limits)))
             deadline = time.monotonic()+30
             while not all(p.ready for p in players):
                 if time.monotonic()>deadline:
@@ -150,6 +219,12 @@ async def play(request):
         first = await asyncio.wait_for(ws.receive_json(),15)
         if not isinstance(first,dict):
             raise ValueError('Pedido inválido.')
+        ticket = first.get("ticket")
+        identity = tickets.get(ticket) if isinstance(ticket, str) else None
+        if not identity or not identity.socket or identity.socket.closed or identity.game:
+            raise ValueError("Confirme seu apelido antes de entrar na sala.")
+        identity.game = p
+        p.identity = identity
         admit(p, first)
         async for msg in ws:
             if msg.type != WSMsgType.TEXT or not p.room:
@@ -178,6 +253,9 @@ async def play(request):
                 r.stop('Um jogador saiu. A partida foi encerrada.')
             else:
                 r.publish()
+        if p.identity and p.identity.game is p:
+            p.identity.game = None
+            p.identity.disconnected()
         writer.cancel()
         await asyncio.gather(writer,return_exceptions=True)
     return ws
@@ -189,6 +267,7 @@ async def index(request):
 
 app = web.Application()
 app.router.add_get('/',index)
+app.router.add_get('/apelido',presence)
 app.router.add_get('/jogar',play)
 if __name__ == '__main__':
     web.run_app(app, port=int(os.environ.get('PORT',10000)))
