@@ -212,7 +212,7 @@
   <tbody><tr><th>Passar</th><td>A</td><td>×</td></tr><tr><th>Chutar</th><td>B</td><td>○</td></tr><tr><th>Golpear sem a bola / segurar com a bola para lambreta</th><td>X</td><td>□</td></tr></tbody></table>
  </details>
  <h3>Comandos de bola</h3>
- <p>Sem a bola, segure passe (×) para perseguir e tentar o desarme com o pé. Durante a marcação, toque no botão de golpe (□) para antecipar o bote. Depois de roubar, solte × e aperte de novo para passar.</p>
+ <p>Sem a bola, segure × para fazer a base defensiva com um joelho no chão e bloquear a bola. Solte × para voltar a correr. Com a bola dominada, × continua servindo para passar.</p>
  <p>Segure passe ou chute para carregar. Com a bola dominada, segure o botão de golpe para dar a lambreta.</p>
  <p>Com a bola no ar, toque no passe para fazer embaixadinhas. Segure o passe para levantar mais a bola e aperte chute para tentar a bicicleta.</p>
  <div class="keyboardGuideActions"><button id="closeKeyboardGuide" type="button" autofocus>Fechar</button></div>
@@ -259,7 +259,7 @@
 @media(pointer:coarse) and (orientation:portrait){body.mobilePlaying #rotatePhone{display:flex;position:fixed;inset:0;z-index:60;align-items:center;justify-content:center;text-align:center;background:#142522f5;color:white;font:600 20px system-ui;padding:30px}body.mobilePlaying #mobileControls{display:none}}
 #onlineLobby [hidden]{display:none!important}#modePicker{display:flex;gap:8px}#modePicker button{flex:1}#quickSearch,#cancelSearch{margin-top:10px;width:100%}
 </style>
-<div id="mobileControls" aria-label="Controles de toque"><button id="mobileAction" class="mobileAction" aria-label="Chutar"><span class="mobileCircleSymbol" aria-hidden="true"></span><i class="shotPowerMeter" aria-hidden="true"></i></button><button id="mobileCombat" class="mobileAction" aria-label="Sem a bola, golpear. Com a bola, segurar para lambreta"><span class="mobileSquareSymbol" aria-hidden="true"></span></button><button id="mobilePass" class="mobileAction" aria-label="Passar ou dar uma embaixadinha por toque"><span aria-hidden="true">X</span></button><div id="mobileStickZone" aria-label="Área do analógico"><div id="mobileStick" aria-hidden="true" hidden><div id="mobileKnob"></div></div></div></div>
+<div id="mobileControls" aria-label="Controles de toque"><button id="mobileAction" class="mobileAction" aria-label="Chutar"><span class="mobileCircleSymbol" aria-hidden="true"></span><i class="shotPowerMeter" aria-hidden="true"></i></button><button id="mobileCombat" class="mobileAction" aria-label="Sem a bola, golpear. Com a bola, segurar para lambreta"><span class="mobileSquareSymbol" aria-hidden="true"></span></button><button id="mobilePass" class="mobileAction" aria-label="Passar, fazer embaixadinha ou segurar para fazer base defensiva sem bola"><span aria-hidden="true">X</span></button><div id="mobileStickZone" aria-label="Área do analógico"><div id="mobileStick" aria-hidden="true" hidden><div id="mobileKnob"></div></div></div></div>
 <div id="duelTouch" aria-label="Controles do 1x1 local mobile"></div>
 <div id="duelScorePanel" hidden>
  <button id="duelRematch" type="button" hidden>Revanche</button>
@@ -1542,6 +1542,9 @@ window.NetTestAvatar={rainbowContact,prepareRainbow,rainbow:applyRainbow,gaze:ap
 },guard(m,time,impact=0,moving=false,fast=false,hasBall=false){const pose=defendSample(.5+Math.min(.2,impact)*1.7).pose;pose.chestX+=Math.sin(time*3)*.005;
  if(moving){const locomotion=hasBall?dribblingPose(time):fast?runningPose(time):walkingPose(time);for(const k of ['thL','thR','knL','knR','anL','anR','flL','flR','pY','lS','hipY','tZ'])pose[k]=locomotion[k]??NEU[k];pose.tX=locomotion.tX??0;}
  setT(m,pose);damp(m,1,1);
+},defensiveBase(m){
+ const pose={thL:1.48,knL:1.42,thR:.10,knR:1.65,flL:1,flR:0,anL:0,anR:-.55,pY:-.43,tX:.12,aS:.40,shL:.30,shR:.30,elL:.62,elR:.62};
+ setT(m,pose);damp(m,1,1);m.g.userData.lastMoving=false;m.g.userData.lastFast=false;
 },poke(m,time){const sample=pokeTackleSample(time);setT(m,sample.pose);damp(m,1,1);return sample.advance;
 },turn(m,time,clock,mode,sign,hasBall=false){const sampleTime=.52+Math.min(1,clock/.7)*1.55,sample=runningTurnSample(sampleTime,mode),sampleBase=runningPose(sampleTime-(sample.sharp?.13:.07)*sample.weight),base=hasBall?dribblingPose(time):runningPose(time),mirror=sign*sample.direction;
  for(const key of ['tZ','pY','tX','hipY','shY','hY','aS','lS','knL','knR','thL','thR']){const lateral=['tZ','hipY','shY','hY'].includes(key),delta=(sample.pose[key]||0)-(sampleBase[key]||0);base[key]=(base[key]||0)+delta*(lateral?mirror:1);}setT(m,base);damp(m,1,1,true);m.th[0].rotation.y=sign*.08*sample.weight;m.th[1].rotation.y=sign*.08*sample.weight;
@@ -2276,14 +2279,19 @@ function buildBallBodyColliders(maxDistance=Infinity){
   // Its visual wind-up must not bounce the ball away before the real foot test.
   const receiving=canMatchJuggle(a)&&ballVelocity.y<-.15&&football.position.y<groundY+1.1&&matchJuggleReach(a,football.position);
   if(!receiving)for(let leg=0;leg<2;leg++){chain(m.th[leg],m.kn[leg],.085,3);chain(m.kn[leg],m.an[leg],.063,3);add(ballBodyScratch.start.setFromMatrixPosition(m.an[leg].matrixWorld),.08);}
+  if(defensiveBaseHeld(a)){
+   for(let arm=0;arm<2;arm++){chain(m.sh[arm],m.el[arm],.080,2);chain(m.el[arm],m.hands[arm],.070,2);}
+   // Fecha a abertura central junto ao chão e ao tronco, sem criar parede invisível acima da cabeça.
+   for(const h of [.15,.37,.59,.81])add(ballBodyScratch.offset.copy(root).addScaledVector(ballBodyScratch.normal.set(0,1,0),h*scale),.22);
+  }
   a.ballBodyCount=count;
  }
 }
-function collideBallBodies(previous){
- if(!match||match.owner)return false;
+function collideBallBodies(previous,baseOnly=false){
+ if(!match||match.owner&&!baseOnly)return false;
  const s=ballBodyScratch,d=s.travel.copy(football.position).sub(previous),lengthSq=d.lengthSq();let earliest=2,hitActor=null,hitSphere=null;
  for(const a of match.actors){
-  if(a.ballBodyActive===false)continue;
+  if(a.ballBodyActive===false||baseOnly&&!defensiveBaseHeld(a))continue;
   if(match.ballRelease?.actor===a&&a.time-match.ballRelease.time<(match.ballRelease.grace??.22))continue;
   const root=a.rig.g.position;if(Math.abs(root.x-football.position.x)>1.25+Math.abs(d.x)||Math.abs(root.z-football.position.z)>1.25+Math.abs(d.z))continue;
   for(let i=0;i<(a.ballBodyCount??a.ballBody?.length??0);i++){
@@ -3442,31 +3450,28 @@ function heldMatchPassCode(a){
  return null;
 }
 function hasMatchJuggleInput(a,now=performance.now()){
- if(a.markCode&&keys[a.markCode]&&now>=a.markFrom)return false;
+ if(a.markCode&&keys[a.markCode]&&now>=a.markFrom&&!a.juggle)return false;
  return a.juggleUntil>now||!!(a.juggleUntil>0&&a.juggleInputCode&&keys[a.juggleInputCode]&&now-a.juggleStarted<1000);
 }
 function matchJugglePower(a,now=performance.now()){
  return a.juggleInputCode?T.MathUtils.clamp((now-a.juggleStarted-90)/200,0,1):(a.jugglePower||0);
 }
 function isMatchJuggleArc(a){const release=match.ballRelease;return release?.kind==='juggle'&&release.actor===a&&a.time-release.time<release.grace;}
+// O X sem posse é uma base estacionária; o comando de rede continua sendo pass.
 function markingHeld(a){
- return !!a.markCode&&!!keys[a.markCode]&&a.hp>0&&match.owner!==a&&match.owner?.team!==a.team;
+ return !!a.markCode&&!!keys[a.markCode]&&a.hp>0&&match.owner!==a;
+}
+function defensiveBaseHeld(a,now=performance.now()){
+ return markingHeld(a)&&now>=a.markFrom&&a.stun<=0&&!a.air&&!a.interruptedAir&&a.kick<0&&a.combo<0&&a.chest<0&&!a.juggle;
 }
 function markingMove(a,input){
- if(!markingHeld(a)||performance.now()<a.markFrom||a.air||a.stun>0)return input;
- const pos=a.rig.g.position,target=football.position;
- const loose=!match.owner;
- const remote=match.online&&!match.online.host?match.online.state?.ballVelocity:null;
- const lead=loose?Math.min(.24,Math.hypot(target.x-pos.x,target.z-pos.z)*.05):0;
- const dx=T.MathUtils.clamp(target.x+(remote?.[0]??ballVelocity.x)*lead,-3.7,3.7)-pos.x;
- const dz=T.MathUtils.clamp(target.z+(remote?.[2]??ballVelocity.z)*lead,-14.3,14.3)-pos.z;
- return input.set(dx,0,dz).multiplyScalar(1/Math.max(loose?.48:.82,Math.hypot(dx,dz)));
+ return defensiveBaseHeld(a)?input.set(0,0,0):input;
 }
 function beginMatchPassInput(a,code,defend=false){
  a.markCode=null;
  if(match.owner!==a||defend){
   clearMatchCharge(a);a.markCode=code;a.markFrom=performance.now();
-  if(!match.owner&&football.position.y>groundY+ballRadius+.12){
+  if(!match.owner&&football.position.y>groundY+ballRadius+.12&&matchJuggleReach(a,football.position)){
    a.markFrom+=160;
    a.juggleStarted=performance.now();a.juggleUntil=a.juggleStarted+160;a.juggleInputCode=code;
   }
@@ -3495,7 +3500,7 @@ function matchKeyDown(e){
  if(!action)return;
  const {actor:a,kind}=action;
  if(a.hp===0)return;
- if(kind==='combat'&&markingHeld(a)){a.markFrom=0;startMatchBodyTackle(a,true);return;}
+ if(kind!=='pass'&&defensiveBaseHeld(a))return;
  if(kind==='combat'){
   if(match.owner===a){
    match[combatPressSlot(a)]={actor:a,code:e.code,rainbowAt:a.time+.35};
@@ -3903,8 +3908,7 @@ function matchContestOpponent(a){
 }
 function attemptMatchTackle(a){
  if(isHumanActor(a)){
-  if(markingHeld(a)&&performance.now()>=a.markFrom&&match.owner&&
-     a.rig.g.position.distanceToSquared(football.position)<.88*.88)return startMatchBodyTackle(a,false);
+  // O X não inicia desarme automático.
   return false;
  }
  if(match.afterComputerGoal?.opponent===a)return false;
@@ -4055,7 +4059,7 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
   }
   if(match.pull?.actor===a){const v=match.pull.victim.rig.g.position;a.angle=Math.atan2(v.x-a.rig.g.position.x,v.z-a.rig.g.position.z);}
   a.rig.g.rotation.y=a.angle;if(!a.air&&!a.interruptedAir)a.rig.g.position.y=groundY;
-  a.visualPoseNeeded=animateMatchActor(a);
+  a.visualPoseNeeded=animateMatchActor(a)||defensiveBaseHeld(a);
   if(a.visualPoseNeeded){
   window.NetTestAvatar.pose(a.rig,a.time,movement.lengthSq()>.01,fast,a.kick,a.chest,match.owner===a);
   if(a.turnAnim&&movement.lengthSq()>.01&&a.kick<0&&a.combo<0&&a.chest<0&&!a.air&&!a.bodyTackle&&!(a.step>=0))window.NetTestAvatar.turn(a.rig,a.time,a.turnAnim.clock,a.turnAnim.mode,a.turnAnim.sign,match.owner===a);
@@ -4064,6 +4068,7 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
   if(isMatchGuarding(a))window.NetTestAvatar.guard(a.rig,a.time,a.guardImpact||0,movement.lengthSq()>.01,fast,match.owner===a);
   if(a.bodyTackle)updateMatchBodyTackle(a,dt);
   if(a.step>=0)window.NetTestAvatar.stepover(a.rig,a.step);
+  if(defensiveBaseHeld(a))window.NetTestAvatar.defensiveBase(a.rig);
   }else{a.rig.g.userData.lastMoving=movement.lengthSq()>.01;a.rig.g.userData.lastFast=fast;}
   if(a.combo>=0){
    const step=MATCH_COMBO_STEPS[a.comboStep],before=a.combo;a.combo+=dt*1.30;const chained=(a.comboQueue>0||heldMatchCombat(a))&&a.comboStep+1<MATCH_COMBO_STEPS.length;const blend=chained?0:Math.max(0,Math.min(1,(a.combo-(step.end-.14))/.14));
@@ -4089,13 +4094,20 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
  }
  // Resolve body overlap before attaching the carried ball.
  for(let i=0;i<match.actors.length;i++)for(let j=i+1;j<match.actors.length;j++){const a=match.actors[i],b=match.actors[j];if(a.air||b.air||(a.hp===0&&b.hp===0))continue;const d=runtimeScratch.separation.copy(b.rig.g.position).sub(a.rig.g.position);d.y=0;const distance=d.length();if(distance<.58&&distance>.00001){if(a.hp>0)matchMove(a,runtimeScratch.push.copy(d).multiplyScalar(-(.58-distance)/distance*(b.hp===0?1:.5)));if(b.hp>0)matchMove(b,d.multiplyScalar((.58-distance)/distance*(a.hp===0?1:.5)));}}
- const previous=runtimeScratch.previousBall.copy(football.position);if(match.owner){if(match.owner.air?.type!=='rainbow')attachMatchBall(match.owner);}else{const trapping=match.actors.find(a=>a.chest>=0&&a.chest<.18);if(trapping){trapping.rig.g.updateMatrixWorld(true);const contact=trapping.rig.tor.localToWorld(trapping.scratch.chest.set(0,.43,trapping.rig.fd*.214));contact.x+=Math.sin(trapping.angle)*.10;contact.z+=Math.cos(trapping.angle)*.10;football.position.lerp(contact,1-Math.exp(-dt*28));}else updateBall(dt);}
+ const previous=runtimeScratch.previousBall.copy(football.position);if(match.owner){if(match.owner.air?.type!=='rainbow'){
+  const carrier=match.owner;attachMatchBall(carrier);
+  if(match.actors.some(a=>a!==carrier&&defensiveBaseHeld(a)&&Math.hypot(a.rig.g.position.x-football.position.x,a.rig.g.position.z-football.position.z)<1.6)){
+   buildBallBodyColliders(2.0);ballVelocity.copy(football.position).sub(previous).divideScalar(Math.max(dt,.001));
+   if(collideBallBodies(previous,true)){match.owner=null;carriedBallRoll.owner=null;carrier.cooldown=Math.max(carrier.cooldown,.35);}
+   else ballVelocity.set(0,0,0);
+  }
+ }}else{const trapping=match.actors.find(a=>a.chest>=0&&a.chest<.18);if(trapping){trapping.rig.g.updateMatrixWorld(true);const contact=trapping.rig.tor.localToWorld(trapping.scratch.chest.set(0,.43,trapping.rig.fd*.214));contact.x+=Math.sin(trapping.angle)*.10;contact.z+=Math.cos(trapping.angle)*.10;football.position.lerp(contact,1-Math.exp(-dt*28));}else updateBall(dt);}
  if(duelPlayPaused())return;
- for(const a of match.actors){if(a.air){updateMatchAir(a,dt);continue}if(a.footballPlay?.phase==='lift'||match.afterComputerGoal?.opponent===a)continue;if(a.chest>=0){const before=a.chest;a.chest+=dt;if(before<.18&&a.chest>=.18)ballVelocity.set(Math.sin(a.angle)*.18,-.65,Math.cos(a.angle)*.18);if(!match.owner&&football.position.y<=groundY+ballRadius+.08){a.chest=-1;recoverMatchBall(a);}else if(a.chest>1.15)a.chest=-1;continue}if(!match.owner&&match.pickupDelay<=0&&a.cooldown<=0&&a.kick<0&&a.combo<0&&a.stun<=0){if(a.rig.g.position.distanceToSquared(football.position)>6.25)continue;a.rig.g.updateMatrixWorld(true);const chest=a.rig.tor.localToWorld(a.scratch.chest.set(0,.43,a.rig.fd*.214));if(!hasMatchJuggleInput(a)&&!isMatchJuggleArc(a)&&football.position.y>.75&&football.position.distanceTo(chest)<.48&&ballVelocity.y<2){a.angle=Math.atan2(football.position.x-a.rig.g.position.x,football.position.z-a.rig.g.position.z);a.chest=0;a.firstShotUntil=0;ballVelocity.multiplyScalar(.12);ballSpin.multiplyScalar(.15);match.pickupDelay=.2;}else if(football.position.y<.5&&(!hasMatchJuggleInput(a)||football.position.y<=groundY+ballRadius+.035)&&(previous.distanceToSquared(football.position)<1e-10?(match.online?Math.hypot(football.position.x-a.rig.g.position.x,football.position.z-a.rig.g.position.z):football.position.distanceTo(a.rig.g.position)):matchFootSweepDistance(previous,football.position,a.rig.g.position))<footControlReach()){receiveMatchFootBall(a);}}}
+ for(const a of match.actors){if(a.air){updateMatchAir(a,dt);continue}if(a.footballPlay?.phase==='lift'||match.afterComputerGoal?.opponent===a)continue;if(a.chest>=0){const before=a.chest;a.chest+=dt;if(before<.18&&a.chest>=.18)ballVelocity.set(Math.sin(a.angle)*.18,-.65,Math.cos(a.angle)*.18);if(!match.owner&&football.position.y<=groundY+ballRadius+.08){a.chest=-1;recoverMatchBall(a);}else if(a.chest>1.15)a.chest=-1;continue}if(!defensiveBaseHeld(a)&&!match.owner&&match.pickupDelay<=0&&a.cooldown<=0&&a.kick<0&&a.combo<0&&a.stun<=0){if(a.rig.g.position.distanceToSquared(football.position)>6.25)continue;a.rig.g.updateMatrixWorld(true);const chest=a.rig.tor.localToWorld(a.scratch.chest.set(0,.43,a.rig.fd*.214));if(!hasMatchJuggleInput(a)&&!isMatchJuggleArc(a)&&football.position.y>.75&&football.position.distanceTo(chest)<.48&&ballVelocity.y<2){a.angle=Math.atan2(football.position.x-a.rig.g.position.x,football.position.z-a.rig.g.position.z);a.chest=0;a.firstShotUntil=0;ballVelocity.multiplyScalar(.12);ballSpin.multiplyScalar(.15);match.pickupDelay=.2;}else if(football.position.y<.5&&(!hasMatchJuggleInput(a)||football.position.y<=groundY+ballRadius+.035)&&(previous.distanceToSquared(football.position)<1e-10?(match.online?Math.hypot(football.position.x-a.rig.g.position.x,football.position.z-a.rig.g.position.z):football.position.distanceTo(a.rig.g.position)):matchFootSweepDistance(previous,football.position,a.rig.g.position))<footControlReach()){receiveMatchFootBall(a);}}}
  recoverStuckGoalBall(dt);
  for(let i=0;i<punchCount;i++){const {actor,step,phase,blend}=punchAims[i];if(actor.combo>=0)aimMatchPunch(actor,step,phase,blend);}
  if(!match.online&&match.owner?.team===0&&match.controlled!==match.owner){clearMatchCharge(match.controlled);match.controlled=match.owner;refreshMatchCharge();match.selectionDelay=.35;}
- if(!match.online&&match.selectionDelay<=0&&!match.charge&&!match.controlled.air&&match.controlled.combo<0){if(!match.owner){const blues=match.actors.filter(a=>a.team===0).sort((a,b)=>a.rig.g.position.distanceToSquared(football.position)-b.rig.g.position.distanceToSquared(football.position));if(blues[0].rig.g.position.distanceTo(football.position)+.2<match.controlled.rig.g.position.distanceTo(football.position)){match.controlled=blues[0];match.selectionDelay=.25;}}}
+ if(!match.online&&match.selectionDelay<=0&&!match.charge&&!match.controlled.air&&match.controlled.combo<0&&!defensiveBaseHeld(match.controlled)){if(!match.owner){const blues=match.actors.filter(a=>a.team===0).sort((a,b)=>a.rig.g.position.distanceToSquared(football.position)-b.rig.g.position.distanceToSquared(football.position));if(blues[0].rig.g.position.distanceTo(football.position)+.2<match.controlled.rig.g.position.distanceTo(football.position)){match.controlled=blues[0];match.selectionDelay=.25;}}}
  ballShadow.position.set(football.position.x,groundY+.004,football.position.z);
 }
 
@@ -4653,7 +4665,7 @@ function sendOnlineState(session,only=null,fresh=false){
   const a=match.actors[slot];
   packet.health[slot]=a.hp;
   const canPredict=!a.air&&!a.interruptedAir&&a.chest<0&&a.stun<=0
-   &&a.kick<0&&a.step<0&&!a.bodyTackle&&!rules?.pause&&rules?.winner==null;
+   &&a.kick<0&&a.step<0&&!a.bodyTackle&&!defensiveBaseHeld(a)&&!rules?.pause&&rules?.winner==null;
   packet.motion[slot]=canPredict?(a.juggle?3:a.combo>=0?2:1):0;
   packet.charge[slot*2]=a.charge?(a.charge.kind==='pass'?2:1):0;
   packet.charge[slot*2+1]=a.charge?Math.round(matchChargePower(a.charge)*600):0;
@@ -4709,6 +4721,7 @@ function animateOwnPlayer(session,state,actor,move,dt){
  const phase=preview?(performance.now()-preview.at)/1000:0;
  const avatar=window.NetTestAvatar;
  avatar.pose(actor.rig,actor.time,moving,moving,-1,-1,owns);
+ if(defensiveBaseHeld(actor)){session.localActionPose=null;avatar.defensiveBase(actor.rig);return;}
  if(preview?.kind==='combat'){
   const step=MATCH_COMBO_STEPS[0];
   avatar.combat(actor.rig,'combo',Math.min(step.end,phase*1.30),moving,0,actor.time,moving);
@@ -5186,7 +5199,7 @@ function applyOnlineCharge(session){
  if(m.charge){
   const a=match.actors[session.localSlot],type=m.charge[session.localSlot*2];
   const kind=type===2?'pass':type===1?'shot':null,code=kind&&session.held[kind];
-  if(code){
+  if(code&&!defensiveBaseHeld(a)){
    if(!a.charge||a.charge.kind!==kind||a.charge.code!==code){clearMatchCharge(a);beginMatchCharge(a,kind,code,received);}
    a.charge.start=received-m.charge[session.localSlot*2+1];a.charge.released=false;
   }else if((a.charge||a.armed)&&!(session.dedicated&&a.charge&&session.held[a.charge.kind]))clearMatchCharge(a);
@@ -5207,7 +5220,7 @@ function advanceOnlineHost(session){
 }
 function updateOnlineMatch(session,dt){
  if(session.host){advanceOnlineHost(session);return;}
- const move=matchMovementInput(match.actors[session.localSlot]),now=performance.now();
+ const move=markingMove(match.actors[session.localSlot],matchMovementInput(match.actors[session.localSlot])),now=performance.now();
  requestOnlineRelay(session,now);
  if(session.state&&now-session.stateReceivedAt>350)requestOnlineRefresh(session);
  const changed=move.distanceToSquared(session.lastMove)>.0025;
