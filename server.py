@@ -52,10 +52,12 @@ async def presence(request):
         name = unicodedata.normalize("NFC", data["name"].strip())
         if not (1 <= len(name) <= 7 and name.isalpha()):
             raise ValueError("Use de 1 a 7 letras.")
+        previous_socket = None
         record = names.get(name.casefold())
         if record is not None:
-            if record.socket is not None or record.ticket != data.get("ticket"):
+            if record.ticket != data.get("ticket"):
                 raise ValueError("Esse apelido já está em uso. Escolha outro.")
+            previous_socket = record.socket
         else:
             record = Presence(name)
             names[record.key] = tickets[record.ticket] = record
@@ -63,6 +65,11 @@ async def presence(request):
         if record.expiry:
             record.expiry.cancel()
         record.socket = ws
+        if previous_socket is not None and not previous_socket.closed:
+            tickets.pop(record.ticket, None)
+            record.ticket = secrets.token_urlsafe(32)
+            tickets[record.ticket] = record
+            asyncio.create_task(previous_socket.close())
         await ws.send_json(dict(name=record.name, ticket=record.ticket))
         async for msg in ws:
             if msg.type == WSMsgType.TEXT and msg.data == "leave":
@@ -221,8 +228,20 @@ async def play(request):
             raise ValueError('Pedido inválido.')
         ticket = first.get("ticket")
         identity = tickets.get(ticket) if isinstance(ticket, str) else None
-        if not identity or not identity.socket or identity.socket.closed or identity.game:
+        if identity is None:
             raise ValueError("Confirme seu apelido antes de entrar na sala.")
+        # Allow a cancelled search to finish closing before admitting its replacement.
+        if identity.game is not None:
+            for _ in range(10):
+                await asyncio.sleep(.025)
+                if identity.game is None:
+                    break
+            if tickets.get(ticket) is not identity:
+                raise ValueError("Confirme seu apelido antes de entrar na sala.")
+            if identity.game is not None:
+                raise ValueError("Você já está em uma busca ou partida aberta.")
+        if identity.expiry:
+            identity.expiry.cancel()
         identity.game = p
         p.identity = identity
         admit(p, first)
