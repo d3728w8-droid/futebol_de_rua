@@ -144,6 +144,35 @@
 .seasonPanel .playerLink{color:#ffe3a3;text-decoration:underline;background:none;border:0;padding:6px 3px;font:inherit}
 .seasonPanel input{min-width:0;flex:1;padding:8px;font:inherit}.seasonPanel #profileSearch{margin-top:14px}
 #profileTrophies{line-height:1.6;font-size:1.2rem;overflow-wrap:anywhere}
+
+#onlineLobby{width:min(760px,calc(100vw - 16px))}
+#roomCourtLayout{grid-template-columns:minmax(0,1.13fr) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:14px;row-gap:10px}
+#roomCourtView{grid-column:1;grid-row:1}
+#roomCourtLayout .roomDesk{grid-column:1;grid-row:2;min-width:0}
+#rankingPanel{grid-column:2;grid-row:1 / span 2;align-self:start;width:100%;max-height:none;min-width:0;padding:clamp(9px,2vw,16px);overflow:visible;background:linear-gradient(150deg,#233a32,#172a24 70%);border:1px solid #617e6c;border-radius:12px}
+#rankingPanel header{flex-wrap:wrap;gap:4px;padding-bottom:9px;border-bottom:2px solid #dcb674}
+#rankingPanel h2{font-size:19px;letter-spacing:-.03em;color:#fff6e1}
+#rankingSeason{font-size:12px;color:#ddd3b8}
+.rankingScroll{max-height:clamp(140px,42dvh,380px);overflow:auto}
+#rankingPanel th{position:sticky;top:0;background:#20352d;color:#c0d1c2;font-size:11px;font-weight:600}
+#rankingPanel td{font-variant-numeric:tabular-nums;font-size:14px}
+#rankingPanel tr:first-child td:first-child,#rankingPanel td:last-child{color:#ffe3a3;font-weight:700}
+#rankingPanel .playerLink{margin:0;min-height:30px;padding:2px 0;color:#fff5dd;text-decoration:none;text-align:left}
+#rankingPanel .playerLink:hover,#rankingPanel .playerLink:focus-visible{text-decoration:underline}
+#rankingMessage,#pastWinners,#profileSearch label{font-size:12px}
+#rankingMessage:empty{display:none}
+#rankingPanel #profileSearch input{width:100%;box-sizing:border-box;border:1px solid #627d6c;border-radius:6px;background:#13261e;color:white}
+#rankingPanel #profileSearch button{min-height:32px;padding:4px 8px}
+@media(max-width:520px){
+ #onlineLobby{padding:10px}
+ #roomCourtLayout{grid-template-columns:minmax(0,.76fr) minmax(0,1.24fr);gap:8px;grid-template-rows:auto auto}
+ #roomCourtView{padding:7px;min-height:94px}
+ #rankingPanel{grid-row:1}
+ #roomCourtLayout .roomDesk{grid-row:2;grid-column:1 / -1}
+ #rankingPanel #profileSearch div{flex-wrap:wrap;gap:4px}
+ #rankingPanel #profileSearch input{flex-basis:72px}
+ #rankingPanel th,#rankingPanel td{padding:3px 1px}
+}
 .courtNickname{position:fixed;left:0;top:0;pointer-events:none;user-select:none;color:white;font:bold clamp(10px,1.55vmin,12px)/1.1 system-ui;-webkit-text-stroke:2px #131819;paint-order:stroke fill;text-shadow:0 1px 2px #111;white-space:nowrap;z-index:2}
 </style>
 <dialog id="nicknameGate" aria-labelledby="nicknamePrompt"><form id="nicknameForm">
@@ -153,15 +182,7 @@
 <input id="accountPin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password">
 <span id="nicknameStatus" role="status"></span><button id="nicknameSubmit">Entrar</button>
 <button type="button" id="registerAccount">Criar conta</button><button type="button" id="nicknameOffline">Jogar offline</button></form></dialog>
-<dialog class="seasonPanel" id="rankingPanel" aria-labelledby="rankingTitle">
- <header><h2 id="rankingTitle">Top 10 da temporada</h2><form method="dialog"><button>Voltar</button></form></header>
- <p id="rankingSeason"></p>
- <p id="pastWinners" hidden></p>
- <table><thead><tr><th scope="col">Posição</th><th scope="col">Jogador</th><th scope="col">Pontos</th></tr></thead><tbody id="rankingRows"></tbody></table>
- <p id="rankingMessage" role="status"></p>
- <form id="profileSearch"><label for="searchPlayer">Ver perfil pelo apelido</label>
- <div><input id="searchPlayer" maxlength="14" required autocomplete="off"><button>Ver perfil</button></div></form>
-</dialog>
+
 <dialog class="seasonPanel" id="playerProfile" aria-labelledby="profileName">
  <header><h2 id="profileName">Perfil do jogador</h2><form method="dialog"><button>Voltar</button></form></header>
  <p id="profilePoints" role="status"></p><p id="profileTrophies"></p>
@@ -175,7 +196,17 @@
   <div class="roomPitch"><i class="roomCircle"></i><i class="roomBox home"></i><i class="roomBox away"></i>
    <i class="roomKit home"></i><i class="roomKit home extra"></i><i class="roomKit away"></i><i class="roomKit away extra"></i><i class="roomBall"></i>
   </div>
- </div><div class="roomDesk">
+ </div>
+<section class="seasonPanel" id="rankingPanel" aria-labelledby="rankingTitle">
+ <header><h2 id="rankingTitle">Top 10</h2><span id="rankingSeason"></span></header>
+
+ <p id="pastWinners" hidden></p>
+ <div class="rankingScroll"><table><thead><tr><th scope="col">Posição</th><th scope="col">Jogador</th><th scope="col">Pontos</th></tr></thead><tbody id="rankingRows"></tbody></table></div>
+ <p id="rankingMessage" role="status">Carregando classificação…</p>
+ <form id="profileSearch"><label for="searchPlayer">Ver perfil pelo apelido</label>
+ <div><input id="searchPlayer" maxlength="14" required autocomplete="off"><button>Ver perfil</button></div></form>
+</section>
+ <div class="roomDesk">
  <fieldset id="roomFormats"><legend>Formato da partida</legend>
   <label><input type="radio" name="roomSize" value="1" checked><span><b>1×1</b> Duelo</span></label>
   <label><input type="radio" name="roomSize" value="2"><span><b>2×2</b> Duplas</span></label>
@@ -191,7 +222,7 @@
  <button id="quickSearch" hidden>Buscar partida</button>
  <button id="cancelSearch" hidden>Cancelar e voltar</button>
  <p id="seasonProfile" aria-live="polite"></p>
- <div id="seasonActions" hidden><button type="button" id="showRanking">Top 10</button> <button type="button" id="myProfile">Meu perfil</button></div>
+ <div id="seasonActions" hidden><button type="button" id="myProfile">Meu perfil</button></div>
  <div id="onlineRoomActions">
   <button id="onlineCreate" type="button">Criar sala</button>
   <button id="onlineJoin" type="button" aria-controls="onlineJoinForm" aria-expanded="false">Entrar com código</button>
@@ -5867,7 +5898,7 @@ function openNicknameGate(){
  if(!gate.open)gate.showModal();
 }
 function setupRankings(){
- const panel=$('rankingPanel'),card=$('playerProfile'),rows=$('rankingRows'),past=$('pastWinners');
+ const panel=$('onlineLobby'),card=$('playerProfile'),rows=$('rankingRows'),past=$('pastWinners');
  let boardRequest=0,profileRequest=0,selected='';
  function playerButton(name){
   const button=document.createElement('button');
@@ -5917,9 +5948,7 @@ function setupRankings(){
    $('rankingMessage').textContent=board.top.length?'':'A primeira vitória abre a classificação.';
   }catch{if(request===boardRequest)$('rankingMessage').textContent='Classificação indisponível. Feche e abra para tentar novamente.';}
  }
- $('showRanking').onclick=()=>{
-  panel.showModal();$('rankingMessage').textContent='Carregando classificação…';refresh();
- };
+ new MutationObserver(()=>{if(panel.open)refresh();}).observe(panel,{attributes:true,attributeFilter:['open']});
  $('myProfile').onclick=()=>openProfile(nickname.name);
  $('profileSearch').onsubmit=event=>{
   event.preventDefault();const name=$('searchPlayer').value.trim().normalize('NFC');
