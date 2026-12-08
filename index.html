@@ -5471,14 +5471,20 @@ function newOnlineRoom(host,code,size=1,limits=null){
   setOnlineStatus('Não foi possível abrir a conexão neste navegador.');
  }
 }
-function connectMatchServer(kind,size,code='',limits=null){
- if(!nickname.ticket||nickname.socket?.readyState!==1){
-  openNicknameGate();setOnlineStatus('Confirme seu apelido e escolha a partida novamente.');return;
- }
- closeOnlineRoom();
+function connectMatchServer(kind,size,code='',limits=null,retried=false){
  if(!/^https?:$/.test(location.protocol)){
-  setOnlineStatus('Para jogar online, abra o jogo pelo endereço do servidor.');return;
+  setOnlineStatus('Abra o jogo pelo link do Render para buscar uma partida online.');return;
  }
+ if(!nickname.ticket||nickname.socket?.readyState!==1){
+  nickname.pendingSearch=()=>connectMatchServer(kind,size,code,limits,retried);
+  if(nickname.name){
+   setOnlineStatus('Reconectando seu apelido para entrar na partida…');
+   if(!nickname.socket||nickname.socket.readyState>=2)nickname.claim(nickname.name);
+  }else openNicknameGate();
+  return;
+ }
+ const ticket=nickname.ticket;
+ closeOnlineRoom();
  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/jogar');
  ws.binaryType='arraybuffer';
  const link={id:'servidor',move:new T.Vector3(),internet:true,channel:{
@@ -5493,7 +5499,7 @@ function connectMatchServer(kind,size,code='',limits=null){
  $('cancelSearch').hidden=false;
  setOnlineStatus('Conectando ao servidor…');
  ws.onopen=()=>{
-  ws.send(JSON.stringify({type:kind,size,code,limits:session.limits,ticket:nickname.ticket}));
+  ws.send(JSON.stringify({type:kind,size,code,limits:session.limits,ticket}));
   session.maintenanceTimer=setInterval(()=>{if(ws.readyState===1)ws.send(JSON.stringify({type:'ping',sent:performance.now()}));},2000);
  };
  ws.onclose=()=>fail('A conexão com o servidor terminou. Você pode entrar novamente.');
@@ -5502,7 +5508,14 @@ function connectMatchServer(kind,size,code='',limits=null){
   if(onlineSession!==session)return;
   if(typeof event.data==='string'){
    const msg=JSON.parse(event.data);
-   if(msg.type==='error'){fail(msg.message);return;}
+   if(msg.type==='error'){
+    if(!retried&&nickname.name&&msg.message==='Confirme seu apelido antes de entrar na sala.'){
+     closeOnlineRoom();
+     nickname.pendingSearch=()=>connectMatchServer(kind,size,code,limits,true);
+     setOnlineStatus('Reconectando seu apelido…');nickname.claim(nickname.name);
+    }else fail(msg.message);
+    return;
+   }
    if(msg.type==='clock'){session.endsAt=msg.endsAt;return;}
    if(msg.type==='start')session.names=msg.names;
    if(msg.type==='waiting'){
@@ -5523,6 +5536,7 @@ function connectMatchServer(kind,size,code='',limits=null){
  };
 }
 function lobbyChoice(mode){
+ nickname.pendingSearch=null;
  const home=mode==='home',quick=mode==='quick';
  $('modePicker').hidden=!home;$('onlineRoomActions').hidden=mode!=='private';
  $('onlineJoinForm').hidden=true;$('onlineRoomInfo').hidden=true;$('onlineTeams').hidden=true;
@@ -5550,6 +5564,7 @@ function setupOnlineLobby(){
  $('quickSearch').onclick=()=>connectMatchServer('quick',size());
  $('cancelSearch').onclick=()=>{closeOnlineRoom();lobbyChoice('home');};
  $('onlineLobbyClose').onclick=()=>dialog.close();
+ dialog.addEventListener?.('close',()=>{nickname.pendingSearch=null;});
  for(const [id,team] of [['onlineShirt',0],['onlineBare',1]]){
   $(id).onclick=()=>{
    const session=onlineSession;
@@ -5787,6 +5802,8 @@ function setupNickname(){
    accepted=true;resume=nickname.ticket=m.ticket;localSave(m.name);
    try{sessionStorage.setItem('street.ticket',resume);}catch{}
    $('nicknameGate').close();status.textContent='';offline.hidden=true;
+   const next=nickname.pendingSearch;nickname.pendingSearch=null;
+   if(next&&$('onlineLobby').open)next();
   };
   ws.onclose=()=>{
    clearTimeout(timeout);if(nickname.socket!==ws)return;
@@ -5794,14 +5811,16 @@ function setupNickname(){
    if(leaving||nickname.offline)return;
    if(denied){input.focus();return;}
    status.textContent='Servidor indisponível. Tente de novo ou jogue offline.';offline.hidden=false;
-   if(accepted||resume&&nickname.name)nickname.retry=setTimeout(()=>claim(name),2000);
+   if(nickname.pendingSearch)setOnlineStatus('Aguardando conexão com o servidor para buscar a partida…');
+   if(accepted||nickname.pendingSearch||resume&&nickname.name)nickname.retry=setTimeout(()=>claim(name),2000);
   };
  }
+ nickname.claim=claim;
  function submitName(localOnly){
   const name=validName();
   if(!/^\p{L}{1,7}$/u.test(name)){status.textContent='Use de 1 a 7 letras.';input.focus();return;}
   if(localOnly||!/^https?:$/.test(location.protocol)){
-   clearTimeout(nickname.retry);nickname.offline=true;nickname.ticket='';
+   clearTimeout(nickname.retry);nickname.pendingSearch=null;nickname.offline=true;nickname.ticket='';
    nickname.socket?.close();nickname.socket=null;submit.disabled=input.disabled=false;
    localSave(name);$('nicknameGate').close();return;
   }
