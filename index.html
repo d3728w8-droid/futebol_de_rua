@@ -3739,11 +3739,14 @@ function receiveMatchFootBall(a){
  }
  if(charge)clearMatchCharge(a);
  if(a.firstShotUntil>a.time&&!match.owner&&a.chest<0){a.firstShotUntil=0;a.armed=false;match.owner=a;startMatchKick(a,'shot',0);if(a.kick>=0){a.kick=.10;a.fired=true;fireMatchKick(a);window.NetTestAvatar.pose(a.rig,a.time,!!a.rig.g.userData.lastMoving,!!a.rig.g.userData.lastFast,a.kick,-1,false);return;}}a.firstShotUntil=0;recoverMatchBall(a);}
-function matchFootSweepDistance(from,to,root){
+function matchFootSweepDistance(from,to,root,rootStart=null){
  if(!match.online)return runtimeScratch.line.set(from,to).closestPointToPoint(root,true,runtimeScratch.closest).distanceTo(root);
- const dx=to.x-from.x,dz=to.z-from.z,length=dx*dx+dz*dz;
- const t=length>1e-10?T.MathUtils.clamp(((root.x-from.x)*dx+(root.z-from.z)*dz)/length,0,1):0;
- return Math.hypot(from.x+dx*t-root.x,from.z+dz*t-root.z);
+ // Test the ball and player as a pair of moving bodies. Sweeping only the ball
+ // against the player's final position misses a player who runs across it.
+ const startX=from.x-(rootStart?.x??root.x),startZ=from.z-(rootStart?.z??root.z);
+ const dx=(to.x-root.x)-startX,dz=(to.z-root.z)-startZ,length=dx*dx+dz*dz;
+ const t=length>1e-10?T.MathUtils.clamp(-(startX*dx+startZ*dz)/length,0,1):0;
+ return Math.hypot(startX+dx*t,startZ+dz*t);
 }
 function footControlReach(){
  if(!match.online)return .75;
@@ -3994,7 +3997,7 @@ function updateMatch(dt){if(!match)return;
 let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldMatchCombat();releaseEnemyToFootball();const bicycle=match.actors.find(a=>a.air?.type==='bicycle');if(bicycle&&bicycle.air.clock<bicycle.air.contact+(2.05-1.04)/2.7)dt*=.4;
  updateMatchCharges();match.pickupDelay=Math.max(0,match.pickupDelay-dt);match.selectionDelay=Math.max(0,match.selectionDelay-dt);
  const positionPlans=match.local?null:planMatchPositions();
- for(const a of match.actors){const human=isHumanActor(a);a.time+=dt;a.seekFootball=Math.max(0,(a.seekFootball||0)-dt);a.guardImpact=Math.max(0,(a.guardImpact||0)-dt);a.guardBreak=Math.max(0,(a.guardBreak||0)-dt);a.guardPressure=Math.max(0,(a.guardPressure||0)-dt*.25);a.guardRecovery=a.combo>=0?.25:Math.max(0,(a.guardRecovery||0)-dt);if(a.turnAnim){a.turnAnim.clock+=dt;if(a.turnAnim.clock>=.7)a.turnAnim=null;}a.balanceWindow=Math.max(0,(a.balanceWindow||0)-dt);a.stepCooldown=Math.max(0,(a.stepCooldown||0)-dt);if(a.step>=0){a.step+=dt;if(a.step>=.9||match.owner!==a){a.step=-1;a.rig.th.forEach(b=>b.rotation.y=0);}}a.cooldown=Math.max(0,a.cooldown-dt);a.steal=Math.max(0,a.steal-dt);tryDefensiveBaseDisarm(a);recoverPlayerHealth(a,dt);if(a.hp===0){poseMatchKnockdown(a);continue;}a.comboGrace=Math.max(0,(a.comboGrace||0)-dt);if(a.combo<0&&a.comboGrace===0)a.comboNext=0;updateAIFootballPlay(a);tryMatchBicycle(a);let movement=a.scratch.movement.set(0,0,0),fast=false;a.scratch.juggleVelocity.set(0,0,0);
+ for(const a of match.actors){a.scratch.footSweepStart??=new T.Vector3();a.scratch.footSweepStart.copy(a.rig.g.position);const human=isHumanActor(a);a.time+=dt;a.seekFootball=Math.max(0,(a.seekFootball||0)-dt);a.guardImpact=Math.max(0,(a.guardImpact||0)-dt);a.guardBreak=Math.max(0,(a.guardBreak||0)-dt);a.guardPressure=Math.max(0,(a.guardPressure||0)-dt*.25);a.guardRecovery=a.combo>=0?.25:Math.max(0,(a.guardRecovery||0)-dt);if(a.turnAnim){a.turnAnim.clock+=dt;if(a.turnAnim.clock>=.7)a.turnAnim=null;}a.balanceWindow=Math.max(0,(a.balanceWindow||0)-dt);a.stepCooldown=Math.max(0,(a.stepCooldown||0)-dt);if(a.step>=0){a.step+=dt;if(a.step>=.9||match.owner!==a){a.step=-1;a.rig.th.forEach(b=>b.rotation.y=0);}}a.cooldown=Math.max(0,a.cooldown-dt);a.steal=Math.max(0,a.steal-dt);tryDefensiveBaseDisarm(a);recoverPlayerHealth(a,dt);if(a.hp===0){poseMatchKnockdown(a);continue;}a.comboGrace=Math.max(0,(a.comboGrace||0)-dt);if(a.combo<0&&a.comboGrace===0)a.comboNext=0;updateAIFootballPlay(a);tryMatchBicycle(a);let movement=a.scratch.movement.set(0,0,0),fast=false;a.scratch.juggleVelocity.set(0,0,0);
   const heldRival=human&&a.combo>=0&&heldMatchCombat(a)
    ?nearestOnlineRival(a):null;
   if(!a.air&&a.stun<=0&&(a.kick<0||a.kick>(a.kind==='pass'?.14:.10)+.10)){
@@ -4077,7 +4080,7 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
   }
  }}else updateBall(dt);
  if(duelPlayPaused())return;
- for(const a of match.actors){if(a.air){updateMatchAir(a,dt);continue}if(a.footballPlay?.phase==='lift'||match.afterComputerGoal?.opponent===a)continue;if(!defensiveBaseHeld(a)&&!match.owner&&match.pickupDelay<=0&&a.cooldown<=0&&a.kick<0&&a.combo<0&&a.stun<=0){if(a.rig.g.position.distanceToSquared(football.position)>6.25)continue;if(football.position.y<.5&&(!hasMatchJuggleInput(a)||football.position.y<=groundY+ballRadius+.035)&&(previous.distanceToSquared(football.position)<1e-10?(match.online?Math.hypot(football.position.x-a.rig.g.position.x,football.position.z-a.rig.g.position.z):football.position.distanceTo(a.rig.g.position)):matchFootSweepDistance(previous,football.position,a.rig.g.position))<footControlReach()){receiveMatchFootBall(a);}}}
+ for(const a of match.actors){if(a.air){updateMatchAir(a,dt);continue}if(a.footballPlay?.phase==='lift'||match.afterComputerGoal?.opponent===a)continue;if(!defensiveBaseHeld(a)&&!match.owner&&match.pickupDelay<=0&&a.cooldown<=0&&a.kick<0&&a.combo<0&&a.stun<=0){const sweepDistance=matchFootSweepDistance(previous,football.position,a.rig.g.position,a.scratch.footSweepStart);if(football.position.y<.5&&(!hasMatchJuggleInput(a)||football.position.y<=groundY+ballRadius+.035)&&sweepDistance<footControlReach()){receiveMatchFootBall(a);}}}
  recoverStuckGoalBall(dt);
  for(let i=0;i<punchCount;i++){const {actor,step,phase,blend}=punchAims[i];if(actor.combo>=0)aimMatchPunch(actor,step,phase,blend);}
  if(!match.online&&match.owner?.team===0&&match.controlled!==match.owner){clearMatchCharge(match.controlled);match.controlled=match.owner;refreshMatchCharge();match.selectionDelay=.35;}
