@@ -2330,9 +2330,11 @@ function updateBall(dt){if(!football||ballPaused)return;const probeStep=++juggle
    ballSpin.x+=(ballVelocity.z/ballRadius-ballSpin.x)*Math.min(1,h*22);ballSpin.z+=(-ballVelocity.x/ballRadius-ballSpin.z)*Math.min(1,h*22);ballSpin.y*=Math.exp(-h*2.1);
   }
   for(const [axis,limit] of [['x',4.20-ballRadius],['z',14.95-ballRadius]])if(Math.abs(football.position[axis])>limit){football.position[axis]=Math.sign(football.position[axis])*limit;if(Math.abs(ballVelocity[axis])>.7)playGameplaySound('fence',football.position,Math.abs(ballVelocity[axis])/8);ballVelocity[axis]*=-.74;ballSpin.multiplyScalar(.8)}
-  tryMatchJuggleTouch(probeStep);collideGoals();collideBallBodies(ballBodyScratch.previous);
+  tryMatchJuggleTouch(probeStep);collideBallBodies(ballBodyScratch.previous);
+  // Detecta o gol antes da colisão com a malha traseira da rede poder empurrar a bola.
   if(checkDuelGoal(ballBodyScratch.previous,football.position))break;
   checkComputerGoal(ballBodyScratch.previous,football.position);
+  collideGoals();
   const spinSpeed=ballSpin.length();if(spinSpeed>.001)football.quaternion.premultiply(runtimeScratch.rotation.setFromAxisAngle(runtimeScratch.spinAxis.copy(ballSpin).normalize(),spinSpeed*h));
  }
  ballShadow.position.set(football.position.x,groundY+.004,football.position.z);const height=Math.max(0,football.position.y-groundY-ballRadius);ballShadow.scale.setScalar(1+height*.24);ballShadow.material.opacity=.42/(1+height*1.3);
@@ -3149,7 +3151,7 @@ function startMatch(size,training=false,local=false,duelTouch=false,first=0,onli
  }
  if(!local||online)document.body.classList?.add('mobilePlaying');
  if(duelTouch)document.body.classList?.add('duelTouch');
- match={size,training,local,duelTouch,online,cpuMatch,duelRules:online&&(online.limits.goals||online.limits.minutes)?newGoalRules(first):cpuMatch?newGoalRules(first,true):null,actors,owner:null,controlled:actors[0],charge:null,pickupDelay:0,selectionDelay:0,lastTouch:0,positionPlans:new Map(),punchAims:[],teams:[actors.filter(a=>a.team===0),actors.filter(a=>a.team===1)]};world.add(football);world.add(ballShadow);football.visible=true;ballShadow.visible=true;ballPaused=false;free=false;resetMatchPositions(first);configureMatchGraphics();prepareMatchEffects();matchVisibility.ready=false;updatePlayerShadows();paintDuelScore();if(cpuMatch){$('duelScorePanel').hidden=false;$('duelScore').hidden=false;$('scoreClock').hidden=false;}setStreetCameraSide(0);pitch=.78;distance=22;target.copy(match.controlled.rig.g.position).lerp(football.position,.52);target.y=.45;showMatchScore();$('matchHint').hidden=false;$(duelTouch?'modeDuelTouch':local?'modeLocal':training?'modeTrain':'mode'+size).classList.add('selected');warmMatchResources(sweatPool[0],matchSweatGeometry);
+ match={size,training,local,duelTouch,online,cpuMatch,duelRules:online&&(online.limits.goals||online.limits.minutes)?newGoalRules(first):!training&&!online?newGoalRules(first,true):null,actors,owner:null,controlled:actors[0],charge:null,pickupDelay:0,selectionDelay:0,lastTouch:0,positionPlans:new Map(),punchAims:[],teams:[actors.filter(a=>a.team===0),actors.filter(a=>a.team===1)]};world.add(football);world.add(ballShadow);football.visible=true;ballShadow.visible=true;ballPaused=false;free=false;resetMatchPositions(first);configureMatchGraphics();prepareMatchEffects();matchVisibility.ready=false;updatePlayerShadows();paintDuelScore();if(!training&&!online){$('duelScorePanel').hidden=false;$('duelScore').hidden=false;$('scoreClock').hidden=false;}setStreetCameraSide(0);pitch=.78;distance=22;target.copy(match.controlled.rig.g.position).lerp(football.position,.52);target.y=.45;showMatchScore();$('matchHint').hidden=false;$(duelTouch?'modeDuelTouch':local?'modeLocal':training?'modeTrain':'mode'+size).classList.add('selected');warmMatchResources(sweatPool[0],matchSweatGeometry);
 }
 function paintDuelScore(){
  const rules=match?.duelRules;
@@ -3179,12 +3181,11 @@ function paintDuelScore(){
  }
 }
 function crossedGoalLine(previous,current,side){
- // A linha do gol fica na frente da trave (z = +/-13), não no fundo da rede.
- // Verificamos o cruzamento do plano e também a bola que já entrou na rede,
- // evitando perder gols quando a colisão com a malha reduz o deslocamento.
+ // Gol só vale no cruzamento real do plano da linha de gol, na frente da rede.
+ // Estar parado ou bater na parte de trás/lateral da rede nunca conta como gol.
  const line=13,from=side*previous.z,to=side*current.z;
- if(to<line-.0001||to>line+goalSpec.d+ballRadius||from>line+goalSpec.d+ballRadius||to<from)return false;
- const t=from<line?(to===from?0:T.MathUtils.clamp((line-from)/(to-from),0,1)):1;
+ if(from>=line||to<line||to<=from)return false;
+ const t=T.MathUtils.clamp((line-from)/(to-from),0,1);
  const x=T.MathUtils.lerp(previous.x,current.x,t);
  const y=T.MathUtils.lerp(previous.y,current.y,t);
  return Math.abs(x)+ballRadius<=goalSpec.w-.045&&y+ballRadius<=goalSpec.h-.03;
@@ -3999,11 +4000,12 @@ function updateComputerDefence(a){
  const now=performance.now(),rival=match.controlled;
  if(match.owner===rival&&football.position.y<groundY+.62){
   const dx=rival.rig.g.position.x-a.rig.g.position.x,dz=rival.rig.g.position.z-a.rig.g.position.z,gap=Math.hypot(dx,dz);
-  if(gap>0.001&&gap<1.18){
-   // O NPC encara o portador, para de avançar e executa a mesma base
-   // defensiva animada do jogador; o desarme solta a bola para disputa.
+  if(gap>0.001&&gap<1.18&&now>=(a.aiBaseCooldownUntil||0)){
+   // A base defensiva é um movimento curto, não um estado renovado a cada
+   // quadro: isso evita que o NPC fique agachado/parado indefinidamente.
    a.angle=Math.atan2(dx,dz);a.markFrom=0;
    a.aiBaseUntil=now+190;
+   a.aiBaseCooldownUntil=now+850;
   }
  }
  // Também tenta uma embaixadinha quando a bola está descendo ao alcance do pé.
@@ -4014,7 +4016,9 @@ function updateComputerDefence(a){
 
 function updateComputerMatchClock(dt){
  const rules=match?.duelRules;
- if(!match?.cpuMatch||!rules?.timed||rules.winner!=null)return;
+ // Toda partida offline que não seja treino usa o relógio de 5 minutos,
+ // tanto contra o computador quanto no duelo local entre dois jogadores.
+ if(!match||match.online||match.training||!rules?.timed||rules.winner!=null)return;
  rules.remaining=Math.max(0,rules.remaining-dt);
  const seconds=Math.ceil(rules.remaining);
  if(seconds!==rules.shownSeconds){rules.shownSeconds=seconds;hudText('scoreClock',Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'));}
@@ -4030,7 +4034,7 @@ function updateMatch(dt){if(!match)return;
   return;
  }
  if(rules?.winner!=null)return;
- if(match.cpuMatch)updateComputerMatchClock(dt);
+ if(rules?.timed)updateComputerMatchClock(dt);
  if(rules?.winner!=null)return;
 let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldMatchCombat();releaseEnemyToFootball();const bicycle=match.actors.find(a=>a.air?.type==='bicycle');if(bicycle&&bicycle.air.clock<bicycle.air.contact+(2.05-1.04)/2.7)dt*=.4;
  updateMatchCharges();match.pickupDelay=Math.max(0,match.pickupDelay-dt);match.selectionDelay=Math.max(0,match.selectionDelay-dt);
