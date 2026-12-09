@@ -16,7 +16,7 @@ rooms = {}
 nickname_by_ticket = {}
 nickname_by_key = {}
 NICKNAME_GRACE_SECONDS = 30
-DEFAULT = dict(goals=3, minutes=0, goalType="small")
+DEFAULT = dict(goals=0, minutes=5, goalType="small")
 
 
 class Player:
@@ -226,9 +226,12 @@ def admit(p, m):
         room = next((r for r in rooms.values() if r.quick and kind=='quick' and r.size==size and not r.task),None)
         if not room:
             limits = DEFAULT if kind=='quick' else m.get('limits')
-            if not isinstance(limits,dict) or any(type(limits.get(k))!=int or not 0<=limits[k]<=n
-                    for k,n in [('goals',99),('minutes',120)]) or limits.get('goalType') not in ('small','large'):
-                raise ValueError('Regras inválidas.')
+            if kind == 'quick':
+                limits = DEFAULT.copy()
+            if not isinstance(limits,dict) or type(limits.get('minutes'))!=int or not 1<=limits['minutes']<=120 or limits.get('goalType') not in ('small','large'):
+                raise ValueError('Defina um tempo de partida entre 1 e 120 minutos.')
+            # O placar registra os gols, mas nenhuma sala usa meta de gols para encerrar.
+            limits = dict(goals=0, minutes=limits['minutes'], goalType=limits['goalType'])
             room = Room(size,limits,kind=='quick')
     room.add(p)
 

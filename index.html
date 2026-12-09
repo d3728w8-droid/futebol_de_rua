@@ -158,10 +158,8 @@
  </fieldset>
  <fieldset id="roomRules"><legend>Regras da partida</legend>
   <label for="roomGoalType">Tipo de trave <select id="roomGoalType" style="background:#252b28;color:#fff;border:1px solid #87938a;border-radius:6px;padding:8px"><option value="small">Travinha</option><option value="large">Trave</option></select></label>
-  <label><input id="roomFree" type="checkbox"> Jogo livre</label>
-  <div id="roomLimits"><label>Meta de gols<input id="roomGoals" type="number" inputmode="numeric" min="0" max="99" value="3"></label>
-  <label>Tempo (min)<input id="roomMinutes" type="number" inputmode="numeric" min="0" max="120" value="0"></label></div>
-  <small id="roomRuleHint">Zero desativa o limite. Vale o que acontecer primeiro.</small>
+  <div id="roomLimits"><label>Tempo de jogo (min)<input id="roomMinutes" type="number" inputmode="numeric" min="1" max="120" step="1" value="5" required></label></div>
+  <small id="roomRuleHint">A partida termina quando o tempo acabar. Os gols continuam no placar.</small>
  </fieldset>
  <div id="modePicker"><button id="pickQuick">Partida rápida</button> <button id="pickPrivate">Sala personalizada</button></div>
  <button id="quickSearch" hidden>Buscar partida</button>
@@ -3188,9 +3186,8 @@ const onlineTeamPartners=[
  {name:'Igor',team:'bare',bottom:'bermuda',skin:'#c68642',hs:8,bd:3,c2:mobileGraphics?'#875e43':'#746156'}
 ];
 function roomLimits(value){
- if(!value||!Number.isInteger(value.goals)||value.goals<0||value.goals>99||
-    !Number.isInteger(value.minutes)||value.minutes<0||value.minutes>120)return {goals:3,minutes:0,goalType:"small"};
- return {goals:value.goals,minutes:value.minutes,goalType:value.goalType==="large"?"large":"small"};
+ const minutes=Number.isInteger(value?.minutes)&&value.minutes>=1&&value.minutes<=120?value.minutes:5;
+ return {goals:0,minutes,goalType:value?.goalType==="large"?"large":"small"};
 }
 function updateRoomClock(session,stamp){
  const rules=match.duelRules;
@@ -3239,9 +3236,12 @@ function paintDuelScore(){
  }
 }
 function crossedGoalLine(previous,current,side){
- const line=13+ballRadius;
- if(side*previous.z>=line||side*current.z<line)return false;
- const t=(side*line-previous.z)/(current.z-previous.z);
+ // A linha do gol fica na frente da trave (z = +/-13), não no fundo da rede.
+ // Verificamos o cruzamento do plano e também a bola que já entrou na rede,
+ // evitando perder gols quando a colisão com a malha reduz o deslocamento.
+ const line=13,from=side*previous.z,to=side*current.z;
+ if(to<line-.0001||to>line+goalSpec.d+ballRadius||from>line+goalSpec.d+ballRadius||to<from)return false;
+ const t=from<line?(to===from?0:T.MathUtils.clamp((line-from)/(to-from),0,1)):1;
  const x=T.MathUtils.lerp(previous.x,current.x,t);
  const y=T.MathUtils.lerp(previous.y,current.y,t);
  return Math.abs(x)+ballRadius<=goalSpec.w-.045&&y+ballRadius<=goalSpec.h-.03;
@@ -3264,7 +3264,9 @@ function checkDuelGoal(previous,current){
   if((match.training&&side===1)||!crossedGoalLine(previous,current,side))continue;
   const scorer=side<0?0:1;
   rules.conceded=1-scorer;
-  if(++rules.score[scorer]===(match.online?.limits.goals??3))rules.winner=scorer;
+  rules.score[scorer]++;
+  const goalLimit=match.online?.limits.goals??3;
+  if(goalLimit>0&&rules.score[scorer]>=goalLimit)rules.winner=scorer;
   rules.pause=1;
   clearDuelTouch();clearMobileControls();
   keys={};clearMatchCharge();stopMatchPull();
@@ -5259,15 +5261,13 @@ function setOnlineJoinForm(open){
  if(open)$('onlineRoomCode').focus();
 }
 function showRoomRules(locked,limits=null){
- const free=$('roomFree');
  if(limits){
-  free.checked=!limits.goals&&!limits.minutes;
   $('roomGoalType').value=limits.goalType||'small';
-  $('roomGoals').value=limits.goals;$('roomMinutes').value=limits.minutes;
+  $('roomMinutes').value=limits.minutes||5;
  }
  $('roomRules').disabled=locked;
- $('roomLimits').hidden=free.checked;
- $('roomRuleHint').textContent=free.checked?'Sem relógio e sem placar.':'Zero desativa o limite. Vale o que acontecer primeiro.';
+ $('roomLimits').hidden=false;
+ $('roomRuleHint').textContent='A partida termina quando o tempo acabar. Os gols continuam no placar.';
 }
 function drawRoomCourt(size,counts=null){
  const court=$('roomCourtView');
@@ -5624,8 +5624,7 @@ function setupOnlineLobby(){
  const dialog=$('onlineLobby'),joinForm=$('onlineJoinForm'),join=$('onlineJoin'),code=$('onlineRoomCode');
  const formats=$('roomFormats');
  const size=()=>Number(formats.querySelector('input:checked').value);
-  $('roomFree').onchange=()=>showRoomRules(false);
- const previewFormat=()=>{showRoomRules(false);formats.disabled=false;drawRoomCourt(size());};
+  const previewFormat=()=>{showRoomRules(false);formats.disabled=false;drawRoomCourt(size());};
  formats.onchange=previewFormat;
  $('lobbyMultiplayer').onclick=()=>{
   setOnlineJoinForm(false);
@@ -5660,9 +5659,9 @@ function setupOnlineLobby(){
  $('onlineCreate').onclick=()=>{
   setOnlineJoinForm(false);
   $('onlineCopyStatus').textContent='';
-  const free=$('roomFree').checked,goals=$('roomGoals'),minutes=$('roomMinutes');
-  if(!free&&(!goals.reportValidity()||!minutes.reportValidity()))return;
-  const limits=free?{goals:0,minutes:0}:{goals:Number(goals.value),minutes:Number(minutes.value)};
+  const minutes=$('roomMinutes');
+  if(!minutes.reportValidity())return;
+  const limits={goals:0,minutes:Number(minutes.value)};
   limits.goalType=$('roomGoalType').value;
   connectMatchServer('create',size(),'',limits);
  };
