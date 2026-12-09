@@ -2373,7 +2373,7 @@ function goalShotDirection(rig,origin){
  return Math.atan2(error-origin.x,side*13-origin.z);
 }
 function startPlayerShot(kind='shot',lift=0){if(ownsBall&&playerKick<0&&chestControl<0){shotChargeStart=null;testPlayer.g.userData.runningShot=!!testPlayer.g.userData.lastMoving;testPlayer.g.userData.passShot=kind==='pass';shotLift=Math.max(0,Math.min(1,lift));playerKick=0;playerKicked=false;kickKind=kind}}
-function beginChargedShot(now=performance.now(),kind='shot'){if(fightTest||chestVolley||bicycleState)return;if(startChestVolley(kind))return;if(kind==='shot'&&!ownsBall&&chestControl<0&&playerKick<0){bicycleArmed=true;return;}if(!free&&ownsBall&&playerKick<0&&chestControl<0&&shotChargeStart===null){shotChargeStart=now;chargeKind=kind}}
+function beginChargedShot(now=performance.now(),kind='shot'){if(fightTest||bicycleState)return;if(kind==='shot'&&!ownsBall&&chestControl<0&&playerKick<0){bicycleArmed=true;return;}if(!free&&ownsBall&&playerKick<0&&chestControl<0&&shotChargeStart===null){shotChargeStart=now;chargeKind=kind}}
 function releaseChargedShot(now=performance.now(),kind='shot'){if(kind==='shot')bicycleArmed=false;
  if(shotChargeStart===null||chargeKind!==kind)return;
  const lift=Math.max(0,Math.min(1,(now-shotChargeStart)/1000));shotChargeStart=null;
@@ -2395,34 +2395,10 @@ function updateAerialBicycle(dt){
  if(!v.hit&&v.clock>=v.contact){v.hit=true;if(football.position.y>groundY+ballRadius+.15&&toe.distanceTo(football.position)<.32){const angle=goalShotDirection(v.rig,football.position);ballVelocity.set(Math.sin(angle)*11,1.4,Math.cos(angle)*11);ballSpin.set(ballVelocity.z/ballRadius,0,-ballVelocity.x/ballRadius);pickupDelay=1.2;}}
  if(phase>=4.1){v.rig.g.position.copy(v.origin);v.rig.g.rotation.set(0,v.angle,0,'XYZ');playerAngle=v.angle;bicycleState=null;}
 }
-function startChestVolley(kind='shot'){
- if(chestControl<0||ownsBall||!football.visible||playerKick>=0||chestVolley)return false;
- const gap=Math.hypot(football.position.x-testPlayer.g.position.x,football.position.z-testPlayer.g.position.z);if(gap>1.1||football.position.y<=groundY+ballRadius+.10)return false;
- let contact=.18;const vy=chestControl<.18?-.4:ballVelocity.y;
- while(contact>.08&&football.position.y+vy*contact-4.905*contact*contact<groundY+ballRadius+.06)contact-=.02;
- if(football.position.y+vy*contact-4.905*contact*contact<groundY+ballRadius+.04)return false;
- if(chestControl<.18)ballVelocity.set(Math.sin(playerAngle)*.18,-.4,Math.cos(playerAngle)*.18);
- if(kind==='shot')playerAngle=faceShotGoal(testPlayer);testPlayer.g.rotation.y=playerAngle;chestVolley={rig:testPlayer,clock:0,contact,hit:false,angle:playerAngle,kind};chestControl=-1;shotChargeStart=null;pickupDelay=.9;return true;
-}
-function updateChestVolley(dt){
- const v=chestVolley;if(!v)return;v.clock+=dt;const pre=v.clock<=v.contact,phase=pre?.78+.24*Math.min(1,v.clock/v.contact):1.02+(v.clock-v.contact)*2.6;
- const moving=!!(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight),blend=Math.max(0,Math.min(1,(v.clock-.35)/.35));
- const remain=Math.max(0,v.contact-v.clock),target=!v.hit?football.position.clone().addScaledVector(ballVelocity,remain).add(new T.Vector3(0,-4.905*remain*remain,0)):null;
- if(!v.hit){playerAngle=v.angle;v.rig.g.rotation.y=v.angle}
- const toe=window.NetTestAvatar.volley(v.rig,Math.min(2.2,phase),target,blend,playerTime,moving,!!(keys.ShiftLeft||keys.ShiftRight));
- if(!v.hit&&v.clock>=v.contact){v.hit=true;if(football.position.y>groundY+ballRadius+.025&&toe.distanceTo(football.position)<.28){const pass=v.kind==='pass',angle=pass?v.angle:goalShotDirection(v.rig,football.position),speed=pass?6:11;ballVelocity.set(Math.sin(angle)*speed,pass?.60:1.1,Math.cos(angle)*speed);ballSpin.set(ballVelocity.z/ballRadius,0,-ballVelocity.x/ballRadius);ownsBall=false;mateOwns=false;pickupDelay=.65;}}
- if(v.clock>=.70)chestVolley=null;
-}
+function startChestVolley(){return false}
+function updateChestVolley(){}
 function playerChestPoint(){testPlayer.g.updateMatrixWorld(true);return testPlayer.tor.localToWorld(new T.Vector3(0,.43,testPlayer.fd*.214))}
-function tryChestControl(previous){
- if(bicycleState||chestVolley||ownsBall||mateOwns||mateChest>=0||playerKick>=0||chestControl>=0||pickupDelay>0)return;
- const chest=playerChestPoint(),travel=football.position.clone().sub(previous),length=travel.lengthSq();
- const u=length?Math.max(0,Math.min(1,chest.clone().sub(previous).dot(travel)/length)):0;
- const nearest=previous.clone().addScaledVector(travel,u),offset=nearest.clone().sub(testPlayer.g.position),forward=new T.Vector3(Math.sin(playerAngle),0,Math.cos(playerAngle));
- if(nearest.distanceTo(chest)>.50||ballVelocity.y>2)return;
- const incoming=previous.clone().sub(testPlayer.g.position);if(Math.hypot(incoming.x,incoming.z)>.03){playerAngle=Math.atan2(incoming.x,incoming.z);testPlayer.g.rotation.y=playerAngle;}
- chestControl=0;shotChargeStart=null;ballVelocity.multiplyScalar(.12);ballSpin.multiplyScalar(.15);pickupDelay=.25;
-}
+function tryChestControl(){}
 function updateTestPlayer(dt,inactive=false,lockMotion=false){if(!testPlayer)return;playerTime+=dt;pickupDelay=Math.max(0,pickupDelay-dt);
  const x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+mobileMove.x,z=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-mobileMove.y,input=new T.Vector3(Math.cos(yaw)*x-Math.sin(yaw)*z,0,-Math.sin(yaw)*x-Math.cos(yaw)*z);if(input.length()>1)input.normalize();let autoReceive=false;
  if(!lockMotion&&!inactive&&!ownsBall&&!mateOwns&&playerKick<0&&chestControl<0&&pickupDelay<=0&&input.lengthSq()<.01){
@@ -2438,12 +2414,7 @@ function updateTestPlayer(dt,inactive=false,lockMotion=false){if(!testPlayer)ret
  if(playerKick>=0){playerKick+=dt;if(playerKick>=(kickKind==='pass'?.14:.20)&&!playerKicked){playerKicked=true;ownsBall=false;pickupDelay=.7;const elevation=.025+shotLift*.875,isPass=kickKind==='pass',vertical=isPass?.15+7.2*Math.sqrt(shotLift):11*Math.sin(elevation),receiveHeight=Math.min(1.2,vertical*vertical/19.62*.7),passFlight=(vertical+Math.sqrt(Math.max(0,vertical*vertical-19.62*receiveHeight)))/9.81,passDistance=!soloTest&&teammate?Math.hypot(teammate.g.position.x-football.position.x,teammate.g.position.z-football.position.z):4,horizontal=isPass?(shotLift>.02?Math.max(1,Math.min(8,passDistance/Math.max(.3,passFlight))):6):11*Math.cos(elevation);const shotAngle=isPass?playerAngle:goalShotDirection(testPlayer,football.position);ballVelocity.set(Math.sin(shotAngle)*horizontal,vertical,Math.cos(shotAngle)*horizontal);ballSpin.set(ballVelocity.z/ballRadius,0,-ballVelocity.x/ballRadius)}if(playerKick>(kickKind==='pass'?.14:.20)+.32)playerKick=-1;}
  if(!ownsBall){
   const previous=football.position.clone();
-  if(chestControl>=0&&chestControl<.18){
-   const point=playerChestPoint().addScaledVector(new T.Vector3(Math.sin(playerAngle),0,Math.cos(playerAngle)),ballRadius*.8);
-   football.position.lerp(point,1-Math.exp(-dt*28));collideGoals();
-  }else if(!inactive&&!mateOwns&&!(mateChest>=0&&mateChest<.18))updateBall(dt);
-  if(!lockMotion)tryChestControl(previous);
-  if(chestControl>=0){const before=chestControl;chestControl+=dt;if(before<.18&&chestControl>=.18){ballVelocity.set(Math.sin(playerAngle)*.18,-.65,Math.cos(playerAngle)*.18);pickupDelay=.25}if(chestControl>1.15)chestControl=-1}
+  if(!inactive&&!mateOwns)updateBall(dt);
   if(!lockMotion&&!mateOwns&&mateChest<0&&pickupDelay<=0&&playerKick<0&&chestControl<0&&football.position.y<.55&&new T.Line3(previous,football.position).closestPointToPoint(testPlayer.g.position,true,new T.Vector3()).distanceTo(testPlayer.g.position)<.85){ownsBall=true;attachBall();}}
  if(ownsBall){ballShadow.position.set(football.position.x,groundY+.004,football.position.z);ballShadow.scale.setScalar(1);ballShadow.material.opacity=.42;if(moving){football.rotation.x+=input.z*dt*(autoReceive?5.2:fast?4.4:2.3)/ballRadius;football.rotation.z-=input.x*dt*(autoReceive?5.2:fast?4.4:2.3)/ballRadius}}
  window.NetTestAvatar.pose(testPlayer,playerTime,moving,fast,playerKick,chestControl,ownsBall);if(!free&&!inactive)target.lerp(testPlayer.g.position.clone().add(new T.Vector3(0,1,0)),Math.min(1,dt*7));
@@ -3077,52 +3048,10 @@ function recoverPlayerHealth(a,dt){
 }
 const matchSweat=[],sweatPool=[];
 let matchSweatGeometry=null;
-function prepareMatchEffects(){
- if(!matchSweatGeometry)matchSweatGeometry=new T.SphereGeometry(.018,6,4);
- const capacity=useLightGraphics()?4:8;
- while(sweatPool.length+matchSweat.length<capacity){
-  const material=new T.MeshBasicMaterial({color:0xc5efff,transparent:true,depthWrite:false});
-  sweatPool.push({mesh:new T.Mesh(matchSweatGeometry,material),velocity:new T.Vector3()});
- }
-}
-function spawnMatchSweat(a,kind,attacker=null){const joint=kind==='hitBody'?a.rig.chest:a.rig.head,point=joint.getWorldPosition(runtimeScratch.sweatPoint),direction=attacker?runtimeScratch.sweatDirection.copy(a.rig.g.position).sub(attacker.rig.g.position):runtimeScratch.sweatDirection.set(Math.sin(a.angle),0,Math.cos(a.angle));direction.y=0;if(direction.lengthSq()<.001)direction.set(0,0,1);direction.normalize();point.addScaledVector(direction,-.07);
- const session=match?.online;
- if(session?.host)sendOnline(session,{type:'sweat',point:point.toArray(),direction:direction.toArray()});
- emitMatchSweat(point,direction);
-}
-function emitMatchSweat(point,direction){
- if(!visibleMatchPoint(point,.25))return;
- const light=useLightGraphics(),count=light?1:2,limit=light?4:8;
- for(let i=0;i<count;i++){
-  if(matchSweat.length>=limit){
-   const oldest=matchSweat.shift();
-   world.remove(oldest.mesh);sweatPool.push(oldest);
-  }
-  const drop=sweatPool.pop();if(!drop)break;const mesh=drop.mesh;
-  drop.age=0;drop.radius=.55+Math.random()*.70;
-  mesh.material.opacity=.85;
-  mesh.scale.set(drop.radius,1.6*drop.radius,drop.radius);mesh.rotation.set(0,0,0);
-  mesh.position.copy(point);
-  mesh.position.x+=(Math.random()-.5)*.035;mesh.position.y+=(Math.random()-.5)*.035;mesh.position.z+=(Math.random()-.5)*.035;
-  mesh.renderOrder=4;world.add(mesh);
-  const impulse=.25+Math.random()*.75;
-  drop.velocity.set(direction.x*impulse+(Math.random()-.5)*.65,.08+Math.random()*.48,direction.z*impulse+(Math.random()-.5)*.65);
-  matchSweat.push(drop);
- }
-}
-function updateMatchSweat(dt,clear=false){
- for(let i=matchSweat.length-1;i>=0;i--){
-  const drop=matchSweat[i],mesh=drop.mesh;
-  drop.age+=dt;
-  drop.velocity.y-=6*dt;
-  mesh.position.addScaledVector(drop.velocity,dt);
-  if(clear||drop.age>=.4||mesh.position.y<=groundY||!visibleMatchPoint(mesh.position,.2)){
-   world.remove(mesh);sweatPool.push(drop);matchSweat.splice(i,1);
-   continue;
-  }
-  mesh.material.opacity=.85*(1-drop.age/.4);
- }
-}
+function prepareMatchEffects(){}
+function spawnMatchSweat(){}
+function emitMatchSweat(){}
+function updateMatchSweat(){if(matchSweat.length){for(const drop of matchSweat)world.remove(drop.mesh);matchSweat.length=0;}sweatPool.length=0;}
 function isMatchGuarding(a){return false;}
 function applyMatchDamage(victim,attacker,amount){
  if(!victim||victim.hp<=0)return;
@@ -3697,7 +3626,7 @@ function canMatchJuggle(a){
 function matchJuggleReach(a,point){
  const root=a.rig.g.position,dx=point.x-root.x,dz=point.z-root.z;
  const forward=dx*Math.sin(a.angle)+dz*Math.cos(a.angle),side=dx*Math.cos(a.angle)-dz*Math.sin(a.angle);
- return dx*dx+dz*dz<=.78*.78&&forward>=-.12&&forward<=.73&&Math.abs(side)<=.48;
+ return dx*dx+dz*dz<=1.00*1.00&&forward>=-.20&&forward<=.90&&Math.abs(side)<=.68;
 }
 function makeMatchJuggle(a){
  const left=a.rig.th[0].getWorldPosition(a.scratch.juggleLeft),right=a.rig.th[1].getWorldPosition(a.scratch.juggleRight),j=a.scratch.juggle;
@@ -3706,7 +3635,7 @@ function makeMatchJuggle(a){
 }
 function poseMatchJuggle(a,dt){
  let j=a.juggle;
- if(!j&&canMatchJuggle(a)&&ballVelocity.y<-.15&&football.position.y>groundY+ballRadius+.12&&football.position.y<groundY+1.08&&matchJuggleReach(a,football.position))j=a.juggle=makeMatchJuggle(a);
+ if(!j&&canMatchJuggle(a)&&ballVelocity.y<-.08&&football.position.y>groundY+ballRadius+.08&&football.position.y<groundY+1.35&&matchJuggleReach(a,football.position))j=a.juggle=makeMatchJuggle(a);
  if(!j)return;
  if(a.air||a.interruptedAir||a.kick>=0||a.combo>=0||a.stun>0||(!j.hit&&!hasMatchJuggleInput(a))){a.juggle=null;return;}
  j.clock+=dt;
@@ -3715,7 +3644,7 @@ function poseMatchJuggle(a,dt){
  window.NetTestAvatar.juggle(a.rig,j.clock,j.leg,point,ballRadius);
 }
 function tryMatchJuggleTouch(step=++juggleProbeStep){
- if(!match||match.owner||match.pickupDelay>0||ballVelocity.y>=-.15||football.position.y<=groundY+ballRadius+.12||football.position.y>groundY+.78)return false;
+ if(!match||match.owner||match.pickupDelay>0||ballVelocity.y>=-.08||football.position.y<=groundY+ballRadius+.08||football.position.y>groundY+1.02)return false;
  let actor=null,distance=Infinity;
  for(const a of match.actors){
   if(a.juggle?.hit||!canMatchJuggle(a)||!matchJuggleReach(a,football.position))continue;
@@ -3725,7 +3654,7 @@ function tryMatchJuggleTouch(step=++juggleProbeStep){
  if(!actor)return false;
  const a=actor,j=a.juggle||(a.juggle=makeMatchJuggle(a));
  // Solve the raised foot at the real contact point; never move the player or ball into place.
- const tolerance=ballRadius+.075;
+ const tolerance=ballRadius+.13;
  // The root does not move inside the ball substeps. Solve this contact once,
  // then test the swept ball against the cached foot for the rest of the step.
  if(j.attemptStep!==step){
@@ -4106,9 +4035,9 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
    if(collideBallBodies(previous,true)){match.owner=null;carriedBallRoll.owner=null;carrier.cooldown=Math.max(carrier.cooldown,.35);}
    else ballVelocity.set(0,0,0);
   }
- }}else{const trapping=match.actors.find(a=>a.chest>=0&&a.chest<.18);if(trapping){trapping.rig.g.updateMatrixWorld(true);const contact=trapping.rig.tor.localToWorld(trapping.scratch.chest.set(0,.43,trapping.rig.fd*.214));contact.x+=Math.sin(trapping.angle)*.10;contact.z+=Math.cos(trapping.angle)*.10;football.position.lerp(contact,1-Math.exp(-dt*28));}else updateBall(dt);}
+ }}else updateBall(dt);
  if(duelPlayPaused())return;
- for(const a of match.actors){if(a.air){updateMatchAir(a,dt);continue}if(a.footballPlay?.phase==='lift'||match.afterComputerGoal?.opponent===a)continue;if(a.chest>=0){const before=a.chest;a.chest+=dt;if(before<.18&&a.chest>=.18)ballVelocity.set(Math.sin(a.angle)*.18,-.65,Math.cos(a.angle)*.18);if(!match.owner&&football.position.y<=groundY+ballRadius+.08){a.chest=-1;recoverMatchBall(a);}else if(a.chest>1.15)a.chest=-1;continue}if(!defensiveBaseHeld(a)&&!match.owner&&match.pickupDelay<=0&&a.cooldown<=0&&a.kick<0&&a.combo<0&&a.stun<=0){if(a.rig.g.position.distanceToSquared(football.position)>6.25)continue;a.rig.g.updateMatrixWorld(true);const chest=a.rig.tor.localToWorld(a.scratch.chest.set(0,.43,a.rig.fd*.214));if(!hasMatchJuggleInput(a)&&!isMatchJuggleArc(a)&&football.position.y>.75&&football.position.distanceTo(chest)<.48&&ballVelocity.y<2){a.angle=Math.atan2(football.position.x-a.rig.g.position.x,football.position.z-a.rig.g.position.z);a.chest=0;a.firstShotUntil=0;ballVelocity.multiplyScalar(.12);ballSpin.multiplyScalar(.15);match.pickupDelay=.2;}else if(football.position.y<.5&&(!hasMatchJuggleInput(a)||football.position.y<=groundY+ballRadius+.035)&&(previous.distanceToSquared(football.position)<1e-10?(match.online?Math.hypot(football.position.x-a.rig.g.position.x,football.position.z-a.rig.g.position.z):football.position.distanceTo(a.rig.g.position)):matchFootSweepDistance(previous,football.position,a.rig.g.position))<footControlReach()){receiveMatchFootBall(a);}}}
+ for(const a of match.actors){if(a.air){updateMatchAir(a,dt);continue}if(a.footballPlay?.phase==='lift'||match.afterComputerGoal?.opponent===a)continue;if(!defensiveBaseHeld(a)&&!match.owner&&match.pickupDelay<=0&&a.cooldown<=0&&a.kick<0&&a.combo<0&&a.stun<=0){if(a.rig.g.position.distanceToSquared(football.position)>6.25)continue;if(football.position.y<.5&&(!hasMatchJuggleInput(a)||football.position.y<=groundY+ballRadius+.035)&&(previous.distanceToSquared(football.position)<1e-10?(match.online?Math.hypot(football.position.x-a.rig.g.position.x,football.position.z-a.rig.g.position.z):football.position.distanceTo(a.rig.g.position)):matchFootSweepDistance(previous,football.position,a.rig.g.position))<footControlReach()){receiveMatchFootBall(a);}}}
  recoverStuckGoalBall(dt);
  for(let i=0;i<punchCount;i++){const {actor,step,phase,blend}=punchAims[i];if(actor.combo>=0)aimMatchPunch(actor,step,phase,blend);}
  if(!match.online&&match.owner?.team===0&&match.controlled!==match.owner){clearMatchCharge(match.controlled);match.controlled=match.owner;refreshMatchCharge();match.selectionDelay=.35;}
@@ -5137,12 +5066,7 @@ function receiveOnlineData(session,event,link,viaFast=false,viaRelay=false){
   }
   return;
  }
- if(m.type==='sweat'||m.type==='blood'){
-  if(finiteArray(m.point,3)&&finiteArray(m.direction,3)){
-   emitMatchSweat(runtimeScratch.eventPoint.fromArray(m.point),runtimeScratch.eventDirection.fromArray(m.direction).normalize());
-  }
-  return;
- }
+ if(m.type==='sweat'||m.type==='blood')return;
  if(m.type!=='state'||(m.charge!==undefined&&(!finiteArray(m.charge,match.actors.length*2)||!m.charge.every((v,i)=>i%2?v>=0&&v<=600:[0,1,2].includes(v))))||!Array.isArray(m.pose)||m.pose.length!==match.actors.length
   ||!m.pose.every((values,i)=>finiteArray(values,session.nodes[i].length*7))
   ||!finiteArray(m.ball,7)||!finiteArray(m.ballVelocity,3)||(m.score!==null&&!finiteArray(m.score,2))||!Number.isFinite(m.pause)||!Number.isSafeInteger(m.round)||!Number.isFinite(m.stamp)
