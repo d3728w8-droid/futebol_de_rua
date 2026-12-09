@@ -5225,7 +5225,8 @@ function updateOnlineMatch(session,dt){
  const move=markingMove(match.actors[session.localSlot],matchMovementInput(match.actors[session.localSlot])),now=performance.now();
  requestOnlineRelay(session,now);
  if(session.state&&now-session.stateReceivedAt>350)requestOnlineRefresh(session);
- const changed=move.distanceToSquared(session.lastMove)>.0025;
+ // Send stop/release inputs immediately; a coarse threshold can leave the host using the last direction briefly.
+ const changed=move.distanceToSquared(session.lastMove)>1e-8;
  const heartbeat=session.dedicated?90:33;
  if(now>=session.sendAt||(changed&&now>=session.sendAt-heartbeat+8)){
   session.sendAt=now+heartbeat;
