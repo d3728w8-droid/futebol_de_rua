@@ -191,7 +191,7 @@
 <dialog id="keyboardGuide" aria-labelledby="keyboardGuideTitle">
  <h2 id="keyboardGuideTitle">Como jogar</h2>
  <details open><summary>Celular · tela de toque</summary>
-  <p>Arraste o dedo na área do analógico para mover o jogador. Toque em <b>○</b> para chutar, <b>×</b> para passar e <b>□</b> para golpear sem a bola. Com a bola dominada, segure <b>□</b> para fazer a lambreta.</p>
+  <p>Arraste o dedo na área do analógico para mover o jogador. Sem a bola, segure <b>○</b> para agachar sem sair do lugar; com a bola dominada, toque em <b>○</b> para chutar. Use <b>×</b> para embaixadinhas: toque para fazer e segure para levantar mais a bola e preparar a bicicleta. <b>□</b> mantém o combate.</p>
   <p>No 1×1 no mesmo celular, cada jogador usa o analógico e os três botões do seu lado da tela.</p>
  </details>
  <details><summary>Computador · teclado e mouse</summary>
@@ -210,9 +210,9 @@
   <tbody><tr><th>Passar</th><td>A</td><td>×</td></tr><tr><th>Chutar</th><td>B</td><td>○</td></tr><tr><th>Golpear sem a bola / segurar com a bola para lambreta</th><td>X</td><td>□</td></tr></tbody></table>
  </details>
  <h3>Comandos de bola</h3>
- <p>Sem a bola, segure × para fazer a base defensiva com um joelho no chão e bloquear a bola. Solte × para voltar a correr. Com a bola dominada, × continua servindo para passar.</p>
+ <p>Sem a bola, segure ○ para agachar com um joelho no chão, mantendo a posição no mesmo lugar. Com a bola dominada, ○ chuta.</p>
  <p>Segure passe ou chute para carregar. Com a bola dominada, segure o botão de golpe para dar a lambreta.</p>
- <p>Com a bola no ar, toque no passe para fazer embaixadinhas. Segure o passe para levantar mais a bola e aperte chute para tentar a bicicleta.</p>
+ <p>Com a bola no ar, toque X para fazer embaixadinhas. Segure X para levantar mais a bola e, quando estiver dominada, use ○ para chutar e tentar a bicicleta.</p>
  <div class="keyboardGuideActions"><button id="closeKeyboardGuide" type="button" autofocus>Fechar</button></div>
 </dialog>
 <div id="gameModes" role="group" aria-label="Modo de jogo"><button id="modeTrain">Treino</button><button id="mode1">1x1</button><button id="modeLocal" title="Caio: WASD para mover, G para chutar, H para passar e J para golpear. Rafa: setas para mover. No teclado numérico, 1 chuta, 2 passa e 3 golpeia.">1x1 local</button><button id="modeDuelTouch">1x1 local mobile</button><button id="gameSettings" type="button" aria-label="Configurações" aria-controls="gameSettingsMenu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m10 3-.6 2.5-2 .9L5.2 5 3 7.2l1.4 2.2-.9 2L1 12l.6 3 2.6.2 1.2 1.7-.7 2.5 2.6 1.6 1.9-1.7 2.1.2 1.4 2.2 2.9-.7.2-2.6 1.7-1.2 2.5.7 1.6-2.6-1.7-1.9.2-2.1L22 9.9l-.7-2.9-2.6-.2-1.2-1.7.7-2.5L15.6 1l-1.9 1.7-2.1-.2Z" transform="translate(1 1) scale(.92)"/><circle cx="12" cy="12" r="3.2"/></svg></button><div id="gameSettingsMenu" hidden><button id="modeLobby" type="button" hidden>Lobby</button>
@@ -257,7 +257,7 @@
 @media(pointer:coarse) and (orientation:portrait){body.mobilePlaying #rotatePhone{display:flex;position:fixed;inset:0;z-index:60;align-items:center;justify-content:center;text-align:center;background:#142522f5;color:white;font:600 20px system-ui;padding:30px}body.mobilePlaying #mobileControls{display:none}}
 #onlineLobby [hidden]{display:none!important}#modePicker{display:flex;gap:8px}#modePicker button{flex:1}#quickSearch,#cancelSearch{margin-top:10px;width:100%}
 </style>
-<div id="mobileControls" aria-label="Controles de toque"><button id="mobileAction" class="mobileAction" aria-label="Chutar"><span class="mobileCircleSymbol" aria-hidden="true"></span><i class="shotPowerMeter" aria-hidden="true"></i></button><button id="mobileCombat" class="mobileAction" aria-label="Sem a bola, golpear. Com a bola, segurar para lambreta"><span class="mobileSquareSymbol" aria-hidden="true"></span></button><button id="mobilePass" class="mobileAction" aria-label="Passar, fazer embaixadinha ou segurar para fazer base defensiva sem bola"><span aria-hidden="true">X</span></button><div id="mobileStickZone" aria-label="Área do analógico"><div id="mobileStick" aria-hidden="true" hidden><div id="mobileKnob"></div></div></div></div>
+<div id="mobileControls" aria-label="Controles de toque"><button id="mobileAction" class="mobileAction" aria-label="Sem a bola, agachar. Com a bola dominada, chutar"><span class="mobileCircleSymbol" aria-hidden="true"></span><i class="shotPowerMeter" aria-hidden="true"></i></button><button id="mobileCombat" class="mobileAction" aria-label="Sem a bola, golpear. Com a bola, segurar para lambreta"><span class="mobileSquareSymbol" aria-hidden="true"></span></button><button id="mobilePass" class="mobileAction" aria-label="Toque para fazer embaixadinhas; segure para levantar mais a bola"><span aria-hidden="true">X</span></button><div id="mobileStickZone" aria-label="Área do analógico"><div id="mobileStick" aria-hidden="true" hidden><div id="mobileKnob"></div></div></div></div>
 <div id="duelTouch" aria-label="Controles do 1x1 local mobile"></div>
 <div id="duelScorePanel" hidden>
  <button id="duelRematch" type="button" hidden>Revanche</button>
@@ -3459,7 +3459,7 @@ function matchJugglePower(a,now=performance.now()){
  return a.juggleInputCode?T.MathUtils.clamp((now-a.juggleStarted-90)/200,0,1):(a.jugglePower||0);
 }
 function isMatchJuggleArc(a){const release=match.ballRelease;return release?.kind==='juggle'&&release.actor===a&&a.time-release.time<release.grace;}
-// O X sem posse é uma base estacionária; o comando de rede continua sendo pass.
+// O ○ sem posse mantém a base estacionária; X fica reservado ao passe/embaixadinha.
 function markingHeld(a){
  return !!a.markCode&&!!keys[a.markCode]&&a.hp>0&&match.owner!==a;
 }
@@ -3469,12 +3469,15 @@ function defensiveBaseHeld(a,now=performance.now()){
 function markingMove(a,input){
  return defensiveBaseHeld(a)?input.set(0,0,0):input;
 }
+function canContextualShot(a){
+ return match.owner===a||(!match.owner&&football.position.y>groundY+ballRadius+.12&&matchJuggleReach(a,football.position));
+}
 function beginMatchPassInput(a,code,defend=false){
  a.markCode=null;
  if(match.owner!==a||defend){
-  clearMatchCharge(a);a.markCode=code;a.markFrom=performance.now();
+  clearMatchCharge(a);
   if(!match.owner&&football.position.y>groundY+ballRadius+.12&&matchJuggleReach(a,football.position)){
-   a.markFrom+=160;
+   a.markFrom=performance.now()+160;
    a.juggleStarted=performance.now();a.juggleUntil=a.juggleStarted+160;a.juggleInputCode=code;
   }
   return;
@@ -3517,7 +3520,7 @@ function matchKeyDown(e){
  }
  stopMatchPull(a);a.bodyTackle=null;a.step=-1;cancelMatchCombo(a);
  if(a.air||a.stun>0||a.chest>=0||a.kick>=0)return;
- if(kind==='pass')beginMatchPassInput(a,e.code,e.defend);else beginMatchCharge(a,kind,e.code);
+ if(kind==='pass')beginMatchPassInput(a,e.code,e.defend);else if(kind==='shot'&&!canContextualShot(a)){a.markCode=e.code;a.markFrom=performance.now();clearMatchCharge(a);}else beginMatchCharge(a,kind,e.code);
 }
 function matchKeyUp(e){
  if(match.online&&!match.online.host){onlineLocalAction(match.online,e.code,false,!!e.cancelled);return;}
@@ -3528,7 +3531,7 @@ function matchKeyUp(e){
   if(match[combatPressSlot(a)]?.code===e.code)stopMatchPull(a);
   return;
  }
- if(kind==='pass'&&a.markCode===e.code){a.markCode=null;if(!a.juggleInputCode)return;}
+ if((kind==='pass'||kind==='shot')&&a.markCode===e.code){a.markCode=null;if(kind==='pass'&&!a.juggleInputCode)return;}
  if(kind==='shot')a.armed=false;
  if(kind==='pass'&&a.juggleInputCode===e.code){
   a.jugglePower=matchJugglePower(a);a.juggleUntil=Math.max(a.juggleUntil,performance.now()+180);
@@ -4629,8 +4632,8 @@ function onlineLocalAction(session,code,down,cancelled=false){
   session.localActionPose={kind,at:performance.now(),round:session.state.round};
  }
  if(actor&&kind!=='combat'){
-  if(down){if(kind==='pass')beginMatchPassInput(actor,code);else beginMatchCharge(actor,kind,code);}
-  else{if(kind==='pass')actor.markCode=null;clearMatchCharge(actor);}
+  if(down){if(kind==='pass')beginMatchPassInput(actor,code);else if(kind==='shot'&&!canContextualShot(actor)){actor.markCode=code;actor.markFrom=performance.now();clearMatchCharge(actor);}else beginMatchCharge(actor,kind,code);}
+  else{if(kind==='pass'||kind==='shot')actor.markCode=null;clearMatchCharge(actor);}
  }
  sendOnline(session,{type:'action',kind,down,cancelled,defend:kind==='pass'&&down&&match.owner!==actor});
 }
