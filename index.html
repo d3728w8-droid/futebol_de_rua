@@ -3149,11 +3149,14 @@ function startMatch(size,training=false,local=false,duelTouch=false,first=0,onli
  }
  if(!local||online)document.body.classList?.add('mobilePlaying');
  if(duelTouch)document.body.classList?.add('duelTouch');
- match={size,training,local,duelTouch,online,cpuMatch,duelRules:online&&(online.limits.goals||online.limits.minutes)?newGoalRules(first):cpuMatch?newGoalRules(first,true):null,actors,owner:null,controlled:actors[0],charge:null,pickupDelay:0,selectionDelay:0,lastTouch:0,positionPlans:new Map(),punchAims:[],teams:[actors.filter(a=>a.team===0),actors.filter(a=>a.team===1)]};world.add(football);world.add(ballShadow);football.visible=true;ballShadow.visible=true;ballPaused=false;free=false;resetMatchPositions(first);configureMatchGraphics();prepareMatchEffects();matchVisibility.ready=false;updatePlayerShadows();paintDuelScore();setStreetCameraSide(0);pitch=.78;distance=22;target.copy(match.controlled.rig.g.position).lerp(football.position,.52);target.y=.45;showMatchScore();$('matchHint').hidden=false;$(duelTouch?'modeDuelTouch':local?'modeLocal':training?'modeTrain':'mode'+size).classList.add('selected');warmMatchResources(sweatPool[0],matchSweatGeometry);
+ match={size,training,local,duelTouch,online,cpuMatch,duelRules:online&&(online.limits.goals||online.limits.minutes)?newGoalRules(first):cpuMatch?newGoalRules(first,true):null,actors,owner:null,controlled:actors[0],charge:null,pickupDelay:0,selectionDelay:0,lastTouch:0,positionPlans:new Map(),punchAims:[],teams:[actors.filter(a=>a.team===0),actors.filter(a=>a.team===1)]};world.add(football);world.add(ballShadow);football.visible=true;ballShadow.visible=true;ballPaused=false;free=false;resetMatchPositions(first);configureMatchGraphics();prepareMatchEffects();matchVisibility.ready=false;updatePlayerShadows();paintDuelScore();if(cpuMatch){$('duelScorePanel').hidden=false;$('duelScore').hidden=false;$('scoreClock').hidden=false;}setStreetCameraSide(0);pitch=.78;distance=22;target.copy(match.controlled.rig.g.position).lerp(football.position,.52);target.y=.45;showMatchScore();$('matchHint').hidden=false;$(duelTouch?'modeDuelTouch':local?'modeLocal':training?'modeTrain':'mode'+size).classList.add('selected');warmMatchResources(sweatPool[0],matchSweatGeometry);
 }
 function paintDuelScore(){
  const rules=match?.duelRules;
- hudHidden('scoreClock',!rules?.timed&&!match?.online?.limits.minutes);
+ const cpu=!!match?.cpuMatch;
+ // A partida contra o computador é um jogo completo: placar e relógio
+ // permanecem visíveis durante toda a gameplay, inclusive após os gols.
+ hudHidden('scoreClock',!(rules?.timed||match?.online?.limits.minutes));
  if(rules?.timed){const seconds=Math.ceil(rules.remaining);hudText('scoreClock',Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'));}
  hudHidden('duelScorePanel',!rules);
  hudHidden('duelScore',!rules);
@@ -3161,17 +3164,18 @@ function paintDuelScore(){
  if(rules){
   const [caio,rafa]=rules.score;
   hudText('duelRematch',match.training?'Recomeçar':'Revanche');
-  const panel=$('duelScorePanel');if(panel.hasAttribute?.('data-training')!==match.training)panel.toggleAttribute?.('data-training',match.training);
+  const panel=$('duelScorePanel');
+  if(panel.hasAttribute?.('data-training')!==match.training)panel.toggleAttribute?.('data-training',match.training);
   const names=match.teams.map(team=>team.map(courtPlayerName));
-  hudText('scoreHomeName',match.training?'Treino':names[0].join('\n'));
-  hudText('scoreAwayName',names[1].join('\n'));
+  hudText('scoreHomeName',match.training?'Treino':cpu?'VOCÊ':names[0].join('\n'));
+  hudText('scoreAwayName',cpu?'COMPUTADOR':names[1].join('\n'));
   hudHidden('scoreAwayName',match.training);
   hudText('scoreHomeValue',caio);
   hudText('scoreDivider',match.training?'/':'×');
   hudText('scoreAwayValue',match.training?3:rafa);
   const result=$('scoreResult');
   hudHidden('scoreResult',rules.winner==null);
-  hudText('scoreResult',rules.winner==null?'':rules.winner===2?'Empate!':match.training?'Meta concluída!':`${names[rules.winner].join(' e ')} ${names[rules.winner].length>1?'venceram':'venceu'}!`);
+  hudText('scoreResult',rules.winner==null?'':rules.winner===2?'FIM DE JOGO · EMPATE':match.training?'Meta concluída!':`FIM DE JOGO · ${cpu?(rules.winner===0?'VOCÊ VENCEU':'COMPUTADOR VENCEU'):`${names[rules.winner].join(' e ')} ${names[rules.winner].length>1?'venceram':'venceu'}!`}`);
  }
 }
 function crossedGoalLine(previous,current,side){
@@ -3995,9 +3999,11 @@ function updateComputerDefence(a){
  const now=performance.now(),rival=match.controlled;
  if(match.owner===rival&&football.position.y<groundY+.62){
   const dx=rival.rig.g.position.x-a.rig.g.position.x,dz=rival.rig.g.position.z-a.rig.g.position.z,gap=Math.hypot(dx,dz);
-  if(gap>0.001&&gap<1.02){
+  if(gap>0.001&&gap<1.18){
+   // O NPC encara o portador, para de avançar e executa a mesma base
+   // defensiva animada do jogador; o desarme solta a bola para disputa.
    a.angle=Math.atan2(dx,dz);a.markFrom=0;
-   a.aiBaseUntil=now+115;
+   a.aiBaseUntil=now+190;
   }
  }
  // Também tenta uma embaixadinha quando a bola está descendo ao alcance do pé.
@@ -4037,15 +4043,19 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
 
    }
    else{let destination;const goal=a.team?13:-13,forward=a.team?1:-1,teamOwner=match.owner&&match.owner.team===a.team,position=a.rig.g.position;
-    if(match.afterComputerGoal?.opponent===a){destination=match.afterComputerGoal.target;}
-    else if(match.owner===a){destination=planAICarry(a);if(a.air)continue;fast=true;
-    }else{destination=positionPlans.get(a);fast=!!destination&&position.distanceTo(destination)>1.4;}
-
-    if(a.footballPlay?.phase==='wall'){destination=a.footballPlay.target;fast=true;}
-    const strikeTarget=matchContestOpponent(a);
-    if(strikeTarget&&a.aiThreatTarget===strikeTarget&&a.kick<0){const delta=a.scratch.delta.copy(strikeTarget.rig.g.position).sub(position);delta.y=0;const gap=delta.length();if(gap>.001){delta.divideScalar(gap);destination=a.scratch.destination.copy(strikeTarget.rig.g.position).addScaledVector(delta,.12);fast=gap>1.0;}}
-    if(destination)movement.copy(matchAIMovement(a,destination,dt));
-    if(a.footballPlay?.phase==='lift')movement.set(0,0,0);
+    if(defensiveBaseHeld(a)){
+     // Não deixa a navegação da IA cancelar visualmente o agachamento.
+     movement.set(0,0,0);fast=false;
+    }else{
+     if(match.afterComputerGoal?.opponent===a){destination=match.afterComputerGoal.target;}
+     else if(match.owner===a){destination=planAICarry(a);if(a.air)continue;fast=true;
+     }else{destination=positionPlans.get(a);fast=!!destination&&position.distanceTo(destination)>1.4;}
+     if(a.footballPlay?.phase==='wall'){destination=a.footballPlay.target;fast=true;}
+     const strikeTarget=matchContestOpponent(a);
+     if(strikeTarget&&a.aiThreatTarget===strikeTarget&&a.kick<0){const delta=a.scratch.delta.copy(strikeTarget.rig.g.position).sub(position);delta.y=0;const gap=delta.length();if(gap>.001){delta.divideScalar(gap);destination=a.scratch.destination.copy(strikeTarget.rig.g.position).addScaledVector(delta,.12);fast=gap>1.0;}}
+     if(destination)movement.copy(matchAIMovement(a,destination,dt));
+     if(a.footballPlay?.phase==='lift')movement.set(0,0,0);
+    }
    }
    fast=movement.lengthSq()>.01;
    if(human)updateMatchComboMovement(a,movement);
