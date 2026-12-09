@@ -12,86 +12,16 @@ from aiohttp import web, WSMsgType
 
 ROOT = Path(__file__).resolve().parent
 rooms = {}
+# Apelidos ficam reservados por ticket, nunca por uma variável local do navegador.
+nickname_by_ticket = {}
+nickname_by_key = {}
+NICKNAME_GRACE_SECONDS = 30
 DEFAULT = dict(goals=3, minutes=0, goalType="small")
-
-
-
-# Presence is shared by every room in this server process.
-names = {}
-tickets = {}
-
-
-class Presence:
-    def __init__(self, name):
-        self.name = name
-        self.key = name.casefold()
-        self.ticket = secrets.token_urlsafe(32)
-        self.socket = self.game = self.expiry = None
-
-    def expire(self):
-        if self.socket is None and self.game is None:
-            names.pop(self.key, None)
-            tickets.pop(self.ticket, None)
-
-    def disconnected(self):
-        if self.socket is None and self.game is None:
-            if self.expiry:
-                self.expiry.cancel()
-            self.expiry = asyncio.get_running_loop().call_later(30, self.expire)
-
-
-async def presence(request):
-    ws = web.WebSocketResponse(heartbeat=15, max_msg_size=1024)
-    await ws.prepare(request)
-    identity = None
-    leaving = False
-    try:
-        data = await asyncio.wait_for(ws.receive_json(), 15)
-        if not isinstance(data, dict) or not isinstance(data.get("name"), str):
-            raise ValueError("Digite seu apelido.")
-        name = unicodedata.normalize("NFC", data["name"].strip())
-        if not (1 <= len(name) <= 7 and name.isalpha()):
-            raise ValueError("Use de 1 a 7 letras.")
-        previous_socket = None
-        record = names.get(name.casefold())
-        if record is not None:
-            if record.ticket != data.get("ticket"):
-                raise ValueError("Esse apelido já está em uso. Escolha outro.")
-            previous_socket = record.socket
-        else:
-            record = Presence(name)
-            names[record.key] = tickets[record.ticket] = record
-        identity = record
-        if record.expiry:
-            record.expiry.cancel()
-        record.socket = ws
-        if previous_socket is not None and not previous_socket.closed:
-            tickets.pop(record.ticket, None)
-            record.ticket = secrets.token_urlsafe(32)
-            tickets[record.ticket] = record
-            asyncio.create_task(previous_socket.close())
-        await ws.send_json(dict(name=record.name, ticket=record.ticket))
-        async for msg in ws:
-            if msg.type == WSMsgType.TEXT and msg.data == "leave":
-                leaving = True
-            break
-    except (ValueError, TypeError, asyncio.TimeoutError) as exc:
-        await ws.send_json(dict(error=str(exc) or "Tente novamente."))
-    finally:
-        if identity and identity.socket is ws:
-            identity.socket = None
-            identity.disconnected()
-            if leaving and identity.game is None:
-                if identity.expiry:
-                    identity.expiry.cancel()
-                identity.expire()
-    return ws
 
 
 class Player:
     def __init__(self, ws):
         self.ws = ws
-        self.identity = None
         self.room = None
         self.team = None
         self.slot = None
@@ -99,6 +29,8 @@ class Player:
         self.latest = None
         self.wake = asyncio.Event()
         self.ready = False
+        self.nickname = ""
+        self.nickname_ticket = ""
 
     def send(self, data):
         if isinstance(data, bytes):
@@ -136,10 +68,10 @@ class Room:
         return [sum(p.team == team for p in self.players) for team in (0, 1)]
 
     def publish(self):
+        roster = [[p.nickname for p in self.players if p.team == team] for team in (0, 1)]
         for p in self.players:
             p.send(json.dumps(dict(type="waiting", size=self.size, limits=self.limits,
-                count=len(self.players), teams=self.counts(), team=p.team,
-                roster=[[q.identity.name for q in self.players if q.team == t] for t in (0, 1)],
+                count=len(self.players), teams=self.counts(), team=p.team, roster=roster,
                 code=None if self.quick else self.code)))
 
     def add(self, p):
@@ -173,10 +105,11 @@ class Room:
             if not ready.get('ready'):
                 raise RuntimeError('Simulation startup failed')
             players = sorted(self.players, key=lambda p:p.team)
+            names = [p.nickname for p in players]
             for slot, p in enumerate(players):
                 p.slot = slot
                 p.send(json.dumps(dict(type="start", size=self.size, light="day", slot=slot,
-                    names=[q.identity.name for q in players], endsAt=ready['endsAt'], limits=self.limits)))
+                    names=names, endsAt=ready['endsAt'], limits=self.limits)))
             deadline = time.monotonic()+30
             while not all(p.ready for p in players):
                 if time.monotonic()>deadline:
@@ -196,6 +129,89 @@ class Room:
                 await self.proc.wait()
             if self.code in rooms:
                 self.stop('A partida foi encerrada. Volte à busca ou crie outra sala.')
+
+
+def normalize_nickname(value):
+    if not isinstance(value, str):
+        raise ValueError("Use de 1 a 7 letras.")
+    name = unicodedata.normalize("NFC", value.strip())
+    if not (1 <= len(name) <= 7) or not name.isalpha():
+        raise ValueError("Use de 1 a 7 letras.")
+    return name
+
+
+def nickname_key(name):
+    return unicodedata.normalize("NFC", name).casefold()
+
+
+def prune_nicknames():
+    now = time.monotonic()
+    for ticket, record in list(nickname_by_ticket.items()):
+        if record["ws"] is None and record["disconnected_at"] is not None and now - record["disconnected_at"] > NICKNAME_GRACE_SECONDS:
+            nickname_by_ticket.pop(ticket, None)
+            if nickname_by_key.get(record["key"]) is record:
+                nickname_by_key.pop(record["key"], None)
+
+
+async def claim_nickname(request):
+    ws = web.WebSocketResponse(heartbeat=20, max_msg_size=1024)
+    await ws.prepare(request)
+    record = None
+    try:
+        message = await asyncio.wait_for(ws.receive_json(), 12)
+        if not isinstance(message, dict):
+            raise ValueError("Pedido de apelido inválido.")
+        name = normalize_nickname(message.get("name"))
+        key = nickname_key(name)
+        prune_nicknames()
+        ticket = message.get("ticket")
+        record = nickname_by_ticket.get(ticket) if isinstance(ticket, str) else None
+        if record and record["key"] != key:
+            # O mesmo ticket pode trocar de nome, desde que o novo esteja livre.
+            owner = nickname_by_key.get(key)
+            if owner is not None and owner is not record:
+                raise ValueError("Esse apelido já está em uso. Escolha outro.")
+            if nickname_by_key.get(record["key"]) is record:
+                nickname_by_key.pop(record["key"], None)
+            record["key"] = key
+            record["name"] = name
+        else:
+            owner = nickname_by_key.get(key)
+            if owner is not None and owner is not record:
+                raise ValueError("Esse apelido já está em uso. Escolha outro.")
+            if record is None:
+                ticket = secrets.token_urlsafe(32)
+                record = {"ticket": ticket, "key": key, "name": name, "ws": None,
+                          "disconnected_at": None, "game_ws": None}
+                nickname_by_ticket[ticket] = record
+            else:
+                record["name"] = name
+        # Uma reconexão com o mesmo ticket substitui a conexão antiga sem
+        # permitir que o fechamento antigo libere a reserva nova.
+        previous = record.get("ws")
+        record["ws"] = ws
+        record["disconnected_at"] = None
+        nickname_by_key[key] = record
+        if previous is not None and previous is not ws and not previous.closed:
+            await previous.close()
+        await ws.send_json({"name": record["name"], "ticket": record["ticket"]})
+        async for msg in ws:
+            if msg.type == WSMsgType.TEXT and msg.data.strip().lower() == "leave":
+                if nickname_by_ticket.get(record["ticket"]) is record:
+                    nickname_by_ticket.pop(record["ticket"], None)
+                    if nickname_by_key.get(record["key"]) is record:
+                        nickname_by_key.pop(record["key"], None)
+                break
+            if msg.type in (WSMsgType.ERROR, WSMsgType.CLOSE, WSMsgType.CLOSED):
+                break
+    except (ValueError, TypeError, asyncio.TimeoutError) as exc:
+        if not ws.closed:
+            await ws.send_json({"error": str(exc) or "Não foi possível reservar esse apelido."})
+    finally:
+        if record is not None and nickname_by_ticket.get(record["ticket"]) is record and record.get("ws") is ws:
+            record["ws"] = None
+            record["disconnected_at"] = time.monotonic()
+    return ws
 
 
 def admit(p, m):
@@ -226,24 +242,16 @@ async def play(request):
         first = await asyncio.wait_for(ws.receive_json(),15)
         if not isinstance(first,dict):
             raise ValueError('Pedido inválido.')
+        prune_nicknames()
         ticket = first.get("ticket")
-        identity = tickets.get(ticket) if isinstance(ticket, str) else None
-        if identity is None:
+        identity = nickname_by_ticket.get(ticket) if isinstance(ticket, str) else None
+        if identity is None or identity.get("ws") is None or identity["ws"].closed:
             raise ValueError("Confirme seu apelido antes de entrar na sala.")
-        # Allow a cancelled search to finish closing before admitting its replacement.
-        if identity.game is not None:
-            for _ in range(10):
-                await asyncio.sleep(.025)
-                if identity.game is None:
-                    break
-            if tickets.get(ticket) is not identity:
-                raise ValueError("Confirme seu apelido antes de entrar na sala.")
-            if identity.game is not None:
-                raise ValueError("Você já está em uma busca ou partida aberta.")
-        if identity.expiry:
-            identity.expiry.cancel()
-        identity.game = p
-        p.identity = identity
+        if identity.get("game_ws") is not None and not identity["game_ws"].closed:
+            raise ValueError("Esse apelido já está conectado a uma partida.")
+        p.nickname = identity["name"]
+        p.nickname_ticket = ticket
+        identity["game_ws"] = ws
         admit(p, first)
         async for msg in ws:
             if msg.type != WSMsgType.TEXT or not p.room:
@@ -266,15 +274,16 @@ async def play(request):
     except (ValueError,TypeError,asyncio.TimeoutError) as exc:
         await ws.send_json(dict(type='error',message=str(exc) or 'Conexão expirada.'))
     finally:
+        if p.nickname_ticket:
+            identity = nickname_by_ticket.get(p.nickname_ticket)
+            if identity is not None and identity.get("game_ws") is ws:
+                identity["game_ws"] = None
         if r := p.room:
             r.players.remove(p)
             if r.task or not r.players:
                 r.stop('Um jogador saiu. A partida foi encerrada.')
             else:
                 r.publish()
-        if p.identity and p.identity.game is p:
-            p.identity.game = None
-            p.identity.disconnected()
         writer.cancel()
         await asyncio.gather(writer,return_exceptions=True)
     return ws
@@ -286,7 +295,7 @@ async def index(request):
 
 app = web.Application()
 app.router.add_get('/',index)
-app.router.add_get('/apelido',presence)
 app.router.add_get('/jogar',play)
+app.router.add_get('/apelido',claim_nickname)
 if __name__ == '__main__':
     web.run_app(app, port=int(os.environ.get('PORT',10000)))
