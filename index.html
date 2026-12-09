@@ -1465,16 +1465,25 @@ window.NetTestAvatar={rainbowContact,prepareRainbow,rainbow:applyRainbow,gaze:ap
  const lift=smooth(clock,0,.10),weight=lift*(1-smooth(clock,.108,.28));
  const balance=lift*(1-smooth(clock,.14,.34));
  const settle=smooth(clock,.11,.22)*(1-smooth(clock,.22,.36));
+ const rhythm=Math.sin(Math.min(1,clock/.36)*Math.PI);
+ const side=leg===0?1:-1;
  const pose=Object.assign(m.jugglePose,m.juggleBasePose);
  const supportThigh=leg===0?'thR':'thL',supportKnee=leg===0?'knR':'knL';
  const strikeThigh=leg===0?'thL':'thR',strikeKnee=leg===0?'knL':'knR';
- pose[supportThigh]+=.13*balance+.12*settle;
- pose[supportKnee]+=.25*balance+.24*settle;
+ // The planted leg absorbs the hop while the free leg makes a compact, readable tap.
+ pose[supportThigh]+=.18*balance+.10*settle;
+ pose[supportKnee]+=.34*balance+.20*settle;
  pose[strikeThigh]+=.12*settle;pose[strikeKnee]+=.24*settle;
- pose.pY-=.012*balance+.018*settle;
- pose.tZ+=(leg===0?1:-1)*.046*balance;
- pose.tX+=.055*balance+.035*settle;
- pose.aS+=.13*balance;pose.elL+=.18*balance;pose.elR+=.18*balance;
+ pose.tZ+=side*(.075*balance+.025*settle);
+ pose.tX+=.075*balance+.025*settle;
+ pose.chestX+=-.10*balance-.035*settle;
+ pose.neckX+=.035*balance;
+ pose.hY+=side*.10*balance;
+ pose.shL+=.18*balance+side*.07*rhythm;
+ pose.shR+=.18*balance-side*.07*rhythm;
+ pose.elL+=.24*balance;pose.elR+=.24*balance;
+ pose.handL+=side*.08*balance;pose.handR-=side*.08*balance;
+ pose.aS+=.16*balance;
  setT(m,pose);damp(m,1,1);
  const upper=m.th[leg],lower=m.kn[leg],ankle=m.an[leg];
  const rootRotation=m.g.getWorldQuaternion(poseQ(m)),forward=poseV(m,0,0,m.fd).applyQuaternion(rootRotation);
@@ -3398,8 +3407,16 @@ function defensiveBaseHeld(a,now=performance.now()){
 function markingMove(a,input){
  return defensiveBaseHeld(a)?input.set(0,0,0):input;
 }
+function matchBicycleOpportunity(a){
+ if(!a||match.owner||a.chest>=0||a.kick>=0||a.air||a.interruptedAir||a.stun>0||football.position.y<1.65||ballVelocity.y>1)return false;
+ const contact=.25,predicted=football.position.clone().addScaledVector(ballVelocity,contact).add(new T.Vector3(0,-4.905*contact*contact,0));
+ const gap=Math.hypot(predicted.x-a.rig.g.position.x,predicted.z-a.rig.g.position.z);
+ return predicted.y>=1.25&&predicted.y<=2.35&&gap<=1.3;
+}
 function canContextualShot(a){
- return match.owner===a||(!match.owner&&football.position.y>groundY+ballRadius+.12&&matchJuggleReach(a,football.position));
+ // Se a bola está na janela válida da bicicleta, ○ deve armar a bicicleta,
+ // nunca iniciar a base defensiva por falta de alcance do toque normal.
+ return match.owner===a||matchBicycleOpportunity(a)||(!match.owner&&football.position.y>groundY+ballRadius+.12&&matchJuggleReach(a,football.position));
 }
 function beginMatchPassInput(a,code,defend=false){
  a.markCode=null;
