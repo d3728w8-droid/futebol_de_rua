@@ -3404,16 +3404,27 @@ function markingHeld(a){
 function defensiveBaseHeld(a,now=performance.now()){
  return markingHeld(a)&&now>=a.markFrom&&a.stun<=0&&!a.air&&!a.interruptedAir&&a.kick<0&&a.combo<0&&a.chest<0&&!a.juggle;
 }
-// O agachamento conserva a pose atual, mas também permite roubar a bola
-// quando o jogador está de frente e suficientemente próximo do adversário.
+// O agachamento conserva a pose atual e, ao acertar o portador,
+// apenas solta a bola para uma disputa: nunca transfere a posse ao defensor.
 function tryDefensiveBaseDisarm(a){
- if(!defensiveBaseHeld(a)||a.steal>0||!match.owner||match.owner===a||match.owner.team===a.team)return false;
- const carrier=match.owner,dx=carrier.rig.g.position.x-a.rig.g.position.x,dz=carrier.rig.g.position.z-a.rig.g.position.z;
+ if(!defensiveBaseHeld(a)||a.steal>0)return false;
+ const carrier=match.owner||match.actors.find(other=>other!==a&&hasMatchChestBall(other));
+ if(!carrier||carrier===a||carrier.team===a.team)return false;
+ const dx=carrier.rig.g.position.x-a.rig.g.position.x,dz=carrier.rig.g.position.z-a.rig.g.position.z;
  const gap=Math.hypot(dx,dz);if(gap>1.12||gap<.001)return false;
  const facing=(dx*Math.sin(a.angle)+dz*Math.cos(a.angle))/gap;
  if(facing<.28||carrier.air||carrier.step>=0||football.position.y>groundY+.62)return false;
- recoverMatchBall(a);
- a.steal=.9;
+ // Interrompe somente a condução da bola; não aplica dano nem altera a pose do agachamento.
+ clearMatchCharge(carrier);carrier.chest=-1;carrier.armed=false;carrier.firstShotUntil=0;
+ match.owner=null;match.ballRelease=null;match.lastTouch=carrier.team;
+ const away=football.position.clone().sub(a.rig.g.position);away.y=0;
+ if(away.lengthSq()<.0001)away.set(Math.sin(a.angle),0,Math.cos(a.angle));
+ away.normalize();
+ const speed=3.0;
+ ballVelocity.set(away.x*speed,.72,away.z*speed);
+ ballSpin.set(ballVelocity.z/ballRadius,1.5,-ballVelocity.x/ballRadius);
+ match.pickupDelay=Math.max(match.pickupDelay,.55);
+ carrier.cooldown=Math.max(carrier.cooldown,.35);a.steal=.9;
  return true;
 }
 function markingMove(a,input){
