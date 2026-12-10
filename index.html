@@ -249,7 +249,7 @@
 .mobileSquareSymbol{display:block;width:25px;height:25px;border:3px solid currentColor;border-radius:3px;box-shadow:0 0 9px #e293ff57}
 #mobilePass{--button-accent:#74c7ff;right:calc(max(24px,env(safe-area-inset-right)) + 100px);width:68px;height:68px;bottom:max(32px,env(safe-area-inset-bottom));font-size:29px}
 #mobileStickZone{position:absolute;inset:0 50% 0 0;pointer-events:auto;touch-action:none}
-#mobileStick{position:absolute;transform:translate(-50%,-50%);width:116px;height:116px;border-radius:50%;border:2px solid #ffffff60;background:#14262280;pointer-events:none;display:grid;place-items:center}
+#mobileStick{position:absolute;left:clamp(76px,12vw,110px);bottom:clamp(76px,10vh,110px);transform:translate(-50%,50%);width:116px;height:116px;border-radius:50%;border:2px solid #ffffff60;background:#14262280;pointer-events:none;display:grid;place-items:center}
 #mobileStick[hidden]{display:none}
 #mobileKnob{width:52px;height:52px;border-radius:50%;background:#dfeddfb8;border:2px solid #fff8;pointer-events:none;box-shadow:0 3px 12px #0004}
 #gameModes{top:max(8px,env(safe-area-inset-top));padding:4px;z-index:45}#gameModes button{padding:7px 11px}
@@ -257,7 +257,7 @@
 @media(pointer:coarse) and (orientation:portrait){body.mobilePlaying #rotatePhone{display:flex;position:fixed;inset:0;z-index:60;align-items:center;justify-content:center;text-align:center;background:#142522f5;color:white;font:600 20px system-ui;padding:30px}body.mobilePlaying #mobileControls{display:none}}
 #onlineLobby [hidden]{display:none!important}#modePicker{display:flex;gap:8px}#modePicker button{flex:1}#quickSearch,#cancelSearch{margin-top:10px;width:100%}
 </style>
-<div id="mobileControls" aria-label="Controles de toque"><button id="mobileAction" class="mobileAction" aria-label="Sem a bola, agachar. Com a bola dominada, chutar"><span class="mobileCircleSymbol" aria-hidden="true"></span><i class="shotPowerMeter" aria-hidden="true"></i></button><button id="mobileCombat" class="mobileAction" aria-label="Sem a bola, golpear. Com a bola, segurar para lambreta"><span class="mobileSquareSymbol" aria-hidden="true"></span></button><button id="mobilePass" class="mobileAction" aria-label="Toque para fazer embaixadinhas; segure para levantar mais a bola"><span aria-hidden="true">X</span></button><div id="mobileStickZone" aria-label="Área do analógico"><div id="mobileStick" aria-hidden="true" hidden><div id="mobileKnob"></div></div></div></div>
+<div id="mobileControls" aria-label="Controles de toque"><button id="mobileAction" class="mobileAction" aria-label="Sem a bola, agachar. Com a bola dominada, chutar"><span class="mobileCircleSymbol" aria-hidden="true"></span><i class="shotPowerMeter" aria-hidden="true"></i></button><button id="mobileCombat" class="mobileAction" aria-label="Sem a bola, golpear. Com a bola, segurar para lambreta"><span class="mobileSquareSymbol" aria-hidden="true"></span></button><button id="mobilePass" class="mobileAction" aria-label="Toque para fazer embaixadinhas; segure para levantar mais a bola"><span aria-hidden="true">X</span></button><div id="mobileStickZone" aria-label="Área do analógico"><div id="mobileStick" aria-hidden="true"><div id="mobileKnob"></div></div></div></div>
 <div id="duelTouch" aria-label="Controles do 1x1 local mobile"></div>
 <div id="duelScorePanel" hidden>
  <button id="duelRematch" type="button" hidden>Revanche</button>
@@ -297,7 +297,7 @@ body.duelTouch #gameModes button{padding:5px 8px;font-size:12px}
 #duelTouch .duelPanel:first-child{left:env(safe-area-inset-left)}
 #duelTouch .duelPanel:last-child{right:env(safe-area-inset-right);transform:rotate(180deg)}
 .duelPanel .duelZone{position:absolute;inset:24% 0 24%;touch-action:none;pointer-events:auto}
-.duelPanel .duelStick{position:absolute;transform:translate(-50%,-50%);width:clamp(48px,14vh,80px);aspect-ratio:1;border:2px solid #fff9;border-radius:50%;display:grid;place-items:center;background:#17252299;pointer-events:none}
+.duelPanel .duelStick{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:clamp(48px,14vh,80px);aspect-ratio:1;border:2px solid #fff9;border-radius:50%;display:grid;place-items:center;background:#17252299;pointer-events:none}
 .duelPanel .duelStick[hidden]{display:none}
 .duelPanel .duelKnob{width:43%;aspect-ratio:1;border-radius:50%;background:#e7eedfbb}
 #duelTouch .mobileAction{--duel-button-size:min(20vh,68px,calc((100% - 16px) / 3));position:relative;flex:none;display:grid;place-items:center;width:var(--duel-button-size);height:var(--duel-button-size);border:1px solid #fff9;border-radius:50%;background:#202b36eb;color:var(--button-accent);font:700 clamp(23px,7vh,36px)/1 system-ui;padding:0;touch-action:none;pointer-events:auto}
@@ -4204,14 +4204,13 @@ function followMatchBall(dt){
 function setupMobileControls(){
  const zone=$('mobileStickZone'),stick=$('mobileStick'),knob=$('mobileKnob');
  if(!zone.addEventListener)return;
- let stickId=null,originX=0,originY=0,stickRange=37,knobFrame=0,knobX=0,knobY=0;
+ let stickId=null,originX=0,originY=0,stickRange=43,knobFrame=0,knobX=0,knobY=0;
  const held=new Map();
  function resetStick(){
   stickId=null;
   mobileMove.set(0,0);
   if(knobFrame){cancelAnimationFrame(knobFrame);knobFrame=0;}
   knob.style.transform='';
-  stick.hidden=true;
  }
  const shotMeter=$('mobileAction').querySelector('.shotPowerMeter');
  const resetShotMeter=()=>{shotMeter.style.transform='scaleX(0)';};
@@ -4226,12 +4225,16 @@ function setupMobileControls(){
   e.preventDefault();
   e.stopPropagation();
   stickId=e.pointerId;
-  originX=e.clientX;
-  originY=e.clientY;
-  stick.style.left=originX+'px';
-  stick.style.top=originY+'px';
-  stick.hidden=false;
-  stickRange=stick.getBoundingClientRect().width*.32||37;
+  const fixed=stick.getBoundingClientRect();
+  originX=fixed.left+fixed.width/2;
+  originY=fixed.top+fixed.height/2;
+  stickRange=stick.getBoundingClientRect().width*.37||43;
+  const dx=e.clientX-originX,dy=e.clientY-originY,length=Math.hypot(dx,dy);
+  const scale=length>stickRange?stickRange/length:1;
+  knobX=dx*scale;knobY=dy*scale;
+  knob.style.transform='translate('+knobX+'px,'+knobY+'px)';
+  const strength=Math.max(0,(Math.min(1,length/stickRange)-.12)/.88);
+  mobileMove.set(length?dx/length*strength:0,length?dy/length*strength:0);
   zone.setPointerCapture(e.pointerId);
  });
  zone.addEventListener('pointermove',e=>{
@@ -4288,24 +4291,25 @@ function setupDuelTouch(){
  ];
  const classes=['duelShot','duelPass','duelCombat'];
  container.innerHTML=controls.map((buttons,team)=>`<div class="duelPanel" aria-label="${matchTestPlayers[team].name}">
-  <div class="duelZone"><div class="duelStick" hidden aria-hidden="true"><div class="duelKnob"></div></div></div>
+  <div class="duelZone"><div class="duelStick" aria-hidden="true"><div class="duelKnob"></div></div></div>
   <div class="duelButtons">${buttons.map(([code,symbol,label],i)=>`<button type="button" class="mobileAction ${classes[i]}" data-code="${code}" aria-label="${label}">${symbol}</button>`).join('')}</div>
  </div>`).join('');
  const reset=[];
  container.querySelectorAll('.duelPanel').forEach((panel,team)=>{
   const zone=panel.querySelector('.duelZone'),stick=panel.querySelector('.duelStick'),knob=panel.querySelector('.duelKnob'),move=duelMoves[team];
   let stickPointer=null,startX=0,startY=0;
-  const clearStick=()=>{stickPointer=null;move.set(0,0);knob.style.transform='';stick.hidden=true;};
+  const clearStick=()=>{stickPointer=null;move.set(0,0);knob.style.transform='';};
   reset.push(clearStick);
   zone.onpointerdown=e=>{
    if(!match?.duelTouch||duelPlayPaused()||stickPointer!==null)return;
    e.preventDefault();
-   stickPointer=e.pointerId;startX=e.clientX;startY=e.clientY;
-   const bounds=zone.getBoundingClientRect();
-   stick.style.left=(team?bounds.right-startX:startX-bounds.left)+'px';
-   stick.style.top=(team?bounds.bottom-startY:startY-bounds.top)+'px';
-   stick.hidden=false;
+   stickPointer=e.pointerId;
+   const fixed=stick.getBoundingClientRect();startX=fixed.left+fixed.width/2;startY=fixed.top+fixed.height/2;
    zone.setPointerCapture(e.pointerId);
+   const dx=e.clientX-startX,dy=e.clientY-startY,length=Math.hypot(dx,dy);
+   const strength=T.MathUtils.clamp((length-3)/29,0,1);
+   move.set(length?dx/length*strength:0,length?dy/length*strength:0);
+   const sign=team?-1:1;knob.style.transform=`translate(${move.x*20*sign}px,${move.y*20*sign}px)`;
   };
   zone.onpointermove=e=>{
    if(stickPointer!==e.pointerId)return;
