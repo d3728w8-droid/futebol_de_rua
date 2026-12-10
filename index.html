@@ -249,9 +249,9 @@
 .mobileSquareSymbol{display:block;width:25px;height:25px;border:3px solid currentColor;border-radius:3px;box-shadow:0 0 9px #e293ff57}
 #mobilePass{--button-accent:#74c7ff;right:calc(max(24px,env(safe-area-inset-right)) + 100px);width:68px;height:68px;bottom:max(32px,env(safe-area-inset-bottom));font-size:29px}
 #mobileStickZone{position:absolute;inset:0 50% 0 0;pointer-events:auto;touch-action:none}
-#mobileStick{position:absolute;left:clamp(76px,12vw,110px);bottom:clamp(76px,10vh,110px);transform:translate(-50%,50%);width:116px;height:116px;border-radius:50%;border:2px solid #ffffff60;background:#14262280;pointer-events:none;display:grid;place-items:center}
+#mobileStick{position:absolute;left:clamp(76px,12vw,110px);bottom:clamp(76px,10vh,110px);transform:translate(-50%,50%);width:90px;height:90px;border-radius:50%;border:2px solid #ffffff60;background:#14262280;pointer-events:none;display:grid;place-items:center}
 #mobileStick[hidden]{display:none}
-#mobileKnob{width:52px;height:52px;border-radius:50%;background:#dfeddfb8;border:2px solid #fff8;pointer-events:none;box-shadow:0 3px 12px #0004}
+#mobileKnob{width:40px;height:40px;border-radius:50%;background:#dfeddfb8;border:2px solid #fff8;pointer-events:none;box-shadow:0 3px 12px #0004}
 #gameModes{top:max(8px,env(safe-area-inset-top));padding:4px;z-index:45}#gameModes button{padding:7px 11px}
 }
 @media(pointer:coarse) and (orientation:portrait){body.mobilePlaying #rotatePhone{display:flex;position:fixed;inset:0;z-index:60;align-items:center;justify-content:center;text-align:center;background:#142522f5;color:white;font:600 20px system-ui;padding:30px}body.mobilePlaying #mobileControls{display:none}}
@@ -297,7 +297,7 @@ body.duelTouch #gameModes button{padding:5px 8px;font-size:12px}
 #duelTouch .duelPanel:first-child{left:env(safe-area-inset-left)}
 #duelTouch .duelPanel:last-child{right:env(safe-area-inset-right);transform:rotate(180deg)}
 .duelPanel .duelZone{position:absolute;inset:24% 0 24%;touch-action:none;pointer-events:auto}
-.duelPanel .duelStick{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:clamp(48px,14vh,80px);aspect-ratio:1;border:2px solid #fff9;border-radius:50%;display:grid;place-items:center;background:#17252299;pointer-events:none}
+.duelPanel .duelStick{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:clamp(40px,11vh,64px);aspect-ratio:1;border:2px solid #fff9;border-radius:50%;display:grid;place-items:center;background:#17252299;pointer-events:none}
 .duelPanel .duelStick[hidden]{display:none}
 .duelPanel .duelKnob{width:43%;aspect-ratio:1;border-radius:50%;background:#e7eedfbb}
 #duelTouch .mobileAction{--duel-button-size:min(20vh,68px,calc((100% - 16px) / 3));position:relative;flex:none;display:grid;place-items:center;width:var(--duel-button-size);height:var(--duel-button-size);border:1px solid #fff9;border-radius:50%;background:#202b36eb;color:var(--button-accent);font:700 clamp(23px,7vh,36px)/1 system-ui;padding:0;touch-action:none;pointer-events:auto}
