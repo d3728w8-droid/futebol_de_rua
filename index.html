@@ -3233,29 +3233,49 @@ function checkDuelGoal(previous,current){
 function duelPlayPaused(){return match?.duelRules&&(match.duelRules.pause>0||match.duelRules.winner!=null);}
 function resetMatchPositions(possession=0){if(!match)return;match.stuckGoalTime=0;match.stuckGoalSide=0;if(match.online){match.online.round++;for(const link of match.online.links.values())link.move.set(0,0,0);}mobileMove.set(0,0);duelMoves.forEach(move=>move.set(0,0));keys={};match.afterComputerGoal=null;match.ballRelease=null;match.pull=null;match.ePress=null;match.secondPress=null;clearMatchCharge();match.pickupDelay=.15;match.selectionDelay=.25;resetBall();for(const a of match.actors){const x=match.size===1?0:match.size===2?(a.index===0?-1.35:1.35):[-2.25,0,2.25][a.index],z=(a.team? -1:1)*(3.2+(a.index%2)*2.0);a.rig.g.position.set(x,groundY,z);a.rig.g.rotation.set(0,a.team?0:Math.PI,0,'XYZ');a.angle=a.team?0:Math.PI;a.kick=-1;a.step=-1;a.stepCooldown=0;a.balanceWindow=0;a.aiMotion=null;a.footballPlay=null;a.carryTarget=null;a.nextFootballDecision=0;a.specialReady=0;a.seekFootball=0;a.minorHit=null;a.pullRecover=null;a.pullVulnerableUntil=0;a.turnAnim=null;a.juggle=null;a.juggleNextLeg=null;a.markCode=null;a.bodyTackle=null;a.tackleNext=0;a.aiComboTarget=null;a.aiComboRemaining=0;a.aiThreatTarget=null;a.aiThreatUntil=0;a.lastCombatPress=-100;a.combatFocus=null;a.combo=-1;a.comboDisarm=false;a.comboStep=0;a.comboNext=0;a.comboQueue=0;a.comboGrace=0;a.chest=-1;a.air=null;a.interruptedAir=null;a.armed=false;a.firstShotUntil=0;a.stun=0;a.hp=PLAYER_MAX_HP;a.healthBarUntil=0;a.hitPoseUntil=0;a.rig.pel.rotation.z=0;a.rig.pel.position.y=.93;a.damage=null;a.damageRecoveryUntil=0;a.knockback.set(0,0,0);a.cooldown=.25;a.steal=.7;a.guardBreak=0;a.guardRecovery=0;a.guardPressure=0;a.hits.clear();a.rig.c={};a.rig.juggleApplied=false;updatePlayerHealthBar(a);}
  match.owner=match.actors.find(a=>a.team===(match.training?0:possession)&&a.index===0);match.controlled=match.online?match.actors[match.online.localSlot]:match.actors.find(a=>a.team===0&&a.index===0);attachMatchBall(match.owner);}
-function carrierTouchesOutsideGoal(a,movement){
- if(movement.lengthSq()<.0004)return false;
- const p=a.rig.g.position,x=p.x,depthLimit=goalSpec.d,w=goalSpec.w;
- for(const side of [-1,1]){
-  const depth=side*p.z,front=13,back=13+depthLimit;
-  // Outside face of a post, side net, or the rear net. The playable opening stays clear.
-  if(depth>=front-.48&&depth<=front+.05&&Math.abs(Math.abs(x)-w)<.50)return true;
-  if(depth>=front-.08&&depth<=back+.08&&Math.abs(x)>=w-.04&&Math.abs(Math.abs(x)-w)<.46)return true;
-  if(depth>=back-.08&&Math.abs(x)<=w+.48)return true;
+const carriedGoalBarrierScratch={previous:new T.Vector3(),closest:new T.Vector3(),normal:new T.Vector3(),delta:new T.Vector3(),local:new T.Vector3(),best:new T.Vector3()};
+function constrainCarriedBallAtGoal(a){
+ // A posse mantém-se: a barreira desloca o jogador e a bola para o lado de onde vieram,
+ // em vez de largar a bola ou aplicar impulso à física normal.
+ const s=carriedGoalBarrierScratch,roll=carriedBallRoll;
+ s.previous.copy(roll.owner===a?roll.ball:football.position);
+ const p=football.position;
+ for(let pass=0;pass<3;pass++){
+  let changed=false;
+  for(const segment of goalFrames){
+   if(p.y>goalSpec.h+ballRadius+.1)continue;
+   const ab= s.delta.copy(segment.b).sub(segment.a);
+   const u=T.MathUtils.clamp(s.normal.copy(p).sub(segment.a).dot(ab)/Math.max(.000001,ab.lengthSq()),0,1);
+   s.closest.copy(segment.a).addScaledVector(ab,u);
+   if(Math.max(segment.a.y,segment.b.y)<.20)continue;
+   const min=ballRadius+segment.r+.018;
+   s.normal.copy(p).sub(s.closest);s.normal.y=0;let dist=s.normal.length();
+   if(dist>=min)continue;
+   if(dist<1e-6){s.normal.copy(s.previous).sub(s.closest);s.normal.y=0;if(s.normal.lengthSq()<1e-8){s.normal.set(p.x,0,p.z-Math.sign(p.z||1)*13);if(s.normal.lengthSq()<1e-8)s.normal.set(1,0,0);}}
+   s.normal.normalize();s.delta.copy(s.closest).addScaledVector(s.normal,min).sub(p);s.delta.y=0;
+   p.add(s.delta);a.rig.g.position.add(s.delta);changed=true;
+  }
+  for(const net of goalNets){
+   s.local.copy(p).sub(net.g.position);
+   if(Math.abs(s.local.x)>goalSpec.w+ballRadius+.1||s.local.y<-.1||s.local.y>goalSpec.h+ballRadius+.1||net.side*s.local.z<-.1||net.side*s.local.z>goalSpec.d+ballRadius+.1)continue;
+   for(const triangle of net.collision){
+    triangle.closestPointToPoint(s.local,s.closest);
+    const min=ballRadius+.025;
+    s.normal.copy(s.local).sub(s.closest);s.normal.y=0;const dist=s.normal.length();
+    if(dist>=min)continue;
+    if(dist<1e-6){s.normal.copy(s.previous).sub(net.g.position).sub(s.closest);s.normal.y=0;if(s.normal.lengthSq()<1e-8){s.normal.set(s.local.x,0,net.side*(s.local.z-goalSpec.d));if(s.normal.lengthSq()<1e-8)s.normal.set(0,0,-net.side);}}
+    s.normal.normalize();s.delta.copy(s.closest).addScaledVector(s.normal,min).sub(s.local);s.delta.y=0;
+    p.add(s.delta);a.rig.g.position.add(s.delta);s.local.add(s.delta);changed=true;
+   }
+  }
+  if(!changed)break;
  }
- return false;
 }
-function attachMatchBall(a){const lead=a.rig.g.userData.lastMoving?.10*Math.sin(a.time*20)**2:0;football.position.copy(a.rig.g.position);football.position.x+=Math.sin(a.angle)*(.46+lead);football.position.z+=Math.cos(a.angle)*(.46+lead);football.position.y=groundY+ballRadius;ballVelocity.set(0,0,0);collideGoals();
+function attachMatchBall(a){const lead=a.rig.g.userData.lastMoving?.10*Math.sin(a.time*20)**2:0;football.position.copy(a.rig.g.position);football.position.x+=Math.sin(a.angle)*(.46+lead);football.position.z+=Math.cos(a.angle)*(.46+lead);football.position.y=groundY+ballRadius;constrainCarriedBallAtGoal(a);ballVelocity.set(0,0,0);
  const roll=carriedBallRoll;
  if(roll.owner===a&&roll.root.distanceToSquared(a.rig.g.position)>.000001){
   roll.delta.copy(football.position).sub(roll.ball);roll.delta.y=0;const travel=roll.delta.length();
   if(travel>.00001&&travel<1){roll.axis.set(roll.delta.z,0,-roll.delta.x).normalize();football.quaternion.premultiply(runtimeScratch.rotation.setFromAxisAngle(roll.axis,travel/ballRadius));}
-  if(carrierTouchesOutsideGoal(a,roll.delta)){
-   // Release into the regular ball simulation as soon as the carrier hits the goal from outside.
-   ballVelocity.copy(roll.delta).multiplyScalar(8);if(ballVelocity.length()>5.5)ballVelocity.setLength(5.5);ballVelocity.y=0;
-   match.owner=null;roll.owner=null;match.pickupDelay=Math.max(match.pickupDelay||0,.35);a.cooldown=Math.max(a.cooldown,.18);
-   roll.root.copy(a.rig.g.position);roll.ball.copy(football.position);ballShadow.position.set(football.position.x,groundY+.004,football.position.z);return;
-  }
  }
  roll.owner=a;roll.root.copy(a.rig.g.position);roll.ball.copy(football.position);
  ballShadow.position.set(football.position.x,groundY+.004,football.position.z);} 
