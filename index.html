@@ -3228,9 +3228,10 @@ function checkDuelGoal(previous,current){
   rules.score[scorer]++;
   const goalLimit=match.online?.limits.goals??(match.cpuMatch?0:3);
   if(goalLimit>0&&rules.score[scorer]>=goalLimit)rules.winner=scorer;
+  // A comemoração não congela o mundo: jogadores, bola e rede continuam
+  // simulando normalmente durante os 2,5 segundos antes da reposição.
   rules.pause=2.5;
-  clearDuelTouch();clearMobileControls();
-  keys={};clearMatchCharge();stopMatchPull();
+  clearMatchCharge();stopMatchPull();
   paintDuelScore();
   return true;
  }
@@ -4147,8 +4148,12 @@ function updateMatch(dt){if(!match)return;
  if(rules?.winner!=null)return;
  if(rules?.pause>0){
   rules.pause=Math.max(0,rules.pause-dt);
-  if(!rules.pause&&rules.winner==null)resetMatchPositions(rules.conceded);
-  return;
+  // Durante a comemoração, não reposiciona nem congela a partida.
+  // Ao terminar o prazo, faz a reposição com a posse de quem sofreu o gol.
+  if(!rules.pause&&rules.winner==null){
+   resetMatchPositions(rules.conceded);
+   return;
+  }
  }
  if(rules?.winner!=null)return;
 let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldMatchCombat();releaseEnemyToFootball();const bicycle=match.actors.find(a=>a.air?.type==='bicycle');if(bicycle&&bicycle.air.clock<bicycle.air.contact+(2.05-1.04)/2.7)dt*=.4;
