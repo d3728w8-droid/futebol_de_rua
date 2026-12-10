@@ -3487,9 +3487,8 @@ function matchKeyDown(e){
    match[combatPressSlot(a)]={actor:a,code:e.code,rainbowAt:a.time+.35};
    return;
   }
-  // Contra o Rafa, ○ sem posse é a base/agachamento defensivo: ao encostar
-  // no portador, solta a bola para a disputa sem transferir a posse.
-  if(match.cpuMatch){a.markCode=e.code;a.markFrom=performance.now();return;}
+  // □ continua sendo o comando de golpes também contra o Rafa.
+  // A base/agachamento sem posse é acionada pelo comando de ○ (shot contextual).
   a.lastCombatPress=a.time;
   a.combatFocus=nearestOnlineRival(a);
   a.bodyTackle=null;a.step=-1;
