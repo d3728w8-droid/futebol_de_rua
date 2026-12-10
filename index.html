@@ -3228,7 +3228,7 @@ function checkDuelGoal(previous,current){
   rules.score[scorer]++;
   const goalLimit=match.online?.limits.goals??(match.cpuMatch?0:3);
   if(goalLimit>0&&rules.score[scorer]>=goalLimit)rules.winner=scorer;
-  rules.pause=1;
+  rules.pause=2.5;
   clearDuelTouch();clearMobileControls();
   keys={};clearMatchCharge();stopMatchPull();
   paintDuelScore();
