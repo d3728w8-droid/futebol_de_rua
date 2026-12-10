@@ -310,20 +310,15 @@ body.duelTouch #gameModes button{padding:5px 8px;font-size:12px}
 </style>
 <div id="rotatePhone" role="status">Gire o celular para jogar na horizontal.</div>
 <script>
-// Em celulares, entra em tela cheia no primeiro toque do jogador.
-// Não solicita nem bloqueia a orientação da tela.
-(()=>{
- const isMobile=('ontouchstart' in window)||navigator.maxTouchPoints>0||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||'');
- if(!isMobile)return;
- const enterFullscreen=()=>{
-  if(document.fullscreenElement)return;
-  const root=document.documentElement;
-  if(root.requestFullscreen){
-   try{const result=root.requestFullscreen({navigationUI:'hide'});if(result&&result.catch)result.catch(()=>{});}catch(e){}
-  }
- };
- document.addEventListener('pointerdown',enterFullscreen,{once:true,capture:true,passive:true});
-})();
+// A tela cheia é solicitada somente quando o jogador confirma o apelido.
+// A chamada ocorre diretamente no gesto do botão, sem forçar a orientação.
+function enterGameFullscreen(){
+ if(document.fullscreenElement)return;
+ const root=document.documentElement;
+ if(typeof root.requestFullscreen==='function'){
+  try{const result=root.requestFullscreen({navigationUI:'hide'});if(result&&typeof result.catch==='function')result.catch(()=>{});}catch(e){}
+ }
+}
 </script>
 <script>/**
  * @license
@@ -5965,6 +5960,8 @@ function setupNickname(){
  function submitName(localOnly){
   const name=validName();
   if(!/^\p{L}{1,7}$/u.test(name)){status.textContent='Use de 1 a 7 letras.';input.focus();return;}
+  // Solicita fullscreen no próprio toque em Entrar, antes de qualquer conexão de rede.
+  enterGameFullscreen();
   if(localOnly||!/^https?:$/.test(location.protocol)){
    clearTimeout(nickname.retry);nickname.pendingSearch=null;nickname.offline=true;nickname.ticket='';
    nickname.socket?.close();nickname.socket=null;submit.disabled=input.disabled=false;
