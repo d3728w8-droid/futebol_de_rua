@@ -4127,6 +4127,17 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
    }
   }
   if(match.pull?.actor===a){const v=match.pull.victim.rig.g.position;a.angle=Math.atan2(v.x-a.rig.g.position.x,v.z-a.rig.g.position.z);}
+  // Na base defensiva, o jogador acompanha a bola com o corpo, mesmo parado.
+  // A rotação é suavizada para evitar giros bruscos e funciona também no online.
+  if(defensiveBaseHeld(a)){
+   const dx=football.position.x-a.rig.g.position.x;
+   const dz=football.position.z-a.rig.g.position.z;
+   if(dx*dx+dz*dz>.0004){
+    const targetAngle=Math.atan2(dx,dz)+Math.PI/4;
+    const turn=Math.atan2(Math.sin(targetAngle-a.angle),Math.cos(targetAngle-a.angle));
+    a.angle+=T.MathUtils.clamp(turn,-dt*9,dt*9);
+   }
+  }
   a.rig.g.rotation.y=a.angle;if(!a.air&&!a.interruptedAir)a.rig.g.position.y=groundY;
   a.visualPoseNeeded=animateMatchActor(a)||defensiveBaseHeld(a);
   if(a.visualPoseNeeded){
