@@ -3235,8 +3235,8 @@ function resetMatchPositions(possession=0){if(!match)return;match.stuckGoalTime=
  match.owner=match.actors.find(a=>a.team===(match.training?0:possession)&&a.index===0);match.controlled=match.online?match.actors[match.online.localSlot]:match.actors.find(a=>a.team===0&&a.index===0);attachMatchBall(match.owner);}
 const carriedGoalBarrierScratch={previous:new T.Vector3(),closest:new T.Vector3(),normal:new T.Vector3(),delta:new T.Vector3(),local:new T.Vector3(),best:new T.Vector3()};
 function constrainCarriedBallAtGoal(a){
- // A posse mantém-se: a barreira desloca o jogador e a bola para o lado de onde vieram,
- // em vez de largar a bola ou aplicar impulso à física normal.
+ // A posse mantém-se: a barreira corrige somente a posição da bola.
+ // Nunca reposiciona o jogador, evitando teletransporte ao contornar a trave.
  const s=carriedGoalBarrierScratch,roll=carriedBallRoll;
  s.previous.copy(roll.owner===a?roll.ball:football.position);
  const p=football.position;
@@ -3250,7 +3250,7 @@ function constrainCarriedBallAtGoal(a){
    const insideMouth=Math.abs(p.x)<=goalSpec.w+ballRadius+.12&&p.y<=goalSpec.h+ballRadius+.08&&p.y>=groundY-.02;
    if(insideMouth&&side*p.z>goalPlane){
     const correction=side*goalPlane-p.z;
-    p.z+=correction;a.rig.g.position.z+=correction;changed=true;
+    p.z+=correction;changed=true;
    }
   }
   for(const segment of goalFrames){
@@ -3266,7 +3266,7 @@ function constrainCarriedBallAtGoal(a){
    if(dist>=min)continue;
    if(dist<1e-6){s.normal.copy(s.previous).sub(s.closest);s.normal.y=0;if(s.normal.lengthSq()<1e-8){s.normal.set(p.x,0,p.z-Math.sign(p.z||1)*13);if(s.normal.lengthSq()<1e-8)s.normal.set(1,0,0);}}
    s.normal.normalize();s.delta.copy(s.closest).addScaledVector(s.normal,min).sub(p);s.delta.y=0;
-   p.add(s.delta);a.rig.g.position.add(s.delta);changed=true;
+   p.add(s.delta);changed=true;
   }
   for(const net of goalNets){
    s.local.copy(p).sub(net.g.position);
@@ -3280,7 +3280,7 @@ function constrainCarriedBallAtGoal(a){
     if(dist>=min)continue;
     if(dist<1e-6){s.normal.copy(s.previous).sub(net.g.position).sub(s.closest);s.normal.y=0;if(s.normal.lengthSq()<1e-8){s.normal.set(s.local.x,0,net.side*(s.local.z-goalSpec.d));if(s.normal.lengthSq()<1e-8)s.normal.set(0,0,-net.side);}}
     s.normal.normalize();s.delta.copy(s.closest).addScaledVector(s.normal,min).sub(s.local);s.delta.y=0;
-    p.add(s.delta);a.rig.g.position.add(s.delta);s.local.add(s.delta);changed=true;
+    p.add(s.delta);s.local.add(s.delta);changed=true;
    }
   }
   if(!changed)break;
