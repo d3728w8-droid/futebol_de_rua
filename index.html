@@ -2235,9 +2235,9 @@ function animateNetImpact(net,point,normal,speed){
 }
 const goalContact={local:new T.Vector3(),closest:new T.Vector3(),best:new T.Vector3(),normal:new T.Vector3()};
 function collideGoals(){
- const p=football.position;
+ const p=football.position;let touchedGoal=false;
  for(const segment of goalFrames){if(Math.abs(p.z-segment.a.z)>goalSpec.d+1||Math.abs(p.x)>goalSpec.w+1.1||p.y>goalSpec.h+.42)continue;const ab=runtimeScratch.goalAxis.copy(segment.b).sub(segment.a),u=Math.max(0,Math.min(1,runtimeScratch.goalOffset.copy(p).sub(segment.a).dot(ab)/ab.lengthSq())),nearest=runtimeScratch.goalNearest.copy(segment.a).addScaledVector(ab,u),normal=runtimeScratch.goalNormal.copy(p).sub(nearest),dist=normal.length(),contact=ballRadius+segment.r;
-  if(dist<contact){if(dist<1e-7)normal.copy(ballVelocity).negate().normalize();else normal.divideScalar(dist);p.addScaledVector(normal,contact-dist+.0001);const speed=ballVelocity.dot(normal);if(speed<0){if(speed<-.6)playGameplaySound('post',p,-speed/8);ballVelocity.addScaledVector(normal,-1.78*speed);ballSpin.multiplyScalar(.78)}}
+  if(dist<contact){touchedGoal=true;if(dist<1e-7){normal.set(-ab.z,0,ab.x);if(normal.lengthSq()<1e-10)normal.set(1,0,0);normal.normalize();}else normal.divideScalar(dist);p.addScaledVector(normal,contact-dist+.0001);const speed=ballVelocity.dot(normal);if(speed<0){if(speed<-.6)playGameplaySound('post',p,-speed/8);ballVelocity.addScaledVector(normal,-1.78*speed);ballSpin.multiplyScalar(.78)}}
  }
  // The spring mesh still moves on impact. Collision uses the fixed net shape.
  const {local,closest,best,normal}=goalContact;
@@ -2252,7 +2252,7 @@ function collideGoals(){
     if(d<distanceSq){distanceSq=d;best.copy(closest);face=triangle;}
    }
    if(!face)break;
-   const distance=Math.sqrt(distanceSq);
+   touchedGoal=true;const distance=Math.sqrt(distanceSq);
    if(distance>1e-8)normal.copy(local).sub(best).divideScalar(distance);
    else{face.getNormal(normal);if(normal.dot(ballVelocity)>0)normal.negate();}
    local.addScaledVector(normal,ballRadius-distance+.0002);p.copy(local).add(net.g.position);
@@ -2260,6 +2260,7 @@ function collideGoals(){
    if(speed<0){ballVelocity.addScaledVector(normal,-1.05*speed);ballSpin.multiplyScalar(.65);impactNet(net,normal.negate(),-speed);}
   }
  }
+ return touchedGoal;
 }
 const netScratch={d:new T.Vector3(),relative:new T.Vector3(),delta:new T.Vector3()};
 function updateGoalNets(dt){const rate=useLightGraphics()?90:180,steps=Math.max(1,Math.ceil(dt*rate)),h=Math.min(dt/steps,1/rate);
@@ -2387,7 +2388,7 @@ function moveTestPlayer(delta){
   testPlayer.g.position.z=Math.max(-14.35,Math.min(14.35,testPlayer.g.position.z));
  }
 }
-function attachBall(){const dribblePhase=((playerTime/.62-.46)% .5+.5)% .5*2,lead=testPlayer.g.userData.lastMoving&&playerKick<0?.16*4*dribblePhase*(1-dribblePhase):0;football.position.copy(testPlayer.g.position).addScaledVector(new T.Vector3(Math.sin(playerAngle),0,Math.cos(playerAngle)),.46+lead);football.position.y=groundY+ballRadius;football.position.x=Math.max(-4.04,Math.min(4.04,football.position.x));football.position.z=Math.max(-14.78,Math.min(14.78,football.position.z));ballVelocity.set(0,0,0);const attachedPosition=football.position.clone();collideGoals();if(attachedPosition.distanceToSquared(football.position)>.000001){ownsBall=false;shotChargeStart=null;shotLift=0;bicycleArmed=false;pickupDelay=Math.max(pickupDelay,.28);}}
+function attachBall(){const dribblePhase=((playerTime/.62-.46)% .5+.5)% .5*2,lead=testPlayer.g.userData.lastMoving&&playerKick<0?.16*4*dribblePhase*(1-dribblePhase):0;football.position.copy(testPlayer.g.position).addScaledVector(new T.Vector3(Math.sin(playerAngle),0,Math.cos(playerAngle)),.46+lead);football.position.y=groundY+ballRadius;football.position.x=Math.max(-4.04,Math.min(4.04,football.position.x));football.position.z=Math.max(-14.78,Math.min(14.78,football.position.z));ballVelocity.set(0,0,0);if(collideGoals()){ownsBall=false;shotChargeStart=null;shotLift=0;bicycleArmed=false;pickupDelay=Math.max(pickupDelay,.28);}}
 function resetPlayer(){bicycleState=null;bicycleArmed=false;testPlayer.g.rotation.set(0,0,0,'XYZ');chestVolley=null;selectionCooldown=0;automaticReceiver=null;if(selectedPlayer===2){swapPlayerState();selectedPlayer=1}inactiveState={angle:0,time:0,kicked:false,lift:0,kind:'shot',chest:-1,cooldown:0};mateOwns=false;mateWait=0;mateKick=-1;mateChest=-1;mateCooldown=0;mateHigh=false;if(teammate){teammate.g.position.set(0,groundY,-10.8);teammate.g.rotation.y=0}chestControl=-1;shotChargeStart=null;shotLift=0;resetBall();testPlayer.g.position.set(0,groundY,-7);playerAngle=Math.PI;testPlayer.g.rotation.y=playerAngle;ownsBall=true;playerKick=-1;pickupDelay=0;attachBall();}
 function faceShotGoal(rig){const side=rig.g.position.z<=0?-1:1;rig.g.userData.shotGoalSide=side;return Math.atan2(-rig.g.position.x,side*13-rig.g.position.z)}
 function goalShotDirection(rig,origin){
