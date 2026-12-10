@@ -308,33 +308,21 @@ body.duelTouch #gameModes button{padding:5px 8px;font-size:12px}
 @media(orientation:portrait){body.duelTouch #duelTouch{display:none}body.duelTouch #rotatePhone{display:grid;place-items:center;position:fixed;inset:0;z-index:60;background:#142522f5;color:white;text-align:center;padding:24px}}
 #onlineLobby [hidden]{display:none!important}#modePicker{display:flex;gap:8px}#modePicker button{flex:1}#quickSearch,#cancelSearch{margin-top:10px;width:100%}
 </style>
-<div id="rotatePhone" role="status"><div class="rotateCard"><strong>Jogue na horizontal</strong><p id="rotateMessage">Toque no botão para tentar abrir o jogo na posição horizontal.</p><button id="rotateStart" type="button">Abrir na horizontal</button><p class="rotateFallback">Se não girar automaticamente, ative a rotação automática do celular e vire-o de lado.</p></div></div>
-<style>
-@media (pointer:coarse) and (orientation:portrait){#rotatePhone{display:flex;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;text-align:center;background:#142522f5;color:#fff;padding:24px;font:16px system-ui}#rotatePhone .rotateCard{max-width:360px}#rotatePhone strong{font-size:24px}#rotatePhone p{color:#e2e9e2;line-height:1.5;margin:14px 0}#rotatePhone button{margin:8px 0;padding:13px 20px;border:0;border-radius:10px;background:#d9bc78;color:#202a28;font-weight:800;font-size:16px}#rotatePhone .rotateFallback{font-size:13px;opacity:.85}}
-@media (pointer:coarse) and (orientation:landscape){#rotatePhone{display:none!important}}
-</style>
+<div id="rotatePhone" role="status">Gire o celular para jogar na horizontal.</div>
 <script>
+// Em celulares, entra em tela cheia no primeiro toque do jogador.
+// Não solicita nem bloqueia a orientação da tela.
 (()=>{
- const overlay=document.getElementById('rotatePhone');
- const button=document.getElementById('rotateStart');
- const message=document.getElementById('rotateMessage');
- if(!overlay||!button)return;
- button.addEventListener('click',async()=>{
-  button.disabled=true;button.textContent='Abrindo…';
-  try{
-   if(!document.fullscreenElement&&document.documentElement.requestFullscreen){
-    await document.documentElement.requestFullscreen({navigationUI:'hide'});
-   }
-  }catch(e){}
-  try{
-   if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');
-  }catch(e){}
-  setTimeout(()=>{
-   if(matchMedia('(orientation:landscape)').matches){overlay.style.display='none';}
-   else{message.textContent='O navegador não permitiu girar automaticamente. Ative a rotação automática do celular e vire-o de lado.';button.textContent='Tentar novamente';button.disabled=false;}
-  },350);
- });
- addEventListener('orientationchange',()=>{if(matchMedia('(orientation:landscape)').matches)overlay.style.display='none';else overlay.style.display='flex';});
+ const isMobile=('ontouchstart' in window)||navigator.maxTouchPoints>0||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||'');
+ if(!isMobile)return;
+ const enterFullscreen=()=>{
+  if(document.fullscreenElement)return;
+  const root=document.documentElement;
+  if(root.requestFullscreen){
+   try{const result=root.requestFullscreen({navigationUI:'hide'});if(result&&result.catch)result.catch(()=>{});}catch(e){}
+  }
+ };
+ document.addEventListener('pointerdown',enterFullscreen,{once:true,capture:true,passive:true});
 })();
 </script>
 <script>/**
