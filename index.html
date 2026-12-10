@@ -3240,15 +3240,28 @@ function constrainCarriedBallAtGoal(a){
  const s=carriedGoalBarrierScratch,roll=carriedBallRoll;
  s.previous.copy(roll.owner===a?roll.ball:football.position);
  const p=football.position;
- for(let pass=0;pass<3;pass++){
+ for(let pass=0;pass<6;pass++){
   let changed=false;
+  // Barreira invisível no vão do gol: com a bola dominada, ela não pode
+  // cruzar o plano da linha de gol. A correção também desloca o portador,
+  // mantendo a posse. A bola solta não passa por esta função.
+  for(const side of [-1,1]){
+   const goalPlane=13-(ballRadius+.16);
+   const insideMouth=Math.abs(p.x)<=goalSpec.w+ballRadius+.12&&p.y<=goalSpec.h+ballRadius+.08&&p.y>=groundY-.02;
+   if(insideMouth&&side*p.z>goalPlane){
+    const correction=side*goalPlane-p.z;
+    p.z+=correction;a.rig.g.position.z+=correction;changed=true;
+   }
+  }
   for(const segment of goalFrames){
    if(p.y>goalSpec.h+ballRadius+.1)continue;
    const ab= s.delta.copy(segment.b).sub(segment.a);
    const u=T.MathUtils.clamp(s.normal.copy(p).sub(segment.a).dot(ab)/Math.max(.000001,ab.lengthSq()),0,1);
    s.closest.copy(segment.a).addScaledVector(ab,u);
    if(Math.max(segment.a.y,segment.b.y)<.20)continue;
-   const min=ballRadius+segment.r+.018;
+   // Margem ampliada: a bola dominada fica afastada da estrutura mesmo
+   // quando o jogador muda de direção ou contorna a trave.
+   const min=ballRadius+segment.r+.14;
    s.normal.copy(p).sub(s.closest);s.normal.y=0;let dist=s.normal.length();
    if(dist>=min)continue;
    if(dist<1e-6){s.normal.copy(s.previous).sub(s.closest);s.normal.y=0;if(s.normal.lengthSq()<1e-8){s.normal.set(p.x,0,p.z-Math.sign(p.z||1)*13);if(s.normal.lengthSq()<1e-8)s.normal.set(1,0,0);}}
@@ -3257,10 +3270,12 @@ function constrainCarriedBallAtGoal(a){
   }
   for(const net of goalNets){
    s.local.copy(p).sub(net.g.position);
-   if(Math.abs(s.local.x)>goalSpec.w+ballRadius+.1||s.local.y<-.1||s.local.y>goalSpec.h+ballRadius+.1||net.side*s.local.z<-.1||net.side*s.local.z>goalSpec.d+ballRadius+.1)continue;
+   if(Math.abs(s.local.x)>goalSpec.w+ballRadius+.22||s.local.y<-.1||s.local.y>goalSpec.h+ballRadius+.22||net.side*s.local.z<-.1||net.side*s.local.z>goalSpec.d+ballRadius+.22)continue;
    for(const triangle of net.collision){
     triangle.closestPointToPoint(s.local,s.closest);
-    const min=ballRadius+.025;
+    // Folga maior em relação à malha da rede para impedir que a bola
+    // carregada atravesse a estrutura por pequenos passos de movimento.
+    const min=ballRadius+.12;
     s.normal.copy(s.local).sub(s.closest);s.normal.y=0;const dist=s.normal.length();
     if(dist>=min)continue;
     if(dist<1e-6){s.normal.copy(s.previous).sub(net.g.position).sub(s.closest);s.normal.y=0;if(s.normal.lengthSq()<1e-8){s.normal.set(s.local.x,0,net.side*(s.local.z-goalSpec.d));if(s.normal.lengthSq()<1e-8)s.normal.set(0,0,-net.side);}}
