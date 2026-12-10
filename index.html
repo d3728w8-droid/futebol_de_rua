@@ -3170,7 +3170,7 @@ function paintDuelScore(){
   if(panel.hasAttribute?.('data-training')!==match.training)panel.toggleAttribute?.('data-training',match.training);
   const names=match.teams.map(team=>team.map(courtPlayerName));
   hudText('scoreHomeName',match.training?'Treino':cpu?'VOCÊ':names[0].join('\n'));
-  hudText('scoreAwayName',cpu?'COMPUTADOR':names[1].join('\n'));
+  hudText('scoreAwayName',cpu?'Rafa':names[1].join('\n'));
   hudHidden('scoreAwayName',match.training);
   hudText('scoreHomeValue',caio);
   hudText('scoreDivider',match.training?'/':'×');
@@ -3418,9 +3418,9 @@ function tryDefensiveBaseDisarm(a){
  const carrier=match.owner||match.actors.find(other=>other!==a&&hasMatchChestBall(other));
  if(!carrier||carrier===a||carrier.team===a.team)return false;
  const dx=carrier.rig.g.position.x-a.rig.g.position.x,dz=carrier.rig.g.position.z-a.rig.g.position.z;
- const gap=Math.hypot(dx,dz);if(gap>1.12||gap<.001)return false;
+ const gap=Math.hypot(dx,dz);if(gap>1.28||gap<.001)return false;
  const facing=(dx*Math.sin(a.angle)+dz*Math.cos(a.angle))/gap;
- if(facing<.28||carrier.air||carrier.step>=0||football.position.y>groundY+.62)return false;
+ if(facing<.18||carrier.air||carrier.step>=0||football.position.y>groundY+.72)return false;
  // Interrompe somente a condução da bola; não aplica dano nem altera a pose do agachamento.
  clearMatchCharge(carrier);carrier.chest=-1;carrier.armed=false;carrier.firstShotUntil=0;
  match.owner=null;match.ballRelease=null;match.lastTouch=carrier.team;
@@ -3487,6 +3487,9 @@ function matchKeyDown(e){
    match[combatPressSlot(a)]={actor:a,code:e.code,rainbowAt:a.time+.35};
    return;
   }
+  // Contra o Rafa, ○ sem posse é a base/agachamento defensivo: ao encostar
+  // no portador, solta a bola para a disputa sem transferir a posse.
+  if(match.cpuMatch){a.markCode=e.code;a.markFrom=performance.now();return;}
   a.lastCombatPress=a.time;
   a.combatFocus=nearestOnlineRival(a);
   a.bodyTackle=null;a.step=-1;
@@ -3507,7 +3510,7 @@ function matchKeyUp(e){
   if(match[combatPressSlot(a)]?.code===e.code)stopMatchPull(a);
   return;
  }
- if((kind==='pass'||kind==='shot')&&a.markCode===e.code){a.markCode=null;if(kind==='pass'&&!a.juggleInputCode)return;}
+ if((kind==='pass'||kind==='shot'||kind==='combat')&&a.markCode===e.code){a.markCode=null;if(kind==='pass'&&!a.juggleInputCode)return;}
  if(kind==='shot')a.armed=false;
  if(kind==='pass'&&a.juggleInputCode===e.code){
   a.jugglePower=matchJugglePower(a);a.juggleUntil=Math.max(a.juggleUntil,performance.now()+180);
@@ -3995,6 +3998,37 @@ function recoverStuckGoalBall(dt){
  ballSpin.set(ballVelocity.z/ballRadius,0,-ballVelocity.x/ballRadius);
  match.stuckGoalTime=0;
 }
+function recoverComputerActorStall(a,dt){
+ if(!match?.cpuMatch||isHumanActor(a)||a.hp<=0||a.stun>0||a.air||a.kick>=0||a.combo>=0)return;
+ a.aiStallPosition??=a.rig.g.position.clone();
+ const moved=a.rig.g.position.distanceTo(a.aiStallPosition);
+ if(moved>.045){a.aiStallPosition.copy(a.rig.g.position);a.aiStallTime=0;return;}
+ a.aiStallTime=(a.aiStallTime||0)+dt;
+ const needsProgress=match.owner===a||a.rig.g.position.distanceTo(football.position)>1.15;
+ if(a.aiStallTime<1.35||!needsProgress)return;
+ // Rebuild only the navigation state. Do not reset the match or steal possession.
+ a.aiMotion=resetAIMotion(a,0);
+ a.carryTarget=null;
+ a.nextFootballDecision=0;
+ if(a.footballPlay&&a.time>a.footballPlay.until)a.footballPlay=null;
+ a.aiStallPosition.copy(a.rig.g.position);
+ a.aiStallTime=0;
+}
+
+function recoverComputerLooseBall(){
+ if(!match?.cpuMatch||match.owner||ballPaused||match.pickupDelay>0||football.position.y>groundY+ballRadius+.18)return false;
+ const candidates=match.actors.filter(a=>a.hp>0&&!a.air&&!a.interruptedAir&&a.stun<=0&&a.kick<0&&a.combo<0&&a.cooldown<=0&&!defensiveBaseHeld(a));
+ candidates.sort((a,b)=>a.rig.g.position.distanceToSquared(football.position)-b.rig.g.position.distanceToSquared(football.position));
+ const nearest=candidates[0];
+ if(!nearest||nearest.rig.g.position.distanceTo(football.position)>.98)return false;
+ // Give the human a small tie-break advantage so a loose ball is contestable.
+ const human=candidates.find(a=>isHumanActor(a));
+ if(human&&human.rig.g.position.distanceTo(football.position)<=1.08&&human.rig.g.position.distanceTo(football.position)<=nearest.rig.g.position.distanceTo(football.position)+.22){
+  receiveMatchFootBall(human);return true;
+ }
+ receiveMatchFootBall(nearest);return true;
+}
+
 function updateComputerDefence(a){
  if(!match?.cpuMatch||isHumanActor(a)||a.hp<=0||a.stun>0||a.air||a.kick>=0||a.combo>=0)return;
  const now=performance.now(),rival=match.controlled;
@@ -4041,7 +4075,7 @@ function updateMatch(dt){if(!match)return;
 let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldMatchCombat();releaseEnemyToFootball();const bicycle=match.actors.find(a=>a.air?.type==='bicycle');if(bicycle&&bicycle.air.clock<bicycle.air.contact+(2.05-1.04)/2.7)dt*=.4;
  updateMatchCharges();match.pickupDelay=Math.max(0,match.pickupDelay-dt);match.selectionDelay=Math.max(0,match.selectionDelay-dt);
  const positionPlans=match.local?null:planMatchPositions();
- for(const a of match.actors){a.scratch.footSweepStart??=new T.Vector3();a.scratch.footSweepStart.copy(a.rig.g.position);const human=isHumanActor(a);a.time+=dt;a.seekFootball=Math.max(0,(a.seekFootball||0)-dt);a.guardImpact=Math.max(0,(a.guardImpact||0)-dt);a.guardBreak=Math.max(0,(a.guardBreak||0)-dt);a.guardPressure=Math.max(0,(a.guardPressure||0)-dt*.25);a.guardRecovery=a.combo>=0?.25:Math.max(0,(a.guardRecovery||0)-dt);if(a.turnAnim){a.turnAnim.clock+=dt;if(a.turnAnim.clock>=.7)a.turnAnim=null;}a.balanceWindow=Math.max(0,(a.balanceWindow||0)-dt);a.stepCooldown=Math.max(0,(a.stepCooldown||0)-dt);if(a.step>=0){a.step+=dt;if(a.step>=.9||match.owner!==a){a.step=-1;a.rig.th.forEach(b=>b.rotation.y=0);}}a.cooldown=Math.max(0,a.cooldown-dt);a.steal=Math.max(0,a.steal-dt);if(match.cpuMatch&&!human)updateComputerDefence(a);tryDefensiveBaseDisarm(a);recoverPlayerHealth(a,dt);if(a.hp===0){poseMatchKnockdown(a);continue;}a.comboGrace=Math.max(0,(a.comboGrace||0)-dt);if(a.combo<0&&a.comboGrace===0)a.comboNext=0;updateAIFootballPlay(a);tryMatchBicycle(a);let movement=a.scratch.movement.set(0,0,0),fast=false;a.scratch.juggleVelocity.set(0,0,0);
+ for(const a of match.actors){a.scratch.footSweepStart??=new T.Vector3();a.scratch.footSweepStart.copy(a.rig.g.position);const human=isHumanActor(a);a.time+=dt;if(match.cpuMatch&&!human)recoverComputerActorStall(a,dt);a.seekFootball=Math.max(0,(a.seekFootball||0)-dt);a.guardImpact=Math.max(0,(a.guardImpact||0)-dt);a.guardBreak=Math.max(0,(a.guardBreak||0)-dt);a.guardPressure=Math.max(0,(a.guardPressure||0)-dt*.25);a.guardRecovery=a.combo>=0?.25:Math.max(0,(a.guardRecovery||0)-dt);if(a.turnAnim){a.turnAnim.clock+=dt;if(a.turnAnim.clock>=.7)a.turnAnim=null;}a.balanceWindow=Math.max(0,(a.balanceWindow||0)-dt);a.stepCooldown=Math.max(0,(a.stepCooldown||0)-dt);if(a.step>=0){a.step+=dt;if(a.step>=.9||match.owner!==a){a.step=-1;a.rig.th.forEach(b=>b.rotation.y=0);}}a.cooldown=Math.max(0,a.cooldown-dt);a.steal=Math.max(0,a.steal-dt);if(match.cpuMatch&&!human)updateComputerDefence(a);tryDefensiveBaseDisarm(a);recoverPlayerHealth(a,dt);if(a.hp===0){poseMatchKnockdown(a);continue;}a.comboGrace=Math.max(0,(a.comboGrace||0)-dt);if(a.combo<0&&a.comboGrace===0)a.comboNext=0;updateAIFootballPlay(a);tryMatchBicycle(a);let movement=a.scratch.movement.set(0,0,0),fast=false;a.scratch.juggleVelocity.set(0,0,0);
   const heldRival=human&&a.combo>=0&&heldMatchCombat(a)
    ?nearestOnlineRival(a):null;
   if(!a.air&&a.stun<=0&&(a.kick<0||a.kick>(a.kind==='pass'?.14:.10)+.10)){
@@ -4129,6 +4163,7 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
  }}else updateBall(dt);
  if(duelPlayPaused())return;
  for(const a of match.actors){if(a.air){updateMatchAir(a,dt);continue}if(a.footballPlay?.phase==='lift'||match.afterComputerGoal?.opponent===a)continue;if(!defensiveBaseHeld(a)&&!match.owner&&match.pickupDelay<=0&&a.cooldown<=0&&a.kick<0&&a.combo<0&&a.stun<=0){const sweepDistance=matchFootSweepDistance(previous,football.position,a.rig.g.position,a.scratch.footSweepStart);if(football.position.y<.5&&(!hasMatchJuggleInput(a)||football.position.y<=groundY+ballRadius+.035)&&sweepDistance<footControlReach()){receiveMatchFootBall(a);}}}
+ if(!match.owner)recoverComputerLooseBall();
  recoverStuckGoalBall(dt);
  for(let i=0;i<punchCount;i++){const {actor,step,phase,blend}=punchAims[i];if(actor.combo>=0)aimMatchPunch(actor,step,phase,blend);}
  if(!match.online&&match.owner?.team===0&&match.controlled!==match.owner){clearMatchCharge(match.controlled);match.controlled=match.owner;refreshMatchCharge();match.selectionDelay=.35;}
