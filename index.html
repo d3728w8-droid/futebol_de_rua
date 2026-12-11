@@ -37,6 +37,8 @@
 #lobbySettings{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:2;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:9px;color:#ffe1a1;background:#17211ee8;border:1px solid #e9c77e9c;border-radius:9px;opacity:1;cursor:pointer;pointer-events:auto}
 #lobbySettings svg{width:24px;height:24px}
 #lobbyPlay:hover{background:#ffe1a1}
+#lobbyCustomizeLabel{position:absolute;left:50%;bottom:22vh;transform:translateX(-50%);padding:8px 15px;border:1px solid #e9c77e99;border-radius:5px;background:#17211ee8;color:#ffe1a1;font-size:14px;font-weight:900;letter-spacing:.08em;white-space:nowrap;text-shadow:0 2px 8px #000;pointer-events:none}
+@media(max-width:600px) and (orientation:portrait){#lobbyCustomizeLabel{bottom:25vh;font-size:12px;padding:7px 12px}}
 #lobbyMultiplayer{display:flex;align-items:center;justify-content:space-between;width:min(100%,255px);margin:6px 0 0;padding:11px 15px;border:1px solid #e9c77e9c;border-radius:5px;background:#17211ee8;color:#ffe1a1;font-size:15px;font-weight:800;text-align:left}
 #lobbyMultiplayer:hover,#lobbyMultiplayer:focus-visible{background:#293832;border-color:#ffe1a1}
 #onlineLobby{box-sizing:border-box;width:min(400px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:20px;color:#fff8e8;background:#172522;border:1px solid #e9c77e66;border-radius:14px;box-shadow:0 14px 48px #0009}
@@ -123,6 +125,7 @@
    <button id="lobbyKeyboard" type="button">1×1 no mesmo teclado</button>
   </div>
  </div>
+ <div id="lobbyCustomizeLabel" aria-label="Personalizar jogador">PERSONALIZAR JOGADOR</div>
  <div id="courtTimes" role="group" aria-label="Horário da partida">
   <button id="courtDay" type="button" aria-pressed="false">Dia</button>
   <button id="courtSunset" type="button" aria-pressed="false">Fim de tarde</button>
@@ -2709,12 +2712,8 @@ for(const [x,z,color,length,hasNightLights=false] of [
 }
 
 // Share parked-car meshes before the static street is batched.
-const lobbyCars=[parkedCars.children[0].clone(),parkedCars.children[2].clone()];
 matchParkedCars.add(...parkedCars.children.slice(1));
 world.add(matchParkedCars);
-lobbyCars[0].position.set(-15.4,-.105,-12);
-lobbyCars[1].position.set(15.4,-.105,15);
-lobbyCars[0].rotation.y=0;lobbyCars[1].rotation.y=Math.PI;
 
 // Lado oposto ao portão, com dois degraus contínuos.
 const stands=new T.Group();
@@ -5851,14 +5850,12 @@ setupOnlineLobby();
 
 const lobbyWarmup=new T.Group();
 lobbyWarmup.name='Aquecimento_do_lobby';
-const lobbyHomes=[new T.Vector3(-1.25,groundY,-2.6),new T.Vector3(2.05,groundY,.4),new T.Vector3(-1.3,groundY,2.8)];
-const lobbyFeet=lobbyHomes.map(p=>p.clone().multiplyScalar(.82).setY(groundY+ballRadius+.08));
+const lobbyHome=new T.Vector3(0,groundY,0);
 const lobbyBall=football.clone(),lobbyShade=ballShadow.clone();
 lobbyBall.castShadow=false;
-lobbyWarmup.add(lobbyBall,lobbyShade,...lobbyCars);
-const lobbyRigs=[];
-let lobbyClock=0,lobbyLeg=0,lobbyMissAt=3,lobbyPoseAt=-1;
-const lobbyLoose=new T.Vector3(),lobbyChase=new T.Vector3();
+lobbyWarmup.add(lobbyBall,lobbyShade);
+let lobbyRig=null,lobbyClock=0,lobbyPoseAt=-1;
+const lobbyLoose=new T.Vector3();
 function getCourtRig(team,index){
  const slot=team*3+index;
  if(!matchCache[slot]){
@@ -5870,13 +5867,11 @@ function getCourtRig(team,index){
 }
 function openWarmup(){
  matchParkedCars.visible=false;
- if(!lobbyRigs.length)lobbyRigs.push(getCourtRig(0,0),getCourtRig(1,0),getCourtRig(0,1));
- lobbyRigs.forEach((rig,i)=>{
-  lobbyWarmup.add(rig.g);
-  rig.g.visible=true;setRigGameplayDetail(rig,mobileGraphics);
-  rig.g.position.copy(lobbyHomes[i]);
- });
- lobbyLeg=0;lobbyClock=0;lobbyMissAt=3;lobbyPoseAt=-1;
+ if(!lobbyRig)lobbyRig=getCourtRig(0,0);
+ lobbyWarmup.add(lobbyRig.g);
+ lobbyRig.g.visible=true;setRigGameplayDetail(lobbyRig,mobileGraphics);
+ lobbyRig.g.position.copy(lobbyHome);lobbyRig.g.rotation.set(0,Math.PI,0);
+ lobbyClock=0;lobbyPoseAt=-1;
  world.add(lobbyWarmup);
  animateWarmup(0);
 }
@@ -5884,70 +5879,32 @@ function closeWarmup(){
  matchParkedCars.visible=true;
  if(!lobbyWarmup.parent)return;
  world.remove(lobbyWarmup);
- for(const rig of lobbyRigs){
-  lobbyWarmup.remove(rig.g);
-  rig.g.userData.passShot=false;rig.g.userData.runningShot=false;
-  window.NetTestAvatar.pose(rig,0,false,false,-1);
+ if(lobbyRig){
+  lobbyWarmup.remove(lobbyRig.g);
+  lobbyRig.g.userData.passShot=false;lobbyRig.g.userData.runningShot=false;
+  window.NetTestAvatar.pose(lobbyRig,0,false,false,-1,-1,false);
  }
 }
 function animateWarmup(dt){
+ if(!lobbyRig)return;
  lobbyClock+=dt;
- const start=lobbyLeg%3;
- const miss=lobbyLeg===lobbyMissAt;
- const duration=miss?6.8:3.6;
- if(lobbyClock>=duration){
-  lobbyClock-=duration;lobbyLeg++;
-  if(miss)lobbyMissAt=lobbyLeg+2+Math.floor(Math.random()*3);
-  lobbyPoseAt=-1;animateWarmup(0);return;
- }
- const next=(start+1)%3,from=lobbyFeet[start],to=lobbyFeet[next];
- const age=lobbyClock,ball=lobbyBall.position,roll=age-2.52;
- // Three alternating touches, then a pass or a misplaced final touch.
- lobbyLoose.set(to.x*.65,groundY+ballRadius,to.z+(to.z>=0?3.4:-3.4));
- lobbyChase.copy(lobbyLoose);lobbyChase.z-=Math.sign(lobbyLoose.z)*.38;lobbyChase.y=groundY;
- const fetch=miss&&roll>.38;
- if(age<2.52){
-  const u=(age%.84)/.84,leg=Math.floor(age/.84)%2;
-  ball.copy(from);ball.y+=4*u*(1-u)*(.65+.12*leg);
-  ball.x+=.09*(leg?1:-1)*Math.cos(u*Math.PI);
- }else if(!miss){
-  const u=Math.min(1,roll/1.08);
-  ball.copy(from).lerp(to,u);ball.y+=4*u*(1-u)*.46;
- }else if(roll<1.65){
-  const u=roll/1.65;ball.copy(from).lerp(lobbyLoose,1-(1-u)*(1-u));
-  ball.y+=Math.abs(Math.sin(u*Math.PI*2))*(1-u)*.58;
+ const cycle=5.2,juggleDuration=3.25,phaseTime=lobbyClock%cycle;
+ const ball=lobbyBall.position;
+ lobbyRig.g.position.copy(lobbyHome);lobbyRig.g.rotation.y=Math.PI;
+ if(phaseTime<juggleDuration){
+  const tap=phaseTime%0.72,leg=Math.floor(phaseTime/0.72)%2;
+  ball.set(lobbyHome.x+(leg?-.10:.10),groundY+ballRadius+4*(tap/.72)*(1-tap/.72)*.72,lobbyHome.z+.52);
+  lobbyBall.rotation.x+=dt*2.4;
+  window.NetTestAvatar.juggle(lobbyRig,Math.min(.359,tap*.5),leg,ball,ballRadius);
  }else{
-  const u=T.MathUtils.clamp((age-4.85)/1.95,0,1);
-  ball.copy(lobbyLoose).lerp(to,u);ball.y+=Math.abs(Math.sin(u*Math.PI*4))*.07;
+  // Pausa de pose: o jogador descansa com a bola junto ao pé.
+  const target=lobbyLoose.set(lobbyHome.x,groundY+ballRadius,lobbyHome.z+.55);
+  window.NetTestAvatar.volley(lobbyRig,1.2,target,0,0,false,false);
+  ball.copy(target);
+  lobbyBall.rotation.set(0,0,0);
  }
- lobbyBall.rotation.x+=dt*(age<2.52?2.2:5);
  lobbyShade.position.set(ball.x,groundY+.004,ball.z);
- const poseTick=age-lobbyPoseAt>=1/(mobileGraphics?24:30)||lobbyPoseAt<0;
- for(let i=0;i<3;i++){
-  const rig=lobbyRigs[i],pos=rig.g.position;
-  pos.copy(lobbyHomes[i]);
-  const running=i===next&&fetch&&age<4.85;
-  const returning=i===next&&fetch&&age>=4.85;
-  if(running)pos.lerp(lobbyChase,T.MathUtils.clamp((roll-.38)/1.75,0,1));
-  if(returning)pos.copy(lobbyChase).lerp(lobbyHomes[i],(age-4.85)/1.95);
-  const focus=returning?lobbyHomes[i]:running?lobbyLoose:i===start?to:ball;
-  const angle=Math.atan2(focus.x-pos.x,focus.z-pos.z);
-  const turn=Math.atan2(Math.sin(angle-rig.g.rotation.y),Math.cos(angle-rig.g.rotation.y));
-  rig.g.rotation.y+=turn*(dt?1-Math.exp(-dt*9):1);
-  if(!poseTick)continue;
-  const pass=i===start&&age>=2.40&&age<2.89;
-  rig.g.userData.passShot=pass;
-  window.NetTestAvatar.pose(rig,age+i,running||returning,running,pass?age-2.40:-1);
-  if(i===start&&age<2.40){
-   const phase=(age+.12)%.84;
-   if(phase<.36)window.NetTestAvatar.juggle(rig,phase,Math.floor((age+.12)/.84)%2,ball,ballRadius);
-  }
- }
- if(poseTick)lobbyPoseAt=age;
- for(const [i,car] of lobbyCars.entries()){
-  const sign=i===0?1:-1;
-  car.position.z=sign*(((sign*car.position.z+65+dt*(i===0?3.9:3.3))%130)-65);
- }
+ lobbyRig.g.updateMatrixWorld(true);
 }
 
 function setupCourtPreview(){
