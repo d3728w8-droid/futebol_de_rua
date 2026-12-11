@@ -858,24 +858,34 @@ function setLook(m,lk){
     // Linha frontal irregular com fios curtos, sem cobrir sobrancelhas ou olhos.
     if(style!==7&&style!==2)for(let i=0;i<22;i++){const phi=-1.4+i/21*2.8,theta=edge(phi);strandPath([scalp(theta-.06,phi,.001),scalp(theta-.015,phi,.0012),scalp(theta+.012+rng()*.015,phi,.0006)],.00045)}
     if(style===2){
-      // Crista estreita e contínua, com silhueta penteada para trás.
+      // Moicano novo: crista alta, larga e espetada, com laterais bem baixas.
       const crest=(t,a)=>{
-        // Crista central do moicano: laterais raspadas e pontas afinadas.
         const z=.080-.180*t,base=.122*Math.sqrt(Math.max(.04,1-(z/.112)**2))-.008;
-        const taper=Math.pow(Math.max(.001,Math.sin(Math.PI*t)),.42);
-        const height=(.020+.050*Math.pow(Math.max(0,Math.sin(Math.PI*t)),.72))*(.58+.42*taper);
-        const width=(.014+.009*Math.pow(Math.max(0,Math.sin(Math.PI*t)),.55))*(.62+.38*taper);
-        return new THREE.Vector3(Math.cos(a)*width,base+height*.48+Math.sin(a)*height*.54,fd*(z-.012*Math.max(0,Math.sin(a))));
+        const endTaper=Math.pow(Math.max(.001,Math.sin(Math.PI*t)),.58);
+        const crown=Math.pow(Math.max(0,Math.sin(Math.PI*t)),.48);
+        const height=(.026+.078*crown)*(.52+.48*endTaper);
+        const width=(.019+.012*crown)*(.58+.42*endTaper);
+        const ridgeBump=Math.pow(Math.max(0,Math.cos(a)),8)*.009*crown;
+        return new THREE.Vector3(Math.cos(a)*width,base+height*.43+Math.sin(a)*height*.52+ridgeBump,fd*(z-.014*Math.max(0,Math.sin(a))));
       };
-      const v=[],uv=[],ix=[],rows=24,cols=14;
+      const v=[],uv=[],ix=[],rows=30,cols=18;
       for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){const p=crest(j/rows,i/cols*Math.PI*2);v.push(p.x,p.y,p.z);uv.push(i/cols,j/rows)}
       for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const a=j*(cols+1)+i,b=a+cols+1;ix.push(a,a+1,b,a+1,b+1,b)}
       if(fd>0)for(let i=0;i<ix.length;i+=3){const t=ix[i];ix[i]=ix[i+1];ix[i+1]=t}
-      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();const ridge=HM(geo);ridge.name='Moicano_Crista';
-      for(let i=0;i<22;i++){
-        const t=.015+rng()*.95,a=.08+rng()*Math.PI*.94,points=[];
-        for(let j=0;j<=5;j++){const u=j/5,p=crest(Math.min(1,t+u*.10),a);p.y+=Math.sin(u*Math.PI)*.002+rng()*.0007;p.x+=Math.cos(a)*.0007;points.push(p)}
-        strandPath(points,.00065);
+      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();const ridge=HM(geo);ridge.name='Moicano_Crista_Alta';
+      // Pequenas pontas irregulares no topo deixam a silhueta claramente diferente.
+      for(let i=0;i<9;i++){
+        const t=.12+i*.095,z=.080-.180*t,base=.122*Math.sqrt(Math.max(.04,1-(z/.112)**2))-.008;
+        const crown=Math.pow(Math.max(0,Math.sin(Math.PI*t)),.48),height=(.026+.078*crown)*(.52+.48*Math.pow(Math.max(.001,Math.sin(Math.PI*t)),.58));
+        const spike=HM(new THREE.ConeGeometry(.0085*(.7+.3*crown),.021+.018*crown,5));
+        spike.position.set((rng()-.5)*.006,base+height+.007,z*fd);
+        spike.rotation.z=(rng()-.5)*.28;spike.rotation.x=(rng()-.5)*.18;
+        spike.name='Moicano_Ponta';
+      }
+      for(let i=0;i<30;i++){
+        const t=.025+rng()*.95,a=.08+rng()*Math.PI*.94,points=[];
+        for(let j=0;j<=5;j++){const u=j/5,p=crest(Math.min(1,t+u*.075),a);p.y+=Math.sin(u*Math.PI)*.0025+rng()*.0007;p.x+=Math.cos(a)*.0008;points.push(p)}
+        strandPath(points,.0007);
       }
     }
     if(style===5){
