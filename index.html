@@ -829,7 +829,7 @@ function man(fd){
     [0,1,2].forEach(i=>mesh(new THREE.BoxGeometry(.056,.005,.008),M.white,0,.009,fd*(.035+i*.03),shoes));
     [-1,1].forEach(w=>mesh(new THREE.BoxGeometry(.004,.022,.1),M.bst,w*.049,-.03,fd*.03,shoes).rotation.x=-fd*.35);
     mesh(Sp(.05,18,8),M.sole,0,-.066,fd*.05,shoes,1.02,.2,2.6);
-    [[-.024,0],[.024,0],[-.024,.07],[.024,.07],[-.02,.14],[.02,.14]].forEach(([sx,sz])=>mesh(new C(.008,.011,.018,8),M.sole,sx,-.084,fd*sz,shoes));
+    // Sola lisa: sem cravos ou pinos na parte inferior da chuteira.
     const foot=new THREE.Group();foot.name='Pe_Descalco_'+q;b.add(foot);bareFeet.push(foot);
     // Superfície contínua do calcanhar ao antepé, com arco interno na sola.
     const shape=[[-.073,.004,-.043,.008],[-.060,.029,-.041,.024],[-.035,.034,-.034,.033],[0,.030,-.026,.039],[.035,.033,-.028,.035],[.075,.043,-.040,.026],[.108,.041,-.046,.020],[.126,.028,-.047,.013],[.132,0,-.047,0]];
