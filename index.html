@@ -817,7 +817,7 @@ function setLook(m,lk){
     const front=Math.max(0,Math.cos(phi)),top=Math.max(0,Math.cos(theta)),side=Math.abs(Math.sin(phi));
     let volume=style===16?.00065:.0007+.006*top**2;
     if(style===5)volume=.002+.010*top+.018*top*Math.pow(Math.max(0,front),5);
-    if(style===8)volume=.0025+.009*top;
+    if(style===8)volume=.012+.026*top; // Volume contínuo no topo e nas laterais, apoiado no couro cabeludo.
     if(style===15)volume=.004+.007*top;
     if(style===6)volume+=.023*top*front+.006*top;
     if(style===2)volume=.0008;
