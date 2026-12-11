@@ -152,6 +152,21 @@
 #courtPreview.uniform-screen #lobbyUniformMenu{display:grid;width:100%;box-sizing:border-box;gap:12px;margin:0;padding:clamp(14px,2vw,24px);background:linear-gradient(145deg,#172622f5,#101916f2);border:1px solid #e9c77e9c;border-radius:12px;box-shadow:0 18px 50px #0008}
 #courtPreview.uniform-screen .uniformEditorHeading{color:#e9c77e;font-size:clamp(15px,1.8vw,21px);font-weight:950;letter-spacing:.08em}
 #courtPreview.uniform-screen .uniformEditorIntro{margin:0;color:#fff8e8;font-size:13px;line-height:1.5}
+#courtPreview.uniform-screen .uniformEditorGroup{display:grid;gap:10px}
+#courtPreview.uniform-screen .uniformEditorGroup h3{margin:2px 0;color:#fff8e8;font-size:14px;letter-spacing:.12em}
+#courtPreview.uniform-screen .uniformPatternChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#courtPreview.uniform-screen .uniformPatternChoices button{min-height:44px;padding:8px 5px;border:1px solid #71847a;border-radius:7px;background:#24332d;color:#fff8e8;font-size:11px;font-weight:800}
+#courtPreview.uniform-screen .uniformPatternChoices button[aria-pressed="true"]{border-color:#e9c77e;background:#e9c77e;color:#17211e;box-shadow:0 0 0 1px #e9c77e}
+#courtPreview.uniform-screen .uniformColorGroup{display:grid;gap:6px}
+#courtPreview.uniform-screen .uniformColorGroup>span{color:#d9e2d9;font-size:12px;font-weight:800}
+#courtPreview.uniform-screen .uniformColorChoices{display:flex;flex-wrap:wrap;gap:9px;padding:2px}
+#courtPreview.uniform-screen .uniformColorChoices button{width:27px;height:27px;min-width:27px;padding:0;border:2px solid #dce5dc;border-radius:50%;background:var(--swatch);box-shadow:0 1px 4px #0008}
+#courtPreview.uniform-screen .uniformColorChoices button[aria-pressed="true"]{outline:3px solid #e9c77e;outline-offset:3px}
+@media(max-width:600px) and (orientation:portrait){
+ #courtPreview.uniform-screen .uniformPatternChoices button{min-height:38px;font-size:10px}
+ #courtPreview.uniform-screen .uniformColorChoices{gap:8px}
+ #courtPreview.uniform-screen .uniformColorChoices button{width:24px;height:24px;min-width:24px}
+}
 #courtPreview.uniform-screen .appearanceBack{width:100%;margin-top:5px;padding:12px;background:#e9c77e;color:#17211e;border:0;font-size:13px;font-weight:900}
 @media(max-width:600px) and (orientation:portrait){
  #courtPreview.uniform-screen::before{background:linear-gradient(180deg,#10171412 0%,#1017141c 42%,transparent 60%)}
@@ -239,7 +254,38 @@
   </div>
   <div id="lobbyUniformMenu" role="group" aria-label="Editor de uniforme" hidden>
    <div class="uniformEditorHeading">PERSONALIZAÇÃO DO UNIFORME</div>
-   <p class="uniformEditorIntro">O jogador ficará em destaque aqui enquanto você personaliza o uniforme.</p>
+   <section class="uniformEditorGroup" aria-label="Modelo da camisa">
+    <h3>CAMISA</h3>
+    <div class="uniformPatternChoices" role="group" aria-label="Estilo da camisa">
+     <button type="button" data-shirt-pattern="0">Faixa vertical</button>
+     <button type="button" data-shirt-pattern="1">Faixa horizontal</button>
+     <button type="button" data-shirt-pattern="2">Duas cores</button>
+    </div>
+    <div class="uniformColorGroup"><span>Cor principal</span>
+     <div class="uniformColorChoices" role="group" aria-label="Cor principal da camisa">
+      <button type="button" data-shirt-color="A" data-color="#164bd1" style="--swatch:#164bd1" aria-label="Azul"></button>
+      <button type="button" data-shirt-color="A" data-color="#c1121f" style="--swatch:#c1121f" aria-label="Vermelho"></button>
+      <button type="button" data-shirt-color="A" data-color="#087443" style="--swatch:#087443" aria-label="Verde"></button>
+      <button type="button" data-shirt-color="A" data-color="#f2c500" style="--swatch:#f2c500" aria-label="Amarelo"></button>
+      <button type="button" data-shirt-color="A" data-color="#f4f4f4" style="--swatch:#f4f4f4" aria-label="Branco"></button>
+      <button type="button" data-shirt-color="A" data-color="#20242b" style="--swatch:#20242b" aria-label="Preto"></button>
+      <button type="button" data-shirt-color="A" data-color="#ed3c9b" style="--swatch:#ed3c9b" aria-label="Rosa"></button>
+      <button type="button" data-shirt-color="A" data-color="#ff7a00" style="--swatch:#ff7a00" aria-label="Laranja"></button>
+     </div>
+    </div>
+    <div class="uniformColorGroup"><span>Segunda cor</span>
+     <div class="uniformColorChoices" role="group" aria-label="Segunda cor da camisa">
+      <button type="button" data-shirt-color="B" data-color="#ffffff" style="--swatch:#ffffff" aria-label="Branco"></button>
+      <button type="button" data-shirt-color="B" data-color="#20242b" style="--swatch:#20242b" aria-label="Preto"></button>
+      <button type="button" data-shirt-color="B" data-color="#f2c500" style="--swatch:#f2c500" aria-label="Amarelo"></button>
+      <button type="button" data-shirt-color="B" data-color="#164bd1" style="--swatch:#164bd1" aria-label="Azul"></button>
+      <button type="button" data-shirt-color="B" data-color="#c1121f" style="--swatch:#c1121f" aria-label="Vermelho"></button>
+      <button type="button" data-shirt-color="B" data-color="#087443" style="--swatch:#087443" aria-label="Verde"></button>
+      <button type="button" data-shirt-color="B" data-color="#ed3c9b" style="--swatch:#ed3c9b" aria-label="Rosa"></button>
+      <button type="button" data-shirt-color="B" data-color="#ff7a00" style="--swatch:#ff7a00" aria-label="Laranja"></button>
+     </div>
+    </div>
+   </section>
    <button id="uniformBack" type="button" class="appearanceBack">VOLTAR</button>
   </div>
   <div id="lobbyLocalMenu" role="group" aria-label="Modos locais" hidden>
@@ -1077,10 +1123,10 @@ function setLook(m,lk){
   }
 }
 function dress(m,t,gk,n,gl,name){
-  const M=m.M,skin='#'+M.skin.color.getHexString();M.waist.color.set(t.c2);
+  const M=m.M,skin='#'+M.skin.color.getHexString(),shirt={...t,c1:t.shirtA||t.c1,c2:t.shirtB||t.c2,p:Number.isInteger(t.shirtPattern)?t.shirtPattern:t.p};M.waist.color.set(t.c2);
   if(gk){setMap(M.kit,gkTorsoCv(t,n,name));const sl=gkCv(t,128,true);setMap(M.slv,sl);setMap(M.fore,sl);M.fore.color.set('#fff');M.slv.color.set('#fff');M.slvB.color.set(t.c1);M.elb.color.set(t.c1);
     setMap(M.sh,shortsCv(t.c2,t.c1));setMap(M.sk,null);M.sk.color.set(t.c2);M.knee.color.set(t.c2);M.glove.color.set(gl);m.hands.forEach(h=>h.scale.setScalar(1.24))}
-  else{setMap(M.kit,torsoCv(t,n,name,skin));setMap(M.slv,sleeveCv(t));M.slv.color.set('#fff');M.slvB.color.set(t.c1);M.elb.color.copy(M.skin.color);
+  else{setMap(M.kit,torsoCv(shirt,n,name,skin));setMap(M.slv,sleeveCv(shirt));M.slv.color.set('#fff');M.slvB.color.set(shirt.c1);M.elb.color.copy(M.skin.color);
     setMap(M.sh,shortsCv(t.c2,t.c1));setMap(M.sk,sockCv(t));M.sk.color.set('#fff');M.knee.color.copy(M.skin.color);M.glove.color.copy(M.skin.color);m.hands.forEach(h=>h.scale.setScalar(1.16))}
   m.sleeveMeshes.forEach(sleeve=>{sleeve.material.map=M.slv.map;sleeve.material.color.copy(M.slv.color);sleeve.material.needsUpdate=true});m.hands.forEach(hand=>hand.traverse(o=>{if(o.name==='Unha')o.visible=!gk}));M.kit.color.set('#fff');M.sh.color.set('#fff');if(m.shorts){m.shorts.material.map=M.sh.map;m.shorts.material.color.set('#fff');m.shorts.material.needsUpdate=true;}
 }
@@ -3290,10 +3336,11 @@ function normalizePlayerVisual(value){
   hs:[0,2,5,8].includes(appearance.hs)?appearance.hs:15,
   hc:onlineColor(appearance.hc)?appearance.hc:'#15100a'
  },uniform:{}};
- for(const key of ['c1','c2','c3','boot','boot2']){
+ for(const key of ['c1','c2','c3','boot','boot2','shirtA','shirtB']){
   const color=uniform[key]||(key==='c1'?uniform.shirtColor:key==='c2'?uniform.shortsColor:null);
   if(onlineColor(color))clean.uniform[key]=color;
  }
+ if([0,1,2].includes(uniform.shirtPattern))clean.uniform.shirtPattern=uniform.shirtPattern;
  for(const key of ['top','bottom','footwear']){
   if(typeof uniform[key]==='string'&&/^[a-z-]{1,20}$/.test(uniform[key]))clean.uniform[key]=uniform[key];
  }
@@ -6089,8 +6136,9 @@ function openWarmup(){
  matchParkedCars.visible=false;
  if(!lobbyRig){
   const savedLook={};try{Object.assign(savedLook,JSON.parse(localStorage.getItem('street.playerAppearance')||'{}'))}catch{}
+  let savedUniform={};try{savedUniform=JSON.parse(sessionStorage.getItem('street.playerUniform')||'{}')||{}}catch{}
   lobbyRig=window.NetTestAvatar.create(false,{
-   name:'',team:'bare',bottom:'shorts',skin:savedLook.skin||'#5b3a1e',hs:Number.isInteger(savedLook.hs)?savedLook.hs:15,hc:savedLook.hc||'#050403',bd:0,c2:'#353b4b'
+   name:'',team:'bare',bottom:'shorts',skin:savedLook.skin||'#5b3a1e',hs:Number.isInteger(savedLook.hs)?savedLook.hs:15,hc:savedLook.hc||'#050403',bd:0,c1:'#164bd1',c2:'#353b4b',...savedUniform
   });
   // Escala de vitrine: o personagem é o destaque do menu, não um atleta em campo.
   lobbyRig.g.scale.multiplyScalar(1.2);
@@ -6147,6 +6195,8 @@ function setupCourtPreview(){
  }
  playLocal.onclick=()=>showLocal(localMenu.hidden);
  const appearanceState={hs:15,hc:'#15100a',skin:'#5b3a1e'};
+ const uniformState={shirtPattern:0,shirtA:'#164bd1',shirtB:'#ffffff'};
+ try{const saved=JSON.parse(sessionStorage.getItem('street.playerUniform')||'null');if(saved&&typeof saved==='object'){if([0,1,2].includes(saved.shirtPattern))uniformState.shirtPattern=saved.shirtPattern;if(/^#[0-9a-f]{6}$/i.test(saved.shirtA||''))uniformState.shirtA=saved.shirtA;if(/^#[0-9a-f]{6}$/i.test(saved.shirtB||''))uniformState.shirtB=saved.shirtB;}}catch{}
  try{
   const saved=JSON.parse(localStorage.getItem('street.playerAppearance')||'null');
   if(saved&&[0,2,5,8].includes(saved.hs)&&/^#[0-9a-f]{6}$/i.test(saved.hc||'')&&/^#[0-9a-f]{6}$/i.test(saved.skin||''))Object.assign(appearanceState,saved);
@@ -6175,7 +6225,7 @@ function setupCourtPreview(){
  function updateAppearancePreview(){
   if(!lobbyRig)return;
   const old=lobbyRig;
-  const look={name:'',team:'bare',bottom:'shorts',skin:appearanceState.skin,hs:appearanceState.hs,hc:appearanceState.hc,bd:0,c2:'#353b4b'};
+  const look={name:'',team:'bare',bottom:'shorts',skin:appearanceState.skin,hs:appearanceState.hs,hc:appearanceState.hc,bd:0,c1:'#164bd1',c2:'#353b4b',...uniformState};
   const next=window.NetTestAvatar.create(false,look);
   next.g.scale.multiplyScalar(1.2);
   next.g.position.copy(lobbyHome);next.g.rotation.set(0,lobbyAutoYaw,0);
@@ -6190,6 +6240,25 @@ function setupCourtPreview(){
   document.querySelectorAll('[data-hair-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.hairColor===appearanceState.hc)));
   document.querySelectorAll('[data-skin-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.skinColor===appearanceState.skin)));
  }
+ function paintUniformChoices(){
+  document.querySelectorAll('[data-shirt-pattern]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.shirtPattern)===uniformState.shirtPattern)));
+  document.querySelectorAll('[data-shirt-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===uniformState[b.dataset.shirtColor==='A'?'shirtA':'shirtB'])));
+ }
+ function updateUniformPreview(){
+  if(!lobbyRig)return;
+  const old=lobbyRig,look={name:'',team:'bare',bottom:'shorts',skin:appearanceState.skin,hs:appearanceState.hs,hc:appearanceState.hc,bd:0,c1:'#164bd1',c2:'#353b4b',...uniformState};
+  const next=window.NetTestAvatar.create(false,look);
+  next.g.scale.multiplyScalar(1.2);next.g.position.copy(lobbyHome);next.g.rotation.set(0,lobbyAutoYaw,0);
+  if(old.g.parent)old.g.parent.remove(old.g);lobbyRig=next;
+  if(lobbyPreviewScene.children.includes(lobbyWarmup))lobbyWarmup.add(next.g);
+  next.g.visible=true;setRigGameplayDetail(next,mobileGraphics);next.g.updateMatrixWorld(true);
+ }
+ function saveUniform(){
+  try{sessionStorage.setItem('street.playerUniform',JSON.stringify(uniformState));}catch{}
+  restoreLocalPlayerVisuals();
+  if(Array.isArray(matchCache))for(let i=0;i<matchCache.length;i++){const rig=matchCache[i];if(rig?.g?.parent)rig.g.parent.remove(rig.g);matchCache[i]=null;}
+  updateUniformPreview();paintUniformChoices();
+ }
  function openAppearance(){
   showLocal(false);
   visualMenu.hidden=true;uniformMenu.hidden=true;appearanceMenu.hidden=false;
@@ -6203,7 +6272,10 @@ function setupCourtPreview(){
   visualMenu.hidden=true;appearanceMenu.hidden=true;uniformMenu.hidden=false;
   preview.classList.remove('appearance-screen');preview.classList.add('uniform-screen');
   visualButton.setAttribute('aria-expanded','false');appearanceButton.setAttribute('aria-expanded','false');
+  paintUniformChoices();
  };
+ document.querySelectorAll('[data-shirt-pattern]').forEach(b=>b.onclick=()=>{uniformState.shirtPattern=Number(b.dataset.shirtPattern);saveUniform();});
+ document.querySelectorAll('[data-shirt-color]').forEach(b=>b.onclick=()=>{uniformState[b.dataset.shirtColor==='A'?'shirtA':'shirtB']=b.dataset.color;saveUniform();});
  $('uniformBack').onclick=()=>{
   uniformMenu.hidden=true;visualMenu.hidden=false;
   preview.classList.remove('uniform-screen');
