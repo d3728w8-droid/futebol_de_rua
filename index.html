@@ -37,8 +37,8 @@
 #lobbySettings{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:2;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:9px;color:#ffe1a1;background:#17211ee8;border:1px solid #e9c77e9c;border-radius:9px;opacity:1;cursor:pointer;pointer-events:auto}
 #lobbySettings svg{width:24px;height:24px}
 #lobbyPlay:hover{background:#ffe1a1}
-#lobbyCustomizeLabel{position:absolute;left:50%;bottom:22vh;transform:translateX(-50%);padding:8px 15px;border:1px solid #e9c77e99;border-radius:5px;background:#17211ee8;color:#ffe1a1;font-size:14px;font-weight:900;letter-spacing:.08em;white-space:nowrap;text-shadow:0 2px 8px #000;pointer-events:none}
-@media(max-width:600px) and (orientation:portrait){#lobbyCustomizeLabel{bottom:25vh;font-size:12px;padding:7px 12px}}
+#lobbyCustomizeLabel{position:absolute;left:auto;right:12vw;bottom:22vh;transform:none;padding:8px 15px;border:1px solid #e9c77e99;border-radius:5px;background:#17211ee8;color:#ffe1a1;font-size:14px;font-weight:900;letter-spacing:.08em;white-space:nowrap;text-shadow:0 2px 8px #000;pointer-events:none}
+@media(max-width:600px) and (orientation:portrait){#lobbyCustomizeLabel{right:5vw;bottom:25vh;font-size:12px;padding:7px 12px}}
 #lobbyMultiplayer{display:flex;align-items:center;justify-content:space-between;width:min(100%,255px);margin:6px 0 0;padding:11px 15px;border:1px solid #e9c77e9c;border-radius:5px;background:#17211ee8;color:#ffe1a1;font-size:15px;font-weight:800;text-align:left}
 #lobbyMultiplayer:hover,#lobbyMultiplayer:focus-visible{background:#293832;border-color:#ffe1a1}
 #onlineLobby{box-sizing:border-box;width:min(400px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:20px;color:#fff8e8;background:#172522;border:1px solid #e9c77e66;border-radius:14px;box-shadow:0 14px 48px #0009}
@@ -5850,7 +5850,7 @@ setupOnlineLobby();
 
 const lobbyWarmup=new T.Group();
 lobbyWarmup.name='Aquecimento_do_lobby';
-const lobbyHome=new T.Vector3(0,groundY,0);
+const lobbyHome=new T.Vector3(2.35,groundY,-3.05);
 const lobbyBall=football.clone(),lobbyShade=ballShadow.clone();
 lobbyBall.castShadow=false;
 lobbyWarmup.add(lobbyBall,lobbyShade);
@@ -5867,10 +5867,12 @@ function getCourtRig(team,index){
 }
 function openWarmup(){
  matchParkedCars.visible=false;
- if(!lobbyRig)lobbyRig=getCourtRig(0,0);
+ if(!lobbyRig)lobbyRig=window.NetTestAvatar.create(false,{
+  name:'',team:'bare',bottom:'shorts',skin:'#5b3a1e',hs:15,bd:0,c2:'#353b4b'
+ });
  lobbyWarmup.add(lobbyRig.g);
  lobbyRig.g.visible=true;setRigGameplayDetail(lobbyRig,mobileGraphics);
- lobbyRig.g.position.copy(lobbyHome);lobbyRig.g.rotation.set(0,Math.PI,0);
+ lobbyRig.g.position.copy(lobbyHome);lobbyRig.g.rotation.set(0,.91,0);
  lobbyClock=0;lobbyPoseAt=-1;
  world.add(lobbyWarmup);
  animateWarmup(0);
@@ -5890,15 +5892,15 @@ function animateWarmup(dt){
  lobbyClock+=dt;
  const cycle=5.2,juggleDuration=3.25,phaseTime=lobbyClock%cycle;
  const ball=lobbyBall.position;
- lobbyRig.g.position.copy(lobbyHome);lobbyRig.g.rotation.y=Math.PI;
+ lobbyRig.g.position.copy(lobbyHome);lobbyRig.g.rotation.y=.91;
  if(phaseTime<juggleDuration){
   const tap=phaseTime%0.72,leg=Math.floor(phaseTime/0.72)%2;
-  ball.set(lobbyHome.x+(leg?-.10:.10),groundY+ballRadius+4*(tap/.72)*(1-tap/.72)*.72,lobbyHome.z+.52);
+  ball.set(lobbyHome.x+Math.sin(.91)*.52+(leg?-.10:.10),groundY+ballRadius+4*(tap/.72)*(1-tap/.72)*.72,lobbyHome.z+Math.cos(.91)*.52);
   lobbyBall.rotation.x+=dt*2.4;
   window.NetTestAvatar.juggle(lobbyRig,Math.min(.359,tap*.5),leg,ball,ballRadius);
  }else{
   // Pausa de pose: o jogador descansa com a bola junto ao pé.
-  const target=lobbyLoose.set(lobbyHome.x,groundY+ballRadius,lobbyHome.z+.55);
+  const target=lobbyLoose.set(lobbyHome.x+Math.sin(.91)*.52,groundY+ballRadius,lobbyHome.z+Math.cos(.91)*.52);
   window.NetTestAvatar.volley(lobbyRig,1.2,target,0,0,false,false);
   ball.copy(target);
   lobbyBall.rotation.set(0,0,0);
