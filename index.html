@@ -3236,9 +3236,10 @@ function applyOnlinePlayerVisuals(session,visuals){
  const count=size*2;
  const list=Array.from({length:count},(_,slot)=>{
   const supplied=Array.isArray(visuals)?visuals[slot]:visuals?.[slot]??visuals?.[String(slot)];
-  // O jogador local sempre usa a escolha atual deste aparelho; os demais
-  // usam exclusivamente o visual recebido do servidor para o respectivo slot.
-  const value=slot===session.localSlot?readLocalPlayerVisual():supplied;
+  // O snapshot do servidor é a fonte única para todos os aparelhos,
+  // inclusive para o próprio jogador local. Só usa o localStorage como
+  // fallback se o servidor não enviou o visual daquele slot.
+  const value=supplied||(slot===session.localSlot?readLocalPlayerVisual():null);
   return normalizePlayerVisual(value);
  });
  for(let slot=0;slot<count;slot++){
