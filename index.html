@@ -6075,9 +6075,10 @@ function setupCourtPreview(){
  }catch{}
  function applyAppearanceToMatchLooks(){
   const values={skin:appearanceState.skin,hs:appearanceState.hs,hc:appearanceState.hc};
+  // O visual escolhido no menu atualiza apenas o padrão geral.
+  // Os jogadores online recebem seus visuais individualmente por slot em
+  // applyOnlinePlayerVisuals; não copie a aparência local para todos.
   Object.assign(defaultPlayerLook,values);
-  matchTestPlayers.forEach(player=>Object.assign(player,values));
-  onlineTeamPartners.forEach(player=>Object.assign(player,values));
   // Os rigs ficam em cache entre partidas; descarte-os para que a próxima
   // entrada recrie os atletas com a aparência mais recente.
   if(Array.isArray(matchCache)){
