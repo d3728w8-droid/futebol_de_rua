@@ -66,10 +66,11 @@
 #onlineCopyStatus{display:block;color:#d8dfd6;font-size:13px}
 #onlineRoomStatus{min-height:1.4em;margin:12px 0 0;color:#d8dfd6;font-size:13px}
 @media(max-height:430px) and (orientation:landscape){#lobbyMultiplayer{padding:7px 12px}#onlineLobby{padding:14px}}
-#lobbyVisual{display:flex;align-items:center;justify-content:space-between;width:min(100%,255px);margin:6px 0 0;padding:10px 15px;border:1px solid #e9c77e9c;border-radius:5px;background:#17211ee8;color:#ffe1a1;font-size:15px;font-weight:800;letter-spacing:.04em;text-align:left}#lobbyVisual svg{width:23px;height:23px;flex:none;filter:drop-shadow(0 1px 2px #0008)}
+#lobbyVisual{position:fixed;left:74%;bottom:12vh;transform:translateX(-50%);display:flex;align-items:center;justify-content:space-between;gap:12px;width:auto;min-width:118px;margin:0;padding:9px 14px;border:1px solid #e9c77eaa;border-radius:6px;background:#17211ef0;color:#ffe1a1;font-size:clamp(12px,1.25vw,16px);font-weight:900;letter-spacing:.09em;text-align:center;text-shadow:0 2px 8px #000;box-shadow:0 8px 24px #0006}#lobbyVisual svg{width:23px;height:23px;flex:none;filter:drop-shadow(0 1px 2px #0008)}
 #lobbyVisual{cursor:pointer;font-family:inherit}
+@media(max-width:600px) and (orientation:portrait){#lobbyVisual{left:74%;bottom:10vh;font-size:11px;padding:7px 10px;min-width:0}#lobbyVisualMenu{left:74%;bottom:calc(10vh + 42px);width:min(220px,58vw)}}
 #lobbyVisual:hover,#lobbyVisual:focus-visible{background:#293832;border-color:#ffe1a1}
-#lobbyVisualMenu{display:grid;gap:5px;width:min(100%,255px);margin-top:5px;padding:6px;background:#141c19ed;border:1px solid #fff4;border-radius:7px}
+#lobbyVisualMenu{position:fixed;left:74%;bottom:calc(12vh + 48px);transform:translateX(-50%);display:grid;gap:5px;width:min(255px,40vw);margin:0;padding:6px;background:#141c19ed;border:1px solid #fff4;border-radius:7px}
 #lobbyVisualMenu[hidden]{display:none}
 #lobbyVisualMenu button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:4px;background:#ffffff12;color:#fff8e8;text-align:left;font-size:13px;font-weight:800;letter-spacing:.04em}
 #lobbyVisualMenu button:hover,#lobbyVisualMenu button:focus-visible{background:#e9c77e;color:#171b17}
