@@ -817,7 +817,7 @@ function setLook(m,lk){
     const front=Math.max(0,Math.cos(phi)),top=Math.max(0,Math.cos(theta)),side=Math.abs(Math.sin(phi));
     let volume=style===16?.00065:.0007+.006*top**2;
     if(style===5)volume=.002+.010*top+.018*top*Math.pow(Math.max(0,front),5);
-    if(style===8)volume=.012+.026*top; // Volume contínuo no topo e nas laterais, apoiado no couro cabeludo.
+    if(style===8)volume=.010+.031*top+.004*(1-top**4)*Math.sin(phi*7+theta*9)**2;
     if(style===15)volume=.004+.007*top;
     if(style===6)volume+=.023*top*front+.006*top;
     if(style===2)volume=.0008;
@@ -848,7 +848,11 @@ function setLook(m,lk){
     const count=style===8?44:style===15?20:16;
     for(let i=0;i<count;i++){
       const phi=rng()*Math.PI*2,limit=edge(phi),theta=.12+rng()*(limit-.16);
-      if(style===8)continue; // Cacheado baixo integrado à touca, sem mechas suspensas.
+      if(style===8){
+        const curlTheta=.12+rng()*.70,center=scalp(curlTheta,phi,.002),points=[],rad=.0038+rng()*.0028;
+        for(let j=0;j<=18;j++){const t=j/18*Math.PI*2.5;points.push(new THREE.Vector3(center.x+Math.cos(t)*rad,center.y+Math.sin(t)*rad,center.z+fd*(j/18)*.005))}
+        strandPath(points,.0016);continue;
+      }
       const points=[],length=style===2?.035:style===7?.035:style===0?.09:.32;
       for(let j=0;j<=5;j++){const t=j/5,th=Math.min(limit,theta+t*length),sweep=(style===15)?.30*t:style===13?(rng()-.5)*.10:0;const p=scalp(th,phi+sweep,.0007+Math.sin(t*Math.PI)*(style===13?.006:.0008));points.push(p)}
       strandPath(points,style===7?.00035:.0006+rng()*.00035);
