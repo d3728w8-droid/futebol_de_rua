@@ -3244,6 +3244,12 @@ function applyOnlinePlayerVisuals(session,visuals){
  }
  session.visuals=list;
 }
+function restoreLocalPlayerVisuals(){
+ const visual=readLocalPlayerVisual();
+ Object.assign(defaultPlayerLook,visual.appearance,visual.uniform);
+ matchTestPlayers.forEach(player=>Object.assign(player,visual.appearance,visual.uniform));
+ onlineTeamPartners.forEach(player=>Object.assign(player,visual.appearance,visual.uniform));
+}
 const matchTestPlayers=[
  {...defaultPlayerLook},
  {...defaultPlayerLook}
@@ -3270,7 +3276,7 @@ function updateRoomClock(session,stamp){
  }
 }
 function newGoalRules(first,timed=false){return {score:[0,0],pause:0,conceded:null,winner:null,first,timed,remaining:timed?300:0,shownSeconds:timed?300:null};}
-function startMatch(size,training=false,local=false,duelTouch=false,first=0,online=null){if(size!==1&&!(online&&size===2))return;closeWarmup();leaveMatch();miniGoals(online?.limits.goalType||"small");$('courtPreview').hidden=true;syncLobbyMusic();$('modeLobby').hidden=false;const cpuMatch=!training&&!local&&!online&&size===1;const actors=[];for(let team=0;team<(training?1:2);team++)for(let i=0;i<size;i++){
+function startMatch(size,training=false,local=false,duelTouch=false,first=0,online=null){if(size!==1&&!(online&&size===2))return;if(!online)restoreLocalPlayerVisuals();closeWarmup();leaveMatch();miniGoals(online?.limits.goalType||"small");$('courtPreview').hidden=true;syncLobbyMusic();$('modeLobby').hidden=false;const cpuMatch=!training&&!local&&!online&&size===1;const actors=[];for(let team=0;team<(training?1:2);team++)for(let i=0;i<size;i++){
  const player=i===0?matchTestPlayers[team]:onlineTeamPartners[team],rig=getCourtRig(team,i);rig.g.visible=true;rig.g.name=player.name;world.add(rig.g);actors.push({rig,scratch:makeActorScratch(),ballBody:makeBallBodyPool(),visualVisible:true,team,index:i,onlineSlot:actors.length,time:0,angle:team?0:Math.PI,kick:-1,kind:'shot',lift:0,fired:false,cooldown:0,steal:0,combo:-1,comboStep:0,comboNext:0,comboQueue:0,comboGrace:0,hits:new Set(),stun:0,chest:-1,air:null,armed:false,hp:PLAYER_MAX_HP,damage:null,knockback:new T.Vector3(),healthBar:null});}
  for(const actor of actors){
   actor.contactShadow=createPlayerShadow(actor.team*3+actor.index);
