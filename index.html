@@ -3148,13 +3148,17 @@ function updatePlayerShadows(){
   shadow.material.opacity=(courtLight==='night'?.32:.26)/(1+height*1.4);
  }
 }
+// Um único visual padrão para todos os atletas controláveis e NPCs.
+const defaultPlayerLook={
+ name:'',team:'bare',bottom:'shorts',skin:'#5b3a1e',hs:15,bd:0,c2:'#353b4b'
+};
 const matchTestPlayers=[
- {name:'Caio',team:'shirt',top:'tank',bottom:'bermuda',skin:'#e0ac82',hs:8,bd:1,c1:mobileGraphics?'#d95029':'#b75235',c2:mobileGraphics?'#60783e':'#666b52',p:1},
- {name:'Rafa',team:'bare',bottom:'shorts',skin:'#5b3a1e',hs:15,bd:0,c2:mobileGraphics?'#2e4567':'#353b4b'}
+ {...defaultPlayerLook},
+ {...defaultPlayerLook}
 ];
 const onlineTeamPartners=[
- {name:'Lucas',team:'shirt',top:'tee',bottom:'bermuda',skin:'#8d5524',hs:4,bd:3,c1:mobileGraphics?'#477044':'#505d43',c2:mobileGraphics?'#875e43':'#746156',p:3},
- {name:'Igor',team:'bare',bottom:'bermuda',skin:'#c68642',hs:8,bd:3,c2:mobileGraphics?'#875e43':'#746156'}
+ {...defaultPlayerLook},
+ {...defaultPlayerLook}
 ];
 function roomLimits(value){
  const minutes=Number.isInteger(value?.minutes)&&value.minutes>=1&&value.minutes<=120?value.minutes:5;
