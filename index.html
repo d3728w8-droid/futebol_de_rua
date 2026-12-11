@@ -3233,15 +3233,20 @@ function collectOnlinePlayerVisuals(session){
 }
 function applyOnlinePlayerVisuals(session,visuals){
  const size=session.size===2?2:1;
- const list=Array.from({length:size*2},(_,slot)=>{
-  const value=Array.isArray(visuals)?visuals[slot]:visuals?.[slot]??visuals?.[String(slot)];
-  return normalizePlayerVisual(value||(slot===session.localSlot?readLocalPlayerVisual():null));
+ const count=size*2;
+ const list=Array.from({length:count},(_,slot)=>{
+  const supplied=Array.isArray(visuals)?visuals[slot]:visuals?.[slot]??visuals?.[String(slot)];
+  // O jogador local sempre usa a escolha atual deste aparelho; os demais
+  // usam exclusivamente o visual recebido do servidor para o respectivo slot.
+  const value=slot===session.localSlot?readLocalPlayerVisual():supplied;
+  return normalizePlayerVisual(value);
  });
- for(let slot=0;slot<list.length;slot++){
+ for(let slot=0;slot<count;slot++){
   const team=Math.floor(slot/size),index=slot%size;
   const player=index===0?matchTestPlayers[team]:onlineTeamPartners[team];
   Object.assign(player,list[slot].appearance,list[slot].uniform);
  }
+ // Cada slot precisa criar seu próprio rig com o visual já aplicado.
  if(Array.isArray(matchCache))for(let i=0;i<matchCache.length;i++){
   const rig=matchCache[i];if(rig?.g?.parent)rig.g.parent.remove(rig.g);matchCache[i]=null;
  }
@@ -5869,7 +5874,11 @@ function connectMatchServer(kind,size,code='',limits=null,retried=false){
     return;
    }
    if(msg.type==='clock'){session.endsAt=msg.endsAt;return;}
-   if(msg.type==='start')session.names=msg.names;
+   if(msg.type==='start'){
+    session.names=msg.names;
+    // O servidor envia uma lista ordenada por slot (0..3 no 2x2).
+    if(Array.isArray(msg.visuals))session.visuals=msg.visuals;
+   }
    if(msg.type==='waiting'){
     session.size=msg.size;session.code=msg.code||'';session.limits=roomLimits(msg.limits);
     drawRoomCourt(msg.size,msg.teams);
