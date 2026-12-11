@@ -1213,7 +1213,7 @@ function applyStreet(m,t){
  [M.elb,M.knee,M.glove,M.sk].forEach(mat=>{mat.bumpMap=M.skin.bumpMap;mat.bumpScale=.00014;mat.roughness=.65});
  M.elb.color.copy(M.skin.color);setMap(M.fore,t.tat?tatCv(t.skin,t.tat):null);M.fore.color.set(t.tat?'#fff':t.skin);
  M.glove.color.copy(M.skin.color);m.hands.forEach(h=>h.scale.setScalar(1.16));m.hands.forEach(h=>h.traverse(o=>{if(o.name==='Unha')o.visible=true}));
- const bareFeet=t.footwear==='bare';m.shoeGroups.forEach(o=>o.visible=!bareFeet);m.bareFeet.forEach(o=>o.visible=bareFeet);setMap(M.sk,null);M.sk.color.copy(M.skin.color);M.knee.color.copy(M.skin.color);M.sk.map=M.skin.map.clone();M.elb.map=M.skin.map;M.knee.map=M.skin.map;M.glove.map=M.skin.map;if(!t.tat)M.fore.map=M.skin.map.clone();
+ const bareFeet=t.footwear==='bare';m.shoeGroups.forEach(o=>o.visible=!bareFeet);m.bareFeet.forEach(o=>o.visible=bareFeet);setMap(M.sk,null);M.sk.color.copy(M.skin.color);M.knee.color.copy(M.skin.color);M.sk.map=M.skin.map.clone();if(/^#[0-9a-f]{6}$/i.test(t.sockColor||'')){setMap(M.sk,sockCv(t));M.sk.color.set('#fff')}M.elb.map=M.skin.map;M.knee.map=M.skin.map;M.glove.map=M.skin.map;if(!t.tat)M.fore.map=M.skin.map.clone();
  setMap(M.sh,streetTexture(t.c2,t.c1,4,t.dirt,t.wear,seed+2,true));if(LOW)M.sh.map.encoding=THREE.sRGBEncoding;m.shorts.material.map=M.sh.map;m.shorts.material.alphaTest=0;m.shorts.material.roughness=.88;m.shorts.material.bumpScale=.00018;m.shorts.material.needsUpdate=true;M.waist.color.set(t.c2);
  const pos=m.shorts.geometry.attributes.position;if(!m.shorts.userData.originalPositions)m.shorts.userData.originalPositions=Array.from(pos.array);const original=m.shorts.userData.originalPositions,uv=m.shorts.geometry.attributes.uv;
  for(let i=0;i<pos.count;i++)pos.setY(i,original[i*3+1]-(t.bottom==='bermuda'?.085:0)*(1-uv.getY(i))**2);pos.needsUpdate=true;m.shorts.geometry.computeVertexNormals();
@@ -6288,7 +6288,7 @@ function setupCourtPreview(){
  }
  function updateUniformPreview(){
   if(!lobbyRig)return;
-  const old=lobbyRig,look={name:'',team:'shirt',top:'tee',bottom:'shorts',skin:appearanceState.skin,hs:appearanceState.hs,hc:appearanceState.hc,bd:0,c1:uniformState.shirtA,c2:uniformState.shirtB,p:uniformState.shirtPattern,boot:uniformState.shoeColor,boot2:uniformState.shoeDetail,sockColor:uniformState.sockColor,...uniformState};
+  const old=lobbyRig,look={name:'',team:'shirt',top:'tee',bottom:'shorts',footwear:'shoes',skin:appearanceState.skin,hs:appearanceState.hs,hc:appearanceState.hc,bd:0,c1:uniformState.shirtA,c2:uniformState.shirtB,p:uniformState.shirtPattern,boot:uniformState.shoeColor,boot2:uniformState.shoeDetail,sockColor:uniformState.sockColor,...uniformState};
   const next=window.NetTestAvatar.create(false,look);
   next.g.scale.multiplyScalar(1.2);next.g.position.copy(lobbyHome);next.g.rotation.set(0,lobbyAutoYaw,0);
   if(old.g.parent)old.g.parent.remove(old.g);lobbyRig=next;
