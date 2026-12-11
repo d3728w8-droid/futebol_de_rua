@@ -107,7 +107,7 @@ class Room:
                 raise RuntimeError('Simulation startup failed')
             players = sorted(self.players, key=lambda p:p.team)
             names = [p.nickname for p in players]
-            visuals = [p.visual for p in players]
+            visuals = {str(slot): p.visual for slot, p in enumerate(players)}
             for slot, p in enumerate(players):
                 p.slot = slot
                 p.send(json.dumps(dict(type="start", size=self.size, light="day", slot=slot,
