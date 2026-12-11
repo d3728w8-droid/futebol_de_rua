@@ -6138,7 +6138,8 @@ function openWarmup(){
   const savedLook={};try{Object.assign(savedLook,JSON.parse(localStorage.getItem('street.playerAppearance')||'{}'))}catch{}
   let savedUniform={};try{savedUniform=JSON.parse(sessionStorage.getItem('street.playerUniform')||'{}')||{}}catch{}
   lobbyRig=window.NetTestAvatar.create(false,{
-   name:'',team:'bare',bottom:'shorts',skin:savedLook.skin||'#5b3a1e',hs:Number.isInteger(savedLook.hs)?savedLook.hs:15,hc:savedLook.hc||'#050403',bd:0,c1:'#164bd1',c2:'#353b4b',...savedUniform
+   name:'',team:'shirt',top:'tee',bottom:'shorts',skin:savedLook.skin||'#5b3a1e',hs:Number.isInteger(savedLook.hs)?savedLook.hs:15,hc:savedLook.hc||'#050403',bd:0,
+   c1:savedUniform.shirtA||'#164bd1',c2:savedUniform.shirtB||'#ffffff',p:Number.isInteger(savedUniform.shirtPattern)?savedUniform.shirtPattern:0,...savedUniform
   });
   // Escala de vitrine: o personagem é o destaque do menu, não um atleta em campo.
   lobbyRig.g.scale.multiplyScalar(1.2);
@@ -6246,7 +6247,7 @@ function setupCourtPreview(){
  }
  function updateUniformPreview(){
   if(!lobbyRig)return;
-  const old=lobbyRig,look={name:'',team:'bare',bottom:'shorts',skin:appearanceState.skin,hs:appearanceState.hs,hc:appearanceState.hc,bd:0,c1:'#164bd1',c2:'#353b4b',...uniformState};
+  const old=lobbyRig,look={name:'',team:'shirt',top:'tee',bottom:'shorts',skin:appearanceState.skin,hs:appearanceState.hs,hc:appearanceState.hc,bd:0,c1:uniformState.shirtA,c2:uniformState.shirtB,p:uniformState.shirtPattern,...uniformState};
   const next=window.NetTestAvatar.create(false,look);
   next.g.scale.multiplyScalar(1.2);next.g.position.copy(lobbyHome);next.g.rotation.set(0,lobbyAutoYaw,0);
   if(old.g.parent)old.g.parent.remove(old.g);lobbyRig=next;
@@ -6272,7 +6273,7 @@ function setupCourtPreview(){
   visualMenu.hidden=true;appearanceMenu.hidden=true;uniformMenu.hidden=false;
   preview.classList.remove('appearance-screen');preview.classList.add('uniform-screen');
   visualButton.setAttribute('aria-expanded','false');appearanceButton.setAttribute('aria-expanded','false');
-  paintUniformChoices();
+  updateUniformPreview();paintUniformChoices();
  };
  document.querySelectorAll('[data-shirt-pattern]').forEach(b=>b.onclick=()=>{uniformState.shirtPattern=Number(b.dataset.shirtPattern);saveUniform();});
  document.querySelectorAll('[data-shirt-color]').forEach(b=>b.onclick=()=>{uniformState[b.dataset.shirtColor==='A'?'shirtA':'shirtB']=b.dataset.color;saveUniform();});
