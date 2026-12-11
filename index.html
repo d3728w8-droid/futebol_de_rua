@@ -3384,7 +3384,7 @@ function normalizePlayerVisual(value){
   hs:[0,2,5,8].includes(appearance.hs)?appearance.hs:15,
   hc:onlineColor(appearance.hc)?appearance.hc:'#15100a'
  },uniform:{}};
- for(const key of ['c1','c2','c3','boot','boot2','shirtA','shirtB','shoeColor','shoeDetail','sockColor']){
+ for(const key of ['c1','c2','c3','boot','boot2','shirtA','shirtB']){
   const color=uniform[key]||(key==='c1'?uniform.shirtColor:key==='c2'?uniform.shortsColor:null);
   if(onlineColor(color))clean.uniform[key]=color;
  }
@@ -3429,14 +3429,15 @@ function applyOnlinePlayerVisuals(session,visuals){
  session.visuals=list;
 }
 function restoreLocalPlayerVisuals(){
- const visual=readLocalPlayerVisual(),u=visual.uniform;
+ const visual=readLocalPlayerVisual(),u=visual.uniform;let savedUniform={};
+ try{savedUniform=JSON.parse(sessionStorage.getItem('street.playerUniform')||'{}')||{};}catch{}
  const kit={
   ...visual.appearance,
   team:'shirt',top:'tee',bottom:'shorts',footwear:'shoes',
   c1:u.shirtA||u.c1||'#164bd1',c2:u.shirtB||u.c2||'#ffffff',
   p:Number.isInteger(u.shirtPattern)?u.shirtPattern:4,
-  boot:u.shoeColor||u.boot||'#111111',boot2:u.shoeDetail||u.boot2||'#ffffff',
-  sockColor:u.sockColor||'#ffffff'
+  boot:savedUniform.shoeColor||u.boot||'#111111',boot2:savedUniform.shoeDetail||u.boot2||'#ffffff',
+  sockColor:savedUniform.sockColor||'#ffffff'
  };
  Object.assign(defaultPlayerLook,kit);
  matchTestPlayers.forEach(player=>Object.assign(player,kit));
