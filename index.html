@@ -37,8 +37,8 @@
 #lobbySettings{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:2;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:9px;color:#ffe1a1;background:#17211ee8;border:1px solid #e9c77e9c;border-radius:9px;opacity:1;cursor:pointer;pointer-events:auto}
 #lobbySettings svg{width:24px;height:24px}
 #lobbyPlay:hover{background:#ffe1a1}
-#lobbyCustomizeLabel{position:absolute;left:auto;right:5vw;bottom:8vh;transform:none;padding:9px 16px;border:1px solid #e9c77eaa;border-radius:6px;background:#17211ef0;color:#ffe1a1;font-size:clamp(12px,1.25vw,16px);font-weight:900;letter-spacing:.09em;white-space:nowrap;text-shadow:0 2px 8px #000;box-shadow:0 8px 24px #0006;pointer-events:none}
-@media(max-width:600px) and (orientation:portrait){#lobbyCustomizeLabel{right:4vw;bottom:8vh;font-size:11px;padding:7px 10px;letter-spacing:.06em}}
+#lobbyCustomizeLabel{position:absolute;left:74%;right:auto;bottom:12vh;transform:translateX(-50%);padding:9px 16px;border:1px solid #e9c77eaa;border-radius:6px;background:#17211ef0;color:#ffe1a1;font-size:clamp(12px,1.25vw,16px);font-weight:900;letter-spacing:.09em;white-space:nowrap;text-shadow:0 2px 8px #000;box-shadow:0 8px 24px #0006;pointer-events:none}
+@media(max-width:600px) and (orientation:portrait){#lobbyCustomizeLabel{left:74%;right:auto;bottom:10vh;transform:translateX(-50%);font-size:11px;padding:7px 10px;letter-spacing:.06em}}
 #lobbyMultiplayer{display:flex;align-items:center;justify-content:space-between;width:min(100%,255px);margin:6px 0 0;padding:11px 15px;border:1px solid #e9c77e9c;border-radius:5px;background:#17211ee8;color:#ffe1a1;font-size:15px;font-weight:800;text-align:left}
 #lobbyMultiplayer:hover,#lobbyMultiplayer:focus-visible{background:#293832;border-color:#ffe1a1}
 #onlineLobby{box-sizing:border-box;width:min(400px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:20px;color:#fff8e8;background:#172522;border:1px solid #e9c77e66;border-radius:14px;box-shadow:0 14px 48px #0009}
@@ -5851,7 +5851,7 @@ setupOnlineLobby();
 const lobbyWarmup=new T.Group();
 lobbyWarmup.name='Modelo_3D_Flutuante_Personalizar';
 // Modelo de apresentação do menu: suspenso no ar, sem contato com a rua/quadra.
-const lobbyHome=new T.Vector3(11.7,groundY+4.5,-.6);
+const lobbyHome=new T.Vector3(11.7,groundY+.035,-.6);
 let lobbyRig=null,lobbyClock=0,lobbyAutoYaw=.91,lobbyManualUntil=0,lobbyPointer=null;
 function getCourtRig(team,index){
  const slot=team*3+index;
@@ -5869,7 +5869,7 @@ function openWarmup(){
    name:'',team:'bare',bottom:'shorts',skin:'#5b3a1e',hs:15,bd:0,c2:'#353b4b'
   });
   // Escala de vitrine: o personagem é o destaque do menu, não um atleta em campo.
-  lobbyRig.g.scale.multiplyScalar(4.0);
+  lobbyRig.g.scale.multiplyScalar(2.0);
  }
  lobbyWarmup.add(lobbyRig.g);
  lobbyRig.g.visible=true;setRigGameplayDetail(lobbyRig,mobileGraphics);
@@ -5920,7 +5920,7 @@ function setupCourtPreview(){
  buttons.forEach((button,i)=>{button.onclick=()=>select(i);});
  function show(){
   closeOnlineRoom();leaveMatch();configureMatchGraphics();free=false;drag=null;gesture=null;
-  target.set(0,.3,0);yaw=.91;pitch=.61;
+  target.set(0,groundY+1.55,0);yaw=.91;pitch=.06;
   openWarmup();preview.hidden=false;$('modeLobby').hidden=true;showLocal(false);syncLobbyMusic();
   select(index);
  }
