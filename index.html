@@ -150,7 +150,7 @@
     <button id="appearanceHair" type="button" aria-expanded="false">CABELO <span aria-hidden="true">›</span></button>
     <div id="appearanceHairStyles" class="appearanceChoices" hidden>
      <button type="button" data-hair-style="0">Baixinho</button>
-     <button type="button" data-hair-style="2">Penteado</button>
+     <button type="button" data-hair-style="2">Moicano</button>
      <button type="button" data-hair-style="5">Topete</button>
      <button type="button" data-hair-style="8">Cacheado</button>
     </div>
@@ -860,8 +860,11 @@ function setLook(m,lk){
     if(style===2){
       // Crista estreita e contínua, com silhueta penteada para trás.
       const crest=(t,a)=>{
+        // Crista central do moicano: laterais raspadas e pontas afinadas.
         const z=.080-.180*t,base=.122*Math.sqrt(Math.max(.04,1-(z/.112)**2))-.008;
-        const height=.032+.024*Math.sin(Math.PI*t),width=.022-.007*t;
+        const taper=Math.pow(Math.max(.001,Math.sin(Math.PI*t)),.42);
+        const height=(.020+.050*Math.pow(Math.max(0,Math.sin(Math.PI*t)),.72))*(.58+.42*taper);
+        const width=(.014+.009*Math.pow(Math.max(0,Math.sin(Math.PI*t)),.55))*(.62+.38*taper);
         return new THREE.Vector3(Math.cos(a)*width,base+height*.48+Math.sin(a)*height*.54,fd*(z-.012*Math.max(0,Math.sin(a))));
       };
       const v=[],uv=[],ix=[],rows=24,cols=14;
