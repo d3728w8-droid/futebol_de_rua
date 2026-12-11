@@ -826,7 +826,7 @@ function setLook(m,lk){
     width+=rim;depth+=rim;
     return new THREE.Vector3(Math.sin(phi)*width,yy*.13-.008+(volume+offset)*top,fd*Math.cos(phi)*depth);
   };
-  const edge=phi=>1.04+.42*Math.abs(Math.sin(phi))+.80*Math.max(0,-Math.cos(phi))+.04*Math.sin(phi*5);
+  const edge=phi=>style===2?.88+.42*Math.abs(Math.sin(phi))+1.18*Math.max(0,-Math.cos(phi))+.025*Math.sin(phi*5):1.04+.42*Math.abs(Math.sin(phi))+.80*Math.max(0,-Math.cos(phi))+.04*Math.sin(phi*5);
   if(style!==3&&style!==16){
     const verts=[],uv=[],indices=[],rows=12,cols=32;
     for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){const phi=i/cols*Math.PI*2,t=j/rows,theta=t*edge(phi),p=scalp(theta,phi);verts.push(p.x,p.y,p.z);uv.push(i/cols,t)}
@@ -866,12 +866,12 @@ function setLook(m,lk){
         return .122*Math.sqrt(q)-.008;
       };
       const profile=(t,u)=>{
-        const z=.088-.226*t;
+        const z=.088-.270*t;
         const taper=Math.pow(Math.max(.001,Math.sin(Math.PI*t)),.72);
-        const width=.003+.036*taper;
+        const width=.0025+.025*taper;
         const x=u*width;
         const edge=Math.max(0,1-u*u);
-        const lift=(.001+.052*Math.pow(edge,.78))*Math.pow(taper,.48);
+        const lift=(.0005+.019*Math.pow(edge,.82))*Math.pow(taper,.55);
         return new THREE.Vector3(x,crown(x,z)+.001+lift,fd*z);
       };
       const verts=[],uv=[],indices=[],rows=52,cols=20;
@@ -889,29 +889,6 @@ function setLook(m,lk){
       geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
       geo.setIndex(indices);geo.computeVertexNormals();
       const strip=HM(geo);strip.name='Moicano_Faixa_Central_Natural';strip.material=M.hair.clone();strip.material.side=THREE.DoubleSide;strip.userData.ownedHairMaterial=true;
-      // Extensão traseira estilo mullet: acompanha o couro cabeludo até a nuca, sem criar volume solto.
-      {
-        const verts=[],uv=[],indices=[],rows=30,cols=10;
-        for(let j=0;j<=rows;j++){
-          const t=j/rows,theta=.48+t*1.62;
-          for(let i=0;i<=cols;i++){
-            const u=i/cols*2-1,phi=Math.PI+u*.19;
-            const p=scalp(theta,phi,.0028+.001*Math.sin(t*Math.PI));
-            verts.push(p.x,p.y+.0015,p.z);uv.push(i/cols,t);
-          }
-        }
-        for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-          const a=j*(cols+1)+i,b=a+cols+1;
-          indices.push(a,a+1,b,a+1,b+1,b);
-        }
-        if(fd>0)for(let i=0;i<indices.length;i+=3){const q=indices[i];indices[i]=indices[i+1];indices[i+1]=q}
-        const tailGeo=new THREE.BufferGeometry();
-        tailGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
-        tailGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-        tailGeo.setIndex(indices);tailGeo.computeVertexNormals();
-        const tail=HM(tailGeo);tail.name='Mullet_Traseiro_Acompanhando_Nuca';
-        tail.material=M.hair.clone();tail.material.side=THREE.DoubleSide;tail.userData.ownedHairMaterial=true;
-      }
       // Fios curtos no corpo da faixa; deixam as pontas livres e naturalmente afiladas.
       for(let i=0;i<11;i++){
         const u=(i/10)*.92-.46,points=[];
