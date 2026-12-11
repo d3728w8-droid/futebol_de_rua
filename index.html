@@ -125,7 +125,7 @@
    <button id="lobbyKeyboard" type="button">1×1 no mesmo teclado</button>
   </div>
  </div>
- <div id="lobbyCustomizeLabel" aria-label="Personalizar jogador">PERSONALIZAR JOGADOR</div>
+ 
  <div id="courtTimes" role="group" aria-label="Horário da partida">
   <button id="courtDay" type="button" aria-pressed="false">Dia</button>
   <button id="courtSunset" type="button" aria-pressed="false">Fim de tarde</button>
@@ -5856,7 +5856,7 @@ lobbyPreviewScene.add(new T.HemisphereLight(0xdcecff,0x554536,1.65));
 const lobbyPreviewSun=new T.DirectionalLight(0xffe0bd,2.1);
 lobbyPreviewSun.position.set(-3,6,5);lobbyPreviewScene.add(lobbyPreviewSun);
 const lobbyPreviewCamera=new T.PerspectiveCamera(40,1,.1,40);
-lobbyPreviewCamera.position.set(0,2.1,7.2);lobbyPreviewCamera.lookAt(0,1.85,0);
+lobbyPreviewCamera.position.set(0,2.1,7.2);lobbyPreviewCamera.lookAt(-.32,1.62,0);
 const lobbyHome=new T.Vector3(0,0,0);
 let lobbyRig=null,lobbyClock=0,lobbyAutoYaw=.91,lobbyManualUntil=0,lobbyPointer=null;
 function getCourtRig(team,index){
