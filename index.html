@@ -66,11 +66,11 @@
 #onlineCopyStatus{display:block;color:#d8dfd6;font-size:13px}
 #onlineRoomStatus{min-height:1.4em;margin:12px 0 0;color:#d8dfd6;font-size:13px}
 @media(max-height:430px) and (orientation:landscape){#lobbyMultiplayer{padding:7px 12px}#onlineLobby{padding:14px}}
-#lobbyVisual{position:fixed;left:74%;bottom:12vh;transform:translateX(-50%);display:flex;align-items:center;justify-content:space-between;gap:12px;width:auto;min-width:118px;margin:0;padding:9px 14px;border:1px solid #e9c77eaa;border-radius:6px;background:#17211ef0;color:#ffe1a1;font-size:clamp(12px,1.25vw,16px);font-weight:900;letter-spacing:.09em;text-align:center;text-shadow:0 2px 8px #000;box-shadow:0 8px 24px #0006}#lobbyVisual svg{width:23px;height:23px;flex:none;filter:drop-shadow(0 1px 2px #0008)}
+#lobbyVisual{display:flex;align-items:center;justify-content:space-between;width:min(100%,255px);margin:6px 0 0;padding:10px 15px;border:1px solid #e9c77e9c;border-radius:5px;background:#17211ee8;color:#ffe1a1;font-size:15px;font-weight:800;letter-spacing:.04em;text-align:left}#lobbyVisual svg{width:23px;height:23px;flex:none;filter:drop-shadow(0 1px 2px #0008)}
 #lobbyVisual{cursor:pointer;font-family:inherit}
-@media(max-width:600px) and (orientation:portrait){#lobbyVisual{left:74%;bottom:10vh;font-size:11px;padding:7px 10px;min-width:0}#lobbyVisualMenu{left:74%;bottom:calc(10vh + 42px);width:min(220px,58vw)}}
+
 #lobbyVisual:hover,#lobbyVisual:focus-visible{background:#293832;border-color:#ffe1a1}
-#lobbyVisualMenu{position:fixed;left:74%;bottom:calc(12vh + 48px);transform:translateX(-50%);display:grid;gap:5px;width:min(255px,40vw);margin:0;padding:6px;background:#141c19ed;border:1px solid #fff4;border-radius:7px}
+#lobbyVisualMenu{display:grid;gap:5px;width:min(100%,255px);margin-top:5px;padding:6px;background:#141c19ed;border:1px solid #fff4;border-radius:7px}
 #lobbyVisualMenu[hidden]{display:none}
 #lobbyVisualMenu button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:4px;background:#ffffff12;color:#fff8e8;text-align:left;font-size:13px;font-weight:800;letter-spacing:.04em}
 #lobbyVisualMenu button:hover,#lobbyVisualMenu button:focus-visible{background:#e9c77e;color:#171b17}
@@ -134,10 +134,7 @@
 @media(max-height:430px) and (orientation:landscape){#roomCourtView{min-height:145px}#onlineLobby{padding:10px 14px}#onlineLobbyHead{margin-bottom:6px}}
 #roomRules{margin:10px 0 0;padding:7px 9px;border:1px solid #718a80;border-radius:7px;font-size:13px}#roomLimits{display:flex;gap:8px;margin:6px 0}#roomLimits[hidden]{display:none}#roomLimits label{flex:1;min-width:0}#roomLimits input{box-sizing:border-box;display:block;width:100%;margin-top:3px;padding:6px;border:1px solid #718a80;border-radius:4px;background:#101b18;color:white}#roomRuleHint{color:#d9e5dd}#scoreClock{display:block;text-align:center;font-variant-numeric:tabular-nums;background:#182825dc;color:white}#scoreClock[hidden]{display:none}
 #onlineLobby [hidden]{display:none!important}#modePicker{display:flex;gap:8px}#modePicker button{flex:1}#quickSearch,#cancelSearch{margin-top:10px;width:100%}
-/* VISUAL no lado esquerdo do personagem 3D da vitrine */
-#lobbyVisual{position:fixed;left:59%;right:auto;top:52%;bottom:auto;transform:translate(-50%,-50%);z-index:46;min-width:112px}
-#lobbyVisualMenu{position:fixed;left:59%;right:auto;top:calc(52% - 58px);bottom:auto;transform:translateX(-50%);z-index:46;width:min(220px,30vw)}
-@media(max-width:600px) and (orientation:portrait){#lobbyVisual{left:57%;right:auto;top:50%;bottom:auto;transform:translate(-50%,-50%);min-width:0;padding:7px 9px;font-size:11px}#lobbyVisualMenu{left:57%;right:auto;top:calc(50% - 52px);bottom:auto;transform:translateX(-50%);width:min(190px,42vw)}}
+
 </style>
 <section id="courtPreview" aria-label="Prévia da quadra" hidden>
  <button id="lobbySettings" type="button" aria-label="Configurações do lobby" aria-haspopup="dialog" aria-controls="keyboardGuide"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m10 3-.6 2.5-2 .9L5.2 5 3 7.2l1.4 2.2-.9 2L1 12l.6 3 2.6.2 1.2 1.7-.7 2.5 2.6 1.6 1.9-1.7 2.1.2 1.4 2.2 2.9-.7.2-2.6 1.7-1.2 2.5.7 1.6-2.6-1.7-1.9.2-2.1L22 9.9l-.7-2.9-2.6-.2-1.2-1.7.7-2.5L15.6 1l-1.9 1.7-2.1-.2Z" transform="translate(1 1) scale(.92)"/><circle cx="12" cy="12" r="3.2"/></svg></button>
