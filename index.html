@@ -286,6 +286,44 @@
      </div>
     </div>
    </section>
+   <section class="uniformEditorGroup" aria-label="Cores da chuteira">
+    <h3>CHUTEIRA</h3>
+    <div class="uniformColorGroup"><span>Cor principal</span>
+     <div class="uniformColorChoices" role="group" aria-label="Cor principal da chuteira">
+      <button type="button" data-shoe-color data-color="#111111" style="--swatch:#111111" aria-label="Preto"></button>
+      <button type="button" data-shoe-color data-color="#ffffff" style="--swatch:#ffffff" aria-label="Branco"></button>
+      <button type="button" data-shoe-color data-color="#164bd1" style="--swatch:#164bd1" aria-label="Azul"></button>
+      <button type="button" data-shoe-color data-color="#c1121f" style="--swatch:#c1121f" aria-label="Vermelho"></button>
+      <button type="button" data-shoe-color data-color="#087443" style="--swatch:#087443" aria-label="Verde"></button>
+      <button type="button" data-shoe-color data-color="#f2c500" style="--swatch:#f2c500" aria-label="Amarelo"></button>
+      <button type="button" data-shoe-color data-color="#ed3c9b" style="--swatch:#ed3c9b" aria-label="Rosa"></button>
+      <button type="button" data-shoe-color data-color="#ff7a00" style="--swatch:#ff7a00" aria-label="Laranja"></button>
+     </div>
+    </div>
+    <div class="uniformColorGroup"><span>Detalhes</span>
+     <div class="uniformColorChoices" role="group" aria-label="Cor dos detalhes da chuteira">
+      <button type="button" data-shoe-detail data-color="#ffffff" style="--swatch:#ffffff" aria-label="Branco"></button>
+      <button type="button" data-shoe-detail data-color="#111111" style="--swatch:#111111" aria-label="Preto"></button>
+      <button type="button" data-shoe-detail data-color="#f2c500" style="--swatch:#f2c500" aria-label="Amarelo"></button>
+      <button type="button" data-shoe-detail data-color="#164bd1" style="--swatch:#164bd1" aria-label="Azul"></button>
+      <button type="button" data-shoe-detail data-color="#c1121f" style="--swatch:#c1121f" aria-label="Vermelho"></button>
+      <button type="button" data-shoe-detail data-color="#00c2a8" style="--swatch:#00c2a8" aria-label="Turquesa"></button>
+     </div>
+    </div>
+   </section>
+   <section class="uniformEditorGroup" aria-label="Cor do meião">
+    <h3>MEIÃO</h3>
+    <div class="uniformColorChoices" role="group" aria-label="Cores do meião">
+     <button type="button" data-sock-color data-color="#ffffff" style="--swatch:#ffffff" aria-label="Branco"></button>
+     <button type="button" data-sock-color data-color="#111111" style="--swatch:#111111" aria-label="Preto"></button>
+     <button type="button" data-sock-color data-color="#164bd1" style="--swatch:#164bd1" aria-label="Azul"></button>
+     <button type="button" data-sock-color data-color="#c1121f" style="--swatch:#c1121f" aria-label="Vermelho"></button>
+     <button type="button" data-sock-color data-color="#087443" style="--swatch:#087443" aria-label="Verde"></button>
+     <button type="button" data-sock-color data-color="#f2c500" style="--swatch:#f2c500" aria-label="Amarelo"></button>
+     <button type="button" data-sock-color data-color="#ed3c9b" style="--swatch:#ed3c9b" aria-label="Rosa"></button>
+     <button type="button" data-sock-color data-color="#ff7a00" style="--swatch:#ff7a00" aria-label="Laranja"></button>
+    </div>
+   </section>
    <button id="uniformBack" type="button" class="appearanceBack">VOLTAR</button>
   </div>
   <div id="lobbyLocalMenu" role="group" aria-label="Modos locais" hidden>
@@ -584,7 +622,7 @@ function shortsCv(base,stripe){
   x.fillStyle='rgba(0,0,0,.3)';x.fillRect(0,0,256,26);x.fillStyle='rgba(255,255,255,.18)';x.fillRect(0,26,256,3);
   const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'rgba(255,255,255,.08)');g.addColorStop(1,'rgba(0,0,0,.18)');x.fillStyle=g;x.fillRect(0,0,256,256);return c;
 }
-function sockCv(t){const[c,x]=cv2(32,128);x.fillStyle=t.c1;x.fillRect(0,0,32,128);x.fillStyle=t.c2;x.fillRect(0,0,32,26);x.fillRect(0,34,32,4);x.globalAlpha=.1;x.fillStyle='#000';for(let i=0;i<32;i+=4)x.fillRect(i,40,1,88);return c}
+function sockCv(t){const[c,x]=cv2(32,128);x.fillStyle=t.sockColor||t.c1;x.fillRect(0,0,32,128);x.fillStyle=t.sockColor||t.c2;x.fillRect(0,0,32,26);x.fillRect(0,34,32,4);x.globalAlpha=.1;x.fillStyle='#000';for(let i=0;i<32;i+=4)x.fillRect(i,40,1,88);return c}
 
 // ---- jogador (rig articulado, proporcoes de atleta ~1.8m) ----
 const lathe=(keys,len,n=10,seg=22)=>{
@@ -6196,8 +6234,8 @@ function setupCourtPreview(){
  }
  playLocal.onclick=()=>showLocal(localMenu.hidden);
  const appearanceState={hs:15,hc:'#15100a',skin:'#5b3a1e'};
- const uniformState={shirtPattern:0,shirtA:'#164bd1',shirtB:'#ffffff'};
- try{const saved=JSON.parse(sessionStorage.getItem('street.playerUniform')||'null');if(saved&&typeof saved==='object'){if([0,1,2].includes(saved.shirtPattern))uniformState.shirtPattern=saved.shirtPattern;if(/^#[0-9a-f]{6}$/i.test(saved.shirtA||''))uniformState.shirtA=saved.shirtA;if(/^#[0-9a-f]{6}$/i.test(saved.shirtB||''))uniformState.shirtB=saved.shirtB;}}catch{}
+ const uniformState={shirtPattern:0,shirtA:'#164bd1',shirtB:'#ffffff',shoeColor:'#111111',shoeDetail:'#ffffff',sockColor:'#ffffff'};
+ try{const saved=JSON.parse(sessionStorage.getItem('street.playerUniform')||'null');if(saved&&typeof saved==='object'){if([0,1,2].includes(saved.shirtPattern))uniformState.shirtPattern=saved.shirtPattern;if(/^#[0-9a-f]{6}$/i.test(saved.shirtA||''))uniformState.shirtA=saved.shirtA;if(/^#[0-9a-f]{6}$/i.test(saved.shirtB||''))uniformState.shirtB=saved.shirtB;if(/^#[0-9a-f]{6}$/i.test(saved.shoeColor||''))uniformState.shoeColor=saved.shoeColor;if(/^#[0-9a-f]{6}$/i.test(saved.shoeDetail||''))uniformState.shoeDetail=saved.shoeDetail;if(/^#[0-9a-f]{6}$/i.test(saved.sockColor||''))uniformState.sockColor=saved.sockColor;}}catch{}
  try{
   const saved=JSON.parse(localStorage.getItem('street.playerAppearance')||'null');
   if(saved&&[0,2,5,8].includes(saved.hs)&&/^#[0-9a-f]{6}$/i.test(saved.hc||'')&&/^#[0-9a-f]{6}$/i.test(saved.skin||''))Object.assign(appearanceState,saved);
@@ -6243,11 +6281,11 @@ function setupCourtPreview(){
  }
  function paintUniformChoices(){
   document.querySelectorAll('[data-shirt-pattern]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.shirtPattern)===uniformState.shirtPattern)));
-  document.querySelectorAll('[data-shirt-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===uniformState[b.dataset.shirtColor==='A'?'shirtA':'shirtB'])));
+  document.querySelectorAll('[data-shirt-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===uniformState[b.dataset.shirtColor==='A'?'shirtA':'shirtB'])));\n  document.querySelectorAll('[data-shoe-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===uniformState.shoeColor)));\n  document.querySelectorAll('[data-shoe-detail]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===uniformState.shoeDetail)));\n  document.querySelectorAll('[data-sock-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===uniformState.sockColor)));
  }
  function updateUniformPreview(){
   if(!lobbyRig)return;
-  const old=lobbyRig,look={name:'',team:'shirt',top:'tee',bottom:'shorts',skin:appearanceState.skin,hs:appearanceState.hs,hc:appearanceState.hc,bd:0,c1:uniformState.shirtA,c2:uniformState.shirtB,p:uniformState.shirtPattern,...uniformState};
+  const old=lobbyRig,look={name:'',team:'shirt',top:'tee',bottom:'shorts',skin:appearanceState.skin,hs:appearanceState.hs,hc:appearanceState.hc,bd:0,c1:uniformState.shirtA,c2:uniformState.shirtB,p:uniformState.shirtPattern,boot:uniformState.shoeColor,boot2:uniformState.shoeDetail,sockColor:uniformState.sockColor,...uniformState};
   const next=window.NetTestAvatar.create(false,look);
   next.g.scale.multiplyScalar(1.2);next.g.position.copy(lobbyHome);next.g.rotation.set(0,lobbyAutoYaw,0);
   if(old.g.parent)old.g.parent.remove(old.g);lobbyRig=next;
@@ -6276,7 +6314,7 @@ function setupCourtPreview(){
   updateUniformPreview();paintUniformChoices();
  };
  document.querySelectorAll('[data-shirt-pattern]').forEach(b=>b.onclick=()=>{uniformState.shirtPattern=Number(b.dataset.shirtPattern);saveUniform();});
- document.querySelectorAll('[data-shirt-color]').forEach(b=>b.onclick=()=>{uniformState[b.dataset.shirtColor==='A'?'shirtA':'shirtB']=b.dataset.color;saveUniform();});
+ document.querySelectorAll('[data-shirt-color]').forEach(b=>b.onclick=()=>{uniformState[b.dataset.shirtColor==='A'?'shirtA':'shirtB']=b.dataset.color;saveUniform();});\n document.querySelectorAll('[data-shoe-color]').forEach(b=>b.onclick=()=>{uniformState.shoeColor=b.dataset.color;saveUniform();});\n document.querySelectorAll('[data-shoe-detail]').forEach(b=>b.onclick=()=>{uniformState.shoeDetail=b.dataset.color;saveUniform();});\n document.querySelectorAll('[data-sock-color]').forEach(b=>b.onclick=()=>{uniformState.sockColor=b.dataset.color;saveUniform();});
  $('uniformBack').onclick=()=>{
   uniformMenu.hidden=true;visualMenu.hidden=false;
   preview.classList.remove('uniform-screen');
