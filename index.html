@@ -817,7 +817,7 @@ function setLook(m,lk){
     const front=Math.max(0,Math.cos(phi)),top=Math.max(0,Math.cos(theta)),side=Math.abs(Math.sin(phi));
     let volume=style===16?.00065:.0007+.006*top**2;
     if(style===5)volume=.002+.010*top+.018*top*Math.pow(Math.max(0,front),5);
-    if(style===8)volume=.008+.027*top+.005*(1-top**4)*Math.sin(phi*7+theta*9)**2;
+    if(style===8)volume=.010+.031*top+.004*(1-top**4)*Math.sin(phi*7+theta*9)**2;
     if(style===15)volume=.004+.007*top;
     if(style===6)volume+=.023*top*front+.006*top;
     if(style===2)volume=.0008;
@@ -827,7 +827,7 @@ function setLook(m,lk){
     width+=rim;depth+=rim;
     return new THREE.Vector3(Math.sin(phi)*width,yy*.13-.008+(volume+offset)*top,fd*Math.cos(phi)*depth);
   };
-  const edge=phi=>(style===0||style===2||style===5)?.91+1.12*Math.max(0,-Math.cos(phi)):1.04+.42*Math.abs(Math.sin(phi))+.80*Math.max(0,-Math.cos(phi))+.04*Math.sin(phi*5);
+  const edge=phi=>(style===0||style===2||style===5||style===8)?.91+1.12*Math.max(0,-Math.cos(phi)):1.04+.42*Math.abs(Math.sin(phi))+.80*Math.max(0,-Math.cos(phi))+.04*Math.sin(phi*5);
   if(style!==3&&style!==16){
     const verts=[],uv=[],indices=[],rows=12,cols=32;
     for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){const phi=i/cols*Math.PI*2,t=j/rows,theta=t*edge(phi),p=scalp(theta,phi);verts.push(p.x,p.y,p.z);uv.push(i/cols,t)}
@@ -835,22 +835,22 @@ function setLook(m,lk){
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();
     // A ordem acompanha a orientação da face em ambos os lados do campo.
     if(fd>0){const ix=geo.index.array;for(let i=0;i<ix.length;i+=3){const t=ix[i];ix[i]=ix[i+1];ix[i+1]=t}geo.computeVertexNormals()}
-    if(style===0||style===2){
+    if(style===0||style===2||style===8){
       const colors=[],hairColor=new THREE.Color(lk.hc),skinColor=new THREE.Color(lk.skin);
       for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
         const t=j/rows,phi=i/cols*Math.PI*2,side=Math.abs(Math.sin(phi));
-        const fade=style===2?side*(.86+.10*Math.max(0,(t-.18)/.82)):style===0?Math.max(side,Math.max(0,-Math.cos(phi))*.82)*Math.max(0,(t-.18)/.82)*.88:Math.max(0,(t-.45)/.55)*side*.85;
+        const fade=style===2?side*(.86+.10*Math.max(0,(t-.18)/.82)):style===0?Math.max(side,Math.max(0,-Math.cos(phi))*.82)*Math.max(0,(t-.18)/.82)*.88:style===8?Math.max(side,Math.max(0,-Math.cos(phi))*.94)*Math.pow(Math.max(0,(t-.22)/.78),.82)*.94:Math.max(0,(t-.45)/.55)*side*.85;
         const c=hairColor.clone().lerp(skinColor,fade);colors.push(c.r,c.g,c.b);
       }
       geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
       const mat=M.hair.clone();mat.color.set('#ffffff');mat.vertexColors=true;const capMesh=HM(geo);capMesh.material=mat;capMesh.userData.ownedHairMaterial=true;
     }else HM(geo);
-    const count=style===8?18:style===15?20:16;
+    const count=style===8?44:style===15?20:16;
     for(let i=0;i<count;i++){
       const phi=rng()*Math.PI*2,limit=edge(phi),theta=.12+rng()*(limit-.16);
       if(style===8){
-        const center=scalp(theta,phi,.002),points=[],rad=.0045+rng()*.004;
-        for(let j=0;j<=14;j++){const t=j/14*Math.PI*2.3;points.push(new THREE.Vector3(center.x+Math.cos(t)*rad,center.y+Math.sin(t)*rad,center.z+fd*(j/14)*.004))}
+        const curlTheta=.12+rng()*.70,center=scalp(curlTheta,phi,.002),points=[],rad=.0038+rng()*.0028;
+        for(let j=0;j<=18;j++){const t=j/18*Math.PI*2.5;points.push(new THREE.Vector3(center.x+Math.cos(t)*rad,center.y+Math.sin(t)*rad,center.z+fd*(j/18)*.005))}
         strandPath(points,.0016);continue;
       }
       const points=[],length=style===2?.035:style===7?.035:style===0?.09:.32;
