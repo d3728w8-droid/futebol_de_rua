@@ -3201,6 +3201,49 @@ function updatePlayerShadows(){
 const defaultPlayerLook={
  name:'',team:'bare',bottom:'shorts',skin:'#5b3a1e',hs:15,bd:0,c2:'#353b4b'
 };
+const onlineColor=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
+function normalizePlayerVisual(value){
+ const appearance=value?.appearance&&typeof value.appearance==='object'?value.appearance:{};
+ const uniform=value?.uniform&&typeof value.uniform==='object'?value.uniform:{};
+ const clean={appearance:{
+  skin:onlineColor(appearance.skin)?appearance.skin:'#5b3a1e',
+  hs:[0,2,5,8].includes(appearance.hs)?appearance.hs:15,
+  hc:onlineColor(appearance.hc)?appearance.hc:'#15100a'
+ },uniform:{}};
+ for(const key of ['c1','c2','c3','boot','boot2']){
+  const color=uniform[key]||(key==='c1'?uniform.shirtColor:key==='c2'?uniform.shortsColor:null);
+  if(onlineColor(color))clean.uniform[key]=color;
+ }
+ for(const key of ['top','bottom','footwear']){
+  if(typeof uniform[key]==='string'&&/^[a-z-]{1,20}$/.test(uniform[key]))clean.uniform[key]=uniform[key];
+ }
+ return clean;
+}
+function readLocalPlayerVisual(){
+ let appearance={},uniform={};
+ try{appearance=JSON.parse(localStorage.getItem('street.playerAppearance')||'{}')||{};}catch{}
+ try{uniform=JSON.parse(localStorage.getItem('street.playerUniform')||'{}')||{};}catch{}
+ return normalizePlayerVisual({appearance,uniform});
+}
+function collectOnlinePlayerVisuals(session){
+ const visuals=new Array(session.size*2);
+ visuals[session.localSlot]=readLocalPlayerVisual();
+ for(const link of session.links.values())if(Number.isInteger(link.slot)&&link.slot>=0&&link.slot<visuals.length)visuals[link.slot]=normalizePlayerVisual(link.visual);
+ return visuals.map(value=>normalizePlayerVisual(value));
+}
+function applyOnlinePlayerVisuals(session,visuals){
+ const size=session.size===2?2:1;
+ const list=Array.from({length:size*2},(_,slot)=>normalizePlayerVisual(visuals?.[slot]||(slot===session.localSlot?readLocalPlayerVisual():null)));
+ for(let slot=0;slot<list.length;slot++){
+  const team=Math.floor(slot/size),index=slot%size;
+  const player=index===0?matchTestPlayers[team]:onlineTeamPartners[team];
+  Object.assign(player,list[slot].appearance,list[slot].uniform);
+ }
+ if(Array.isArray(matchCache))for(let i=0;i<matchCache.length;i++){
+  const rig=matchCache[i];if(rig?.g?.parent)rig.g.parent.remove(rig.g);matchCache[i]=null;
+ }
+ session.visuals=list;
+}
 const matchTestPlayers=[
  {...defaultPlayerLook},
  {...defaultPlayerLook}
@@ -5290,7 +5333,10 @@ function receiveOnlineData(session,event,link,viaFast=false,viaRelay=false){
  if(!session.host&&m.type==='start'&&!session.active&&m.size===session.size
    &&Number.isInteger(m.slot)&&m.slot>=0&&m.slot<m.size*2&&['day','sunset','night'].includes(m.light)){
   session.limits=roomLimits(m.limits);session.endsAt=Number.isFinite(m.endsAt)?m.endsAt:0;
-  session.localSlot=m.slot;beginOnlineMatch(session,m.light);
+  session.localSlot=m.slot;
+  session.visuals=Array.isArray(m.visuals)?m.visuals:[];
+  applyOnlinePlayerVisuals(session,session.visuals);
+  beginOnlineMatch(session,m.light);
   return;
  }
  if(match?.online!==session)return;
@@ -5541,9 +5587,11 @@ function publishOnlineRoom(session,rejected=null){
    session.localSlot=next[session.team]++;
    for(const link of session.links.values())link.slot=next[link.team]++;
   }
+  session.visuals=collectOnlinePlayerVisuals(session);
+  applyOnlinePlayerVisuals(session,session.visuals);
   if(!beginOnlineMatch(session,courtLight))return;
   for(const link of session.links.values()){
-   sendOnline(session,{type:'start',limits:session.limits,endsAt:session.endsAt,light:courtLight,size:session.size,slot:link.slot},link);
+   sendOnline(session,{type:'start',limits:session.limits,endsAt:session.endsAt,light:courtLight,size:session.size,slot:link.slot,visuals:session.visuals},link);
   }
   sendOnlineState(session);
  },420);
@@ -5609,7 +5657,7 @@ async function receiveOnlineSignal(session,m){
   if(session.host&&m.type==='join'&&!link){
    const slot=nextOnlineSlot(session);
    if(session.active||slot===undefined){signalOnline(session,{type:'reject',reason:'A sala está cheia.'},m.from);return;}
-   link=makeOnlineLink(session,m.from,slot);createOnlineChannels(session,link);
+   link=makeOnlineLink(session,m.from,slot);link.visual=normalizePlayerVisual(m.visual);createOnlineChannels(session,link);
    const pc=link.pc;await pc.setLocalDescription(await pc.createOffer());
    signalOnline(session,{type:'offer',epoch:link.epoch,description:pc.localDescription.toJSON()},link.id);
   }else if(!session.host&&m.type==='offer'&&(link||!session.links.size)){
@@ -5758,7 +5806,7 @@ function newOnlineRoom(host,code,size=1,limits=null){
   if(host)publishOnlineRoom(session);
   else{
    setOnlineStatus('Procurando a sala '+code+'…');
-   signalOnline(session,{type:'join'});
+   signalOnline(session,{type:'join',visual:readLocalPlayerVisual()});
    session.timeout=setTimeout(()=>onlineExit(session,'Sala não encontrada. Confira o código, a internet e se todos abriram a versão atualizada.'),35000);
   }
  }catch{
@@ -5794,7 +5842,7 @@ function connectMatchServer(kind,size,code='',limits=null,retried=false){
  $('cancelSearch').hidden=false;
  setOnlineStatus('Conectando ao servidor…');
  ws.onopen=()=>{
-  ws.send(JSON.stringify({type:kind,size,code,limits:session.limits,ticket}));
+  ws.send(JSON.stringify({type:kind,size,code,limits:session.limits,ticket,visual:readLocalPlayerVisual()}));
   session.maintenanceTimer=setInterval(()=>{if(ws.readyState===1)ws.send(JSON.stringify({type:'ping',sent:performance.now()}));},2000);
  };
  ws.onclose=()=>fail('A conexão com o servidor terminou. Você pode entrar novamente.');
