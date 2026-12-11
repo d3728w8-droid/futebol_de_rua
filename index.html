@@ -5855,7 +5855,7 @@ const lobbyPreviewScene=new T.Scene();
 lobbyPreviewScene.add(new T.HemisphereLight(0xdcecff,0x554536,1.65));
 const lobbyPreviewSun=new T.DirectionalLight(0xffe0bd,2.1);
 lobbyPreviewSun.position.set(-3,6,5);lobbyPreviewScene.add(lobbyPreviewSun);
-const lobbyPreviewCamera=new T.PerspectiveCamera(34,1,.1,40);
+const lobbyPreviewCamera=new T.PerspectiveCamera(40,1,.1,40);
 lobbyPreviewCamera.position.set(0,2.1,7.2);lobbyPreviewCamera.lookAt(0,1.85,0);
 const lobbyHome=new T.Vector3(0,0,0);
 let lobbyRig=null,lobbyClock=0,lobbyAutoYaw=.91,lobbyManualUntil=0,lobbyPointer=null;
