@@ -5987,8 +5987,16 @@ function setupCourtPreview(){
   const saved=JSON.parse(localStorage.getItem('street.playerAppearance')||'null');
   if(saved&&[0,2,5,8].includes(saved.hs)&&/^#[0-9a-f]{6}$/i.test(saved.hc||'')&&/^#[0-9a-f]{6}$/i.test(saved.skin||''))Object.assign(appearanceState,saved);
  }catch{}
+ function applyAppearanceToMatchLooks(){
+  const values={skin:appearanceState.skin,hs:appearanceState.hs,hc:appearanceState.hc};
+  Object.assign(defaultPlayerLook,values);
+  matchTestPlayers.forEach(player=>Object.assign(player,values));
+  onlineTeamPartners.forEach(player=>Object.assign(player,values));
+ }
+ applyAppearanceToMatchLooks();
  function saveAppearance(){
   try{localStorage.setItem('street.playerAppearance',JSON.stringify(appearanceState));}catch{}
+  applyAppearanceToMatchLooks();
  }
  function updateAppearancePreview(){
   if(!lobbyRig)return;
