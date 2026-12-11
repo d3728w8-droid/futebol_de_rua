@@ -66,7 +66,7 @@
 #onlineCopyStatus{display:block;color:#d8dfd6;font-size:13px}
 #onlineRoomStatus{min-height:1.4em;margin:12px 0 0;color:#d8dfd6;font-size:13px}
 @media(max-height:430px) and (orientation:landscape){#lobbyMultiplayer{padding:7px 12px}#onlineLobby{padding:14px}}
-#lobbyShopCart{position:absolute;right:calc(20% - 24px);top:11vh;width:54px;height:54px;display:grid;place-items:center;color:#fff4c2;background:linear-gradient(145deg,#f7d66d,#b77a20);border:2px solid #fff0a8;border-radius:15px;box-shadow:0 0 0 4px #f7d66d45,0 0 24px #ffd84d,0 4px 10px #000d;pointer-events:none}#lobbyShopCart svg{width:37px;height:37px;filter:drop-shadow(0 2px 2px #59370b)}
+#lobbyVisual{display:flex;align-items:center;justify-content:space-between;width:min(100%,255px);margin:6px 0 0;padding:10px 15px;border:1px solid #e9c77e9c;border-radius:5px;background:#17211ee8;color:#ffe1a1;font-size:15px;font-weight:800;letter-spacing:.04em;text-align:left}#lobbyVisual svg{width:23px;height:23px;flex:none;filter:drop-shadow(0 1px 2px #0008)}
 #courtTimes{position:absolute;right:max(4vw,env(safe-area-inset-right));bottom:max(5vh,env(safe-area-inset-bottom));display:flex;gap:4px;padding:4px;border:1px solid #fff4;background:#171e1be8;border-radius:8px;pointer-events:auto;touch-action:pan-y}
 #courtTimes button{padding:8px 12px;border:0;border-radius:4px;color:#fff;background:transparent;white-space:nowrap}
 #courtTimes button[aria-pressed="true"]{background:#e9c77e;color:#171b17;font-weight:800}
@@ -120,6 +120,7 @@
   <h1 class="lobbyTitle">Futebol <span>de Rua</span></h1>
   <button id="lobbyPlay" type="button" aria-expanded="false" aria-controls="lobbyLocalMenu">Jogar local <span aria-hidden="true">→</span></button>
   <button id="lobbyMultiplayer" type="button" aria-haspopup="dialog" aria-controls="onlineLobby">Multiplayer <span aria-hidden="true">→</span></button>
+  <div id="lobbyVisual" aria-label="Visual do jogador" title="Visual do jogador"><span>VISUAL</span><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h5l4 22h22l5-16H12"/><path d="M16 36h19"/><circle cx="17" cy="41" r="2.5" fill="currentColor"/><circle cx="34" cy="41" r="2.5" fill="currentColor"/><path d="M18 19h18M20 25h14"/></svg></div>
   <div id="lobbyLocalMenu" role="group" aria-label="Modos locais" hidden>
    <button id="lobbyTrain" type="button">Treino livre</button>
    <button id="lobbyCpu" type="button">1×1 contra o computador</button>
@@ -127,7 +128,7 @@
   </div>
  </div>
  
- <div id="lobbyShopCart" aria-label="Loja" title="Loja"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h5l4 22h22l5-16H12"/><path d="M16 36h19"/><circle cx="17" cy="41" r="2.5" fill="currentColor"/><circle cx="34" cy="41" r="2.5" fill="currentColor"/><path d="M18 19h18M20 25h14"/></svg></div>
+
  <div id="courtTimes" role="group" aria-label="Horário da partida">
   <button id="courtDay" type="button" aria-pressed="false">Dia</button>
   <button id="courtSunset" type="button" aria-pressed="false">Fim de tarde</button>
