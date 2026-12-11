@@ -827,7 +827,7 @@ function setLook(m,lk){
     return new THREE.Vector3(Math.sin(phi)*width,yy*.13-.008+(volume+offset)*top,fd*Math.cos(phi)*depth);
   };
   const edge=phi=>1.04+.42*Math.abs(Math.sin(phi))+.80*Math.max(0,-Math.cos(phi))+.04*Math.sin(phi*5);
-  if(style!==3&&style!==16&&style!==2){ // Moicano sem touca: laterais raspadas.
+  if(style!==3&&style!==16){
     const verts=[],uv=[],indices=[],rows=12,cols=32;
     for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){const phi=i/cols*Math.PI*2,t=j/rows,theta=t*edge(phi),p=scalp(theta,phi);verts.push(p.x,p.y,p.z);uv.push(i/cols,t)}
     for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const a=j*(cols+1)+i,b=a+cols+1;if(j>0)indices.push(a,a+1,b);indices.push(a+1,b+1,b)}
@@ -838,7 +838,7 @@ function setLook(m,lk){
       const colors=[],hairColor=new THREE.Color(lk.hc),skinColor=new THREE.Color(lk.skin);
       for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
         const t=j/rows,phi=i/cols*Math.PI*2,side=Math.abs(Math.sin(phi)),fade=Math.max(0,(t-.45)/.55)*side*.85;
-        const c=hairColor.clone().lerp(skinColor,fade);colors.push(c.r,c.g,c.b);
+        const c=style===2?skinColor:hairColor.clone().lerp(skinColor,fade);colors.push(c.r,c.g,c.b);
       }
       geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
       const mat=M.hair.clone();mat.color.set('#ffffff');mat.vertexColors=true;const capMesh=HM(geo);capMesh.material=mat;capMesh.userData.ownedHairMaterial=true;
@@ -880,7 +880,7 @@ function setLook(m,lk){
       geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
       geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
       geo.setIndex(indices);geo.computeVertexNormals();
-      const strip=HM(geo);strip.name='Moicano_Faixa_Central_Elevada';
+      const strip=HM(geo);strip.name='Moicano_Faixa_Central_Elevada';strip.material=M.hair.clone();strip.material.side=THREE.DoubleSide;strip.userData.ownedHairMaterial=true;
       // Fios curtos acompanham o comprimento da faixa, sem criar pontas artificiais.
       for(let i=0;i<22;i++){
         const t=.06+rng()*.88,a=.16+rng()*2.82,points=[];
