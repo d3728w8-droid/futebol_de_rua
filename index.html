@@ -862,7 +862,7 @@ function setLook(m,lk){
       const section=(t,a)=>{
         const z=.080-.180*t,base=.122*Math.sqrt(Math.max(.04,1-(z/.112)**2))-.008;
         const taper=Math.pow(Math.max(.015,Math.sin(Math.PI*t)),.62);
-        const width=(.020+.008*taper)*(.42+.58*taper);
+        const width=(.028+.010*taper)*(.42+.58*taper);
         const height=(.052+.026*taper)*(.38+.62*taper);
         return new THREE.Vector3(Math.cos(a)*width,base+.003+Math.sin(a)*height,fd*z);
       };
