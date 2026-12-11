@@ -5849,9 +5849,15 @@ function setupOnlineLobby(){
 setupOnlineLobby();
 
 const lobbyWarmup=new T.Group();
-lobbyWarmup.name='Modelo_3D_Flutuante_Personalizar';
-// Modelo de apresentação do menu: suspenso no ar, sem contato com a rua/quadra.
-const lobbyHome=new T.Vector3(11.7,groundY+.035,-.6);
+lobbyWarmup.name='Modelo_3D_Preview_Personalizar';
+// Cena isolada: a câmera de personalização nunca altera o enquadramento da quadra.
+const lobbyPreviewScene=new T.Scene();
+lobbyPreviewScene.add(new T.HemisphereLight(0xdcecff,0x554536,1.65));
+const lobbyPreviewSun=new T.DirectionalLight(0xffe0bd,2.1);
+lobbyPreviewSun.position.set(-3,6,5);lobbyPreviewScene.add(lobbyPreviewSun);
+const lobbyPreviewCamera=new T.PerspectiveCamera(34,1,.1,40);
+lobbyPreviewCamera.position.set(0,2.1,7.2);lobbyPreviewCamera.lookAt(0,1.85,0);
+const lobbyHome=new T.Vector3(0,0,0);
 let lobbyRig=null,lobbyClock=0,lobbyAutoYaw=.91,lobbyManualUntil=0,lobbyPointer=null;
 function getCourtRig(team,index){
  const slot=team*3+index;
@@ -5875,7 +5881,7 @@ function openWarmup(){
  lobbyRig.g.visible=true;setRigGameplayDetail(lobbyRig,mobileGraphics);
  lobbyRig.g.position.copy(lobbyHome);lobbyAutoYaw=.91;lobbyRig.g.rotation.set(0,lobbyAutoYaw,0);
  lobbyClock=0;lobbyManualUntil=0;lobbyPointer=null;
- world.add(lobbyWarmup);
+ lobbyPreviewScene.add(lobbyWarmup);
  animateWarmup(0);
 }
 function closeWarmup(){
@@ -5894,7 +5900,7 @@ function animateWarmup(dt){
  lobbyClock+=dt;
  // Apenas uma rotação lenta de vitrine; o modelo permanece suspenso e sem bola.
  if(performance.now()>lobbyManualUntil)lobbyAutoYaw+=dt*.34;
- lobbyRig.g.position.set(lobbyHome.x,lobbyHome.y+Math.sin(lobbyClock*1.25)*.045,lobbyHome.z);
+ lobbyRig.g.position.copy(lobbyHome);
  lobbyRig.g.rotation.set(0,lobbyAutoYaw,0);
  window.NetTestAvatar.pose(lobbyRig,lobbyClock,false,false,-1,-1,false);
  lobbyRig.g.updateMatrixWorld(true);
@@ -5920,7 +5926,7 @@ function setupCourtPreview(){
  buttons.forEach((button,i)=>{button.onclick=()=>select(i);});
  function show(){
   closeOnlineRoom();leaveMatch();configureMatchGraphics();free=false;drag=null;gesture=null;
-  target.set(0,groundY+1.55,0);yaw=.91;pitch=.06;
+  target.set(0,.3,0);yaw=.91;pitch=.61;
   openWarmup();preview.hidden=false;$('modeLobby').hidden=true;showLocal(false);syncLobbyMusic();
   select(index);
  }
@@ -6034,7 +6040,17 @@ function frame(t){requestAnimationFrame(frame);const frameTime=(t-last)/1000||0,
  camera.lookAt(target);
 }else if(match.duelTouch){
  camera.up.set(-1,0,0);camera.position.set(0,distance,0);camera.lookAt(0,0,0);
-}else if(free){const speed=dt*(keys.ShiftLeft?12:5),f=new T.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),r=new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw));if(keys.KeyW||keys.ArrowUp)camera.position.addScaledVector(f,speed);if(keys.KeyS||keys.ArrowDown)camera.position.addScaledVector(f,-speed);if(keys.KeyD||keys.ArrowRight)camera.position.addScaledVector(r,speed);if(keys.KeyA||keys.ArrowLeft)camera.position.addScaledVector(r,-speed);if(keys.Space)camera.position.y+=speed;if(keys.ControlLeft)camera.position.y=Math.max(.4,camera.position.y-speed);camera.lookAt(camera.position.clone().add(new T.Vector3(-Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch))))}else{camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*distance,target.y+Math.sin(pitch)*distance,target.z+Math.cos(yaw)*Math.cos(pitch)*distance);camera.lookAt(target)}updateMatchVisibility();renderer.render(scene,camera)}
+}else if(free){const speed=dt*(keys.ShiftLeft?12:5),f=new T.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),r=new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw));if(keys.KeyW||keys.ArrowUp)camera.position.addScaledVector(f,speed);if(keys.KeyS||keys.ArrowDown)camera.position.addScaledVector(f,-speed);if(keys.KeyD||keys.ArrowRight)camera.position.addScaledVector(r,speed);if(keys.KeyA||keys.ArrowLeft)camera.position.addScaledVector(r,-speed);if(keys.Space)camera.position.y+=speed;if(keys.ControlLeft)camera.position.y=Math.max(.4,camera.position.y-speed);camera.lookAt(camera.position.clone().add(new T.Vector3(-Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch))))}else{camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*distance,target.y+Math.sin(pitch)*distance,target.z+Math.cos(yaw)*Math.cos(pitch)*distance);camera.lookAt(target)}updateMatchVisibility();
+ renderer.render(scene,camera);
+ if(!match&&lobbyWarmup.parent&&!$('courtPreview').hidden){
+  const canvas=renderer.domElement,scaleX=canvas.width/Math.max(1,innerWidth),scaleY=canvas.height/Math.max(1,innerHeight);
+  const vx=Math.floor(innerWidth*.48*scaleX),vw=Math.max(1,canvas.width-vx),vh=canvas.height;
+  lobbyPreviewCamera.aspect=vw/vh;lobbyPreviewCamera.updateProjectionMatrix();
+  renderer.setScissorTest(true);renderer.setViewport(vx,0,vw,vh);renderer.setScissor(vx,0,vw,vh);
+  renderer.clearDepth();renderer.render(lobbyPreviewScene,lobbyPreviewCamera);renderer.setScissorTest(false);
+  renderer.setViewport(0,0,canvas.width,canvas.height);
+ }
+}
 if(globalThis.simulationOnly){
  globalThis.startSimulation=(size,limits)=>{
   const links=new Map();
