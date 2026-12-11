@@ -158,23 +158,26 @@
    <div class="appearanceGroup">
     <button id="appearanceHairColor" type="button" aria-expanded="false">COR DO CABELO <span aria-hidden="true">›</span></button>
     <div id="appearanceHairColors" class="appearanceSwatches" hidden>
-     <button type="button" data-hair-color="#15100a" style="--swatch:#15100a" aria-label="Preto"></button>
-     <button type="button" data-hair-color="#38251b" style="--swatch:#38251b" aria-label="Castanho escuro"></button>
-     <button type="button" data-hair-color="#754c2c" style="--swatch:#754c2c" aria-label="Castanho"></button>
-     <button type="button" data-hair-color="#c49a55" style="--swatch:#c49a55" aria-label="Loiro"></button>
+     <button type="button" data-hair-color="#050403" style="--swatch:#050403" aria-label="Preto"></button>
+     <button type="button" data-hair-color="#382014" style="--swatch:#382014" aria-label="Castanho escuro"></button>
+     <button type="button" data-hair-color="#87502b" style="--swatch:#87502b" aria-label="Castanho"></button>
+     <button type="button" data-hair-color="#d2a34a" style="--swatch:#d2a34a" aria-label="Loiro"></button>
      <button type="button" data-hair-color="#a9a9a9" style="--swatch:#a9a9a9" aria-label="Grisalho"></button>
      <button type="button" data-hair-color="#eeeeee" style="--swatch:#eeeeee" aria-label="Branco"></button>
+     <button type="button" data-hair-color="#174fe8" style="--swatch:#174fe8" aria-label="Azul"></button>
+     <button type="button" data-hair-color="#ed3c9b" style="--swatch:#ed3c9b" aria-label="Rosa"></button>
+     <button type="button" data-hair-color="#16a34a" style="--swatch:#16a34a" aria-label="Verde"></button>
     </div>
    </div>
    <div class="appearanceGroup">
     <button id="appearanceSkin" type="button" aria-expanded="false">PELE <span aria-hidden="true">›</span></button>
     <div id="appearanceSkinColors" class="appearanceSwatches" hidden>
-     <button type="button" data-skin-color="#f1c7a5" style="--swatch:#f1c7a5" aria-label="Tom claro"></button>
-     <button type="button" data-skin-color="#d99b70" style="--swatch:#d99b70" aria-label="Tom médio claro"></button>
-     <button type="button" data-skin-color="#b9784f" style="--swatch:#b9784f" aria-label="Tom médio"></button>
-     <button type="button" data-skin-color="#8b5638" style="--swatch:#8b5638" aria-label="Tom médio escuro"></button>
-     <button type="button" data-skin-color="#5b3a1e" style="--swatch:#5b3a1e" aria-label="Tom escuro"></button>
-     <button type="button" data-skin-color="#3b2418" style="--swatch:#3b2418" aria-label="Tom bem escuro"></button>
+     <button type="button" data-skin-color="#d9a47d" style="--swatch:#d9a47d" aria-label="Moreno claro"></button>
+     <button type="button" data-skin-color="#bd8058" style="--swatch:#bd8058" aria-label="Moreno"></button>
+     <button type="button" data-skin-color="#a66a45" style="--swatch:#a66a45" aria-label="Moreno médio"></button>
+     <button type="button" data-skin-color="#87502f" style="--swatch:#87502f" aria-label="Moreno escuro"></button>
+     <button type="button" data-skin-color="#673b25" style="--swatch:#673b25" aria-label="Marrom escuro"></button>
+     <button type="button" data-skin-color="#452719" style="--swatch:#452719" aria-label="Marrom profundo"></button>
     </div>
    </div>
    <button id="appearanceBack" type="button" class="appearanceBack">VOLTAR</button>
@@ -5936,8 +5939,9 @@ function getCourtRig(team,index){
 function openWarmup(){
  matchParkedCars.visible=false;
  if(!lobbyRig){
+  const savedLook={};try{Object.assign(savedLook,JSON.parse(localStorage.getItem('street.playerAppearance')||'{}'))}catch{}
   lobbyRig=window.NetTestAvatar.create(false,{
-   name:'',team:'bare',bottom:'shorts',skin:'#5b3a1e',hs:15,bd:0,c2:'#353b4b'
+   name:'',team:'bare',bottom:'shorts',skin:savedLook.skin||'#5b3a1e',hs:Number.isInteger(savedLook.hs)?savedLook.hs:15,hc:savedLook.hc||'#050403',bd:0,c2:'#353b4b'
   });
   // Escala de vitrine: o personagem é o destaque do menu, não um atleta em campo.
   lobbyRig.g.scale.multiplyScalar(1.2);
@@ -5992,6 +5996,15 @@ function setupCourtPreview(){
   Object.assign(defaultPlayerLook,values);
   matchTestPlayers.forEach(player=>Object.assign(player,values));
   onlineTeamPartners.forEach(player=>Object.assign(player,values));
+  // Os rigs ficam em cache entre partidas; descarte-os para que a próxima
+  // entrada recrie os atletas com a aparência mais recente.
+  if(Array.isArray(matchCache)){
+   for(let i=0;i<matchCache.length;i++){
+    const rig=matchCache[i];
+    if(rig?.g?.parent)rig.g.parent.remove(rig.g);
+    matchCache[i]=null;
+   }
+  }
  }
  applyAppearanceToMatchLooks();
  function saveAppearance(){
