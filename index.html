@@ -824,8 +824,9 @@ function man(fd){
     const exposed=mesh(new C(.078,.066,.165,16,4,true),M.knee,0,-.3275,0,t,1,1,.94);exposed.name='Coxa_Visivel_'+q;exposedThighs.push(exposed);
     const k=G(t,0,-.41,0);mesh(Sp(.066),M.knee,0,0,fd*.012,k);mesh(lathe([[0,.046],[.20,.049],[.50,.062],[.72,.067],[1,.061]],.40,22,32),M.sk,0,-.40,0,k);mesh(Sp(.058),M.sk,0,-.1,-fd*.028,k,1,1.6,1);
     const b=G(k,0,-.40,0);b.scale.setScalar(1.15);const shoes=new THREE.Group();shoes.name="Chuteiras";b.add(shoes);shoeGroups.push(shoes);
-    mesh(Sp(.052,20,14),M.boot,0,-.03,fd*.04,shoes,1,.8,2.3);mesh(Sp(.045,14,10),M.boot,0,-.035,fd*.12,shoes,1,.7,1.2);mesh(Sp(.05,14,10),M.boot,0,-.012,-fd*.035,shoes);
-    mesh(new C(.05,.056,.05,16),M.boot,0,.015,-fd*.005,shoes);mesh(new THREE.BoxGeometry(.05,.012,.09),M.tongue,0,0,fd*.06,shoes);
+    mesh(Sp(.052,20,14),M.boot,0,-.03,fd*.04,shoes,1,.8,2.3);mesh(Sp(.045,14,10),M.boot,0,-.035,fd*.12,shoes,1,.7,1.2);
+    // Calcanhar mais baixo e compacto, sem o volume arredondado exagerado.
+    mesh(new C(.038,.044,.035,16),M.boot,0,.006,-fd*.018,shoes);mesh(new THREE.BoxGeometry(.05,.012,.09),M.tongue,0,0,fd*.06,shoes);
     [0,1,2].forEach(i=>mesh(new THREE.BoxGeometry(.056,.005,.008),M.white,0,.009,fd*(.035+i*.03),shoes));
     [-1,1].forEach(w=>mesh(new THREE.BoxGeometry(.004,.022,.1),M.bst,w*.049,-.03,fd*.03,shoes).rotation.x=-fd*.35);
     mesh(Sp(.05,18,8),M.sole,0,-.066,fd*.05,shoes,1.02,.2,2.6);
