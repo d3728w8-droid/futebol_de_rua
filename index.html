@@ -5343,7 +5343,7 @@ function receiveOnlineData(session,event,link,viaFast=false,viaRelay=false){
    &&Number.isInteger(m.slot)&&m.slot>=0&&m.slot<m.size*2&&['day','sunset','night'].includes(m.light)){
   session.limits=roomLimits(m.limits);session.endsAt=Number.isFinite(m.endsAt)?m.endsAt:0;
   session.localSlot=m.slot;
-  session.visuals=Array.isArray(m.visuals)?m.visuals:[];
+  session.visuals=m.visuals&&typeof m.visuals==='object'?m.visuals:[];
   applyOnlinePlayerVisuals(session,session.visuals);
   beginOnlineMatch(session,m.light);
   return;
