@@ -6067,14 +6067,21 @@ function setupCourtPreview(){
  const preview=$('courtPreview'),times=['day','sunset','night'];
  const buttons=['courtDay','courtSunset','courtNight'].map($);
  const playLocal=$('lobbyPlay'),localMenu=$('lobbyLocalMenu');
+ const visualButton=$('lobbyVisual'),visualMenu=$('lobbyVisualMenu');
+ const appearanceMenu=$('lobbyAppearanceMenu');
+ const appearanceButton=$('lobbyAppearance');
+ function closeVisualMenus(){
+  visualMenu.hidden=true;
+  appearanceMenu.hidden=true;
+  visualButton.setAttribute('aria-expanded','false');
+  appearanceButton.setAttribute('aria-expanded','false');
+ }
  function showLocal(open){
+  if(open)closeVisualMenus();
   localMenu.hidden=!open;
   playLocal.setAttribute?.('aria-expanded',String(open));
  }
  playLocal.onclick=()=>showLocal(localMenu.hidden);
- const visualButton=$('lobbyVisual'),visualMenu=$('lobbyVisualMenu');
- const appearanceMenu=$('lobbyAppearanceMenu');
- const appearanceButton=$('lobbyAppearance');
  const appearanceState={hs:15,hc:'#15100a',skin:'#5b3a1e'};
  try{
   const saved=JSON.parse(localStorage.getItem('street.playerAppearance')||'null');
@@ -6120,6 +6127,7 @@ function setupCourtPreview(){
   document.querySelectorAll('[data-skin-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.skinColor===appearanceState.skin)));
  }
  function openAppearance(){
+  showLocal(false);
   visualMenu.hidden=true;appearanceMenu.hidden=false;
   visualButton.setAttribute('aria-expanded','false');appearanceButton.setAttribute('aria-expanded','true');
   paintAppearanceChoices();
@@ -6135,6 +6143,9 @@ function setupCourtPreview(){
  document.querySelectorAll('[data-skin-color]').forEach(b=>b.onclick=()=>{appearanceState.skin=b.dataset.skinColor;saveAppearance();updateAppearancePreview();paintAppearanceChoices();});
  visualButton.onclick=()=>{
   const opening=visualMenu.hidden;
+  if(opening)showLocal(false);
+  appearanceMenu.hidden=true;
+  appearanceButton.setAttribute('aria-expanded','false');
   visualMenu.hidden=!opening;
   visualButton.setAttribute('aria-expanded',String(opening));
  };
