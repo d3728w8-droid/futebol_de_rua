@@ -3216,6 +3216,11 @@ function updatePlayerShadows(){
 const defaultPlayerLook={
  name:'',team:'bare',bottom:'shorts',skin:'#5b3a1e',hs:15,bd:0,c2:'#353b4b'
 };
+// Aparência isolada por aba: sessionStorage não é compartilhado entre abas.
+// Migra a escolha já salva apenas na primeira abertura desta aba.
+for(const key of ['street.playerAppearance','street.playerUniform']){
+ try{if(sessionStorage.getItem(key)===null){const saved=localStorage.getItem(key);if(saved!==null)sessionStorage.setItem(key,saved);}}catch{}
+}
 const onlineColor=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
 function normalizePlayerVisual(value){
  const appearance=value?.appearance&&typeof value.appearance==='object'?value.appearance:{};
@@ -3236,8 +3241,8 @@ function normalizePlayerVisual(value){
 }
 function readLocalPlayerVisual(){
  let appearance={},uniform={};
- try{appearance=JSON.parse(localStorage.getItem('street.playerAppearance')||'{}')||{};}catch{}
- try{uniform=JSON.parse(localStorage.getItem('street.playerUniform')||'{}')||{};}catch{}
+ try{appearance=JSON.parse(sessionStorage.getItem('street.playerAppearance')||'{}')||{};}catch{}
+ try{uniform=JSON.parse(sessionStorage.getItem('street.playerUniform')||'{}')||{};}catch{}
  return normalizePlayerVisual({appearance,uniform});
 }
 function collectOnlinePlayerVisuals(session){
@@ -6091,7 +6096,7 @@ function setupCourtPreview(){
  }
  applyAppearanceToMatchLooks();
  function saveAppearance(){
-  try{localStorage.setItem('street.playerAppearance',JSON.stringify(appearanceState));}catch{}
+  try{sessionStorage.setItem('street.playerAppearance',JSON.stringify(appearanceState));}catch{}
   applyAppearanceToMatchLooks();
  }
  function updateAppearancePreview(){
