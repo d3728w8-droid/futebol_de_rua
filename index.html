@@ -153,6 +153,10 @@
 #courtPreview.uniform-screen .uniformEditorHeading{color:#e9c77e;font-size:clamp(15px,1.8vw,21px);font-weight:950;letter-spacing:.08em}
 #courtPreview.uniform-screen .uniformEditorIntro{margin:0;color:#fff8e8;font-size:13px;line-height:1.5}
 #courtPreview.uniform-screen .uniformEditorGroup{display:grid;gap:10px}
+#courtPreview.uniform-screen .uniformCategoryTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#courtPreview.uniform-screen .uniformCategoryTabs button{min-height:42px;padding:7px 5px;border:1px solid #71847a;border-radius:7px;background:#24332d;color:#fff8e8;font-size:11px;font-weight:900;letter-spacing:.03em}
+#courtPreview.uniform-screen .uniformCategoryTabs button[aria-pressed="true"]{border-color:#e9c77e;background:#e9c77e;color:#17211e;box-shadow:0 0 0 1px #e9c77e}
+#courtPreview.uniform-screen .uniformEditorGroup[hidden]{display:none!important}
 #courtPreview.uniform-screen .uniformEditorGroup h3{margin:2px 0;color:#fff8e8;font-size:14px;letter-spacing:.12em}
 #courtPreview.uniform-screen .uniformPatternChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #courtPreview.uniform-screen .uniformPatternChoices button{min-height:44px;padding:8px 5px;border:1px solid #71847a;border-radius:7px;background:#24332d;color:#fff8e8;font-size:11px;font-weight:800}
@@ -254,7 +258,12 @@
   </div>
   <div id="lobbyUniformMenu" role="group" aria-label="Editor de uniforme" hidden>
    <div class="uniformEditorHeading">PERSONALIZAÇÃO DO UNIFORME</div>
-   <section class="uniformEditorGroup" aria-label="Modelo da camisa">
+   <div class="uniformCategoryTabs" role="group" aria-label="Partes do uniforme">
+    <button type="button" data-uniform-tab="shirt" aria-pressed="true">CAMISA / CALÇÃO</button>
+    <button type="button" data-uniform-tab="shoe" aria-pressed="false">CHUTEIRA</button>
+    <button type="button" data-uniform-tab="sock" aria-pressed="false">MEIÃO</button>
+   </div>
+   <section class="uniformEditorGroup" data-uniform-panel="shirt" aria-label="Camisa e calção">
     <h3>CAMISA</h3>
     <div class="uniformPatternChoices" role="group" aria-label="Estilo da camisa">
      <button type="button" data-shirt-pattern="0">Faixa vertical</button>
@@ -286,7 +295,7 @@
      </div>
     </div>
    </section>
-   <section class="uniformEditorGroup" aria-label="Cores da chuteira">
+   <section class="uniformEditorGroup" data-uniform-panel="shoe" aria-label="Cores da chuteira">
     <h3>CHUTEIRA</h3>
     <div class="uniformColorGroup"><span>Cor principal</span>
      <div class="uniformColorChoices" role="group" aria-label="Cor principal da chuteira">
@@ -311,7 +320,7 @@
      </div>
     </div>
    </section>
-   <section class="uniformEditorGroup" aria-label="Cor do meião">
+   <section class="uniformEditorGroup" data-uniform-panel="sock" aria-label="Cor do meião">
     <h3>MEIÃO</h3>
     <div class="uniformColorChoices" role="group" aria-label="Cores do meião">
      <button type="button" data-sock-color data-color="#ffffff" style="--swatch:#ffffff" aria-label="Branco"></button>
@@ -6316,6 +6325,14 @@ function setupCourtPreview(){
   visualButton.setAttribute('aria-expanded','false');appearanceButton.setAttribute('aria-expanded','false');
   updateUniformPreview();paintUniformChoices();
  };
+ const uniformTabs=[...document.querySelectorAll('[data-uniform-tab]')];
+ const uniformPanels=[...document.querySelectorAll('[data-uniform-panel]')];
+ uniformTabs.forEach(tab=>tab.onclick=()=>{
+  const category=tab.dataset.uniformTab;
+  uniformTabs.forEach(item=>item.setAttribute('aria-pressed',String(item===tab)));
+  uniformPanels.forEach(panel=>panel.hidden=panel.dataset.uniformPanel!==category);
+ });
+ uniformPanels.forEach(panel=>panel.hidden=panel.dataset.uniformPanel!=='shirt');
  document.querySelectorAll('[data-shirt-pattern]').forEach(b=>b.onclick=()=>{uniformState.shirtPattern=Number(b.dataset.shirtPattern);saveUniform();});
  document.querySelectorAll('[data-shirt-color]').forEach(b=>b.onclick=()=>{uniformState[b.dataset.shirtColor==='A'?'shirtA':'shirtB']=b.dataset.color;saveUniform();});
  document.querySelectorAll('[data-shoe-color]').forEach(b=>b.onclick=()=>{uniformState.shoeColor=b.dataset.color;saveUniform();});
