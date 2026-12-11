@@ -37,8 +37,8 @@
 #lobbySettings{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:2;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:9px;color:#ffe1a1;background:#17211ee8;border:1px solid #e9c77e9c;border-radius:9px;opacity:1;cursor:pointer;pointer-events:auto}
 #lobbySettings svg{width:24px;height:24px}
 #lobbyPlay:hover{background:#ffe1a1}
-#lobbyCustomizeLabel{position:absolute;left:auto;right:12vw;bottom:22vh;transform:none;padding:8px 15px;border:1px solid #e9c77e99;border-radius:5px;background:#17211ee8;color:#ffe1a1;font-size:14px;font-weight:900;letter-spacing:.08em;white-space:nowrap;text-shadow:0 2px 8px #000;pointer-events:none}
-@media(max-width:600px) and (orientation:portrait){#lobbyCustomizeLabel{right:5vw;bottom:25vh;font-size:12px;padding:7px 12px}}
+#lobbyCustomizeLabel{position:absolute;left:auto;right:5vw;bottom:8vh;transform:none;padding:9px 16px;border:1px solid #e9c77eaa;border-radius:6px;background:#17211ef0;color:#ffe1a1;font-size:clamp(12px,1.25vw,16px);font-weight:900;letter-spacing:.09em;white-space:nowrap;text-shadow:0 2px 8px #000;box-shadow:0 8px 24px #0006;pointer-events:none}
+@media(max-width:600px) and (orientation:portrait){#lobbyCustomizeLabel{right:4vw;bottom:8vh;font-size:11px;padding:7px 10px;letter-spacing:.06em}}
 #lobbyMultiplayer{display:flex;align-items:center;justify-content:space-between;width:min(100%,255px);margin:6px 0 0;padding:11px 15px;border:1px solid #e9c77e9c;border-radius:5px;background:#17211ee8;color:#ffe1a1;font-size:15px;font-weight:800;text-align:left}
 #lobbyMultiplayer:hover,#lobbyMultiplayer:focus-visible{background:#293832;border-color:#ffe1a1}
 #onlineLobby{box-sizing:border-box;width:min(400px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:20px;color:#fff8e8;background:#172522;border:1px solid #e9c77e66;border-radius:14px;box-shadow:0 14px 48px #0009}
@@ -5849,12 +5849,20 @@ function setupOnlineLobby(){
 setupOnlineLobby();
 
 const lobbyWarmup=new T.Group();
-lobbyWarmup.name='Aquecimento_do_lobby';
-const lobbyHome=new T.Vector3(2.35,groundY,-3.05);
+lobbyWarmup.name='Modelo_3D_de_personalizacao';
+// Posição relativa à câmera: o personagem fica no primeiro plano, à direita,
+// separado visualmente da quadra e alinhado com o rótulo de personalização.
+const lobbyHome=new T.Vector3(11.7,groundY,-.6);
 const lobbyBall=football.clone(),lobbyShade=ballShadow.clone();
 lobbyBall.castShadow=false;
 lobbyWarmup.add(lobbyBall,lobbyShade);
-let lobbyRig=null,lobbyClock=0,lobbyPoseAt=-1;
+// Pequena base de apresentação, com poucas geometrias estáticas.
+const lobbyPedestal=new T.Mesh(new T.CylinderGeometry(1.02,1.10,.10,32),new T.MeshStandardMaterial({color:0x18231f,roughness:.72,metalness:.18}));
+lobbyPedestal.position.set(lobbyHome.x,groundY+.035,lobbyHome.z);lobbyPedestal.receiveShadow=false;lobbyPedestal.castShadow=false;
+const lobbyRim=new T.Mesh(new T.TorusGeometry(1.02,.025,6,40),new T.MeshStandardMaterial({color:0xe9c77e,roughness:.42,metalness:.42}));
+lobbyRim.rotation.x=-Math.PI/2;lobbyRim.position.set(lobbyHome.x,groundY+.09,lobbyHome.z);lobbyRim.castShadow=false;
+lobbyWarmup.add(lobbyPedestal,lobbyRim);
+let lobbyRig=null,lobbyClock=0,lobbyPoseAt=-1,lobbyAutoYaw=.91,lobbyManualUntil=0,lobbyPointer=null;
 const lobbyLoose=new T.Vector3();
 function getCourtRig(team,index){
  const slot=team*3+index;
@@ -5872,8 +5880,8 @@ function openWarmup(){
  });
  lobbyWarmup.add(lobbyRig.g);
  lobbyRig.g.visible=true;setRigGameplayDetail(lobbyRig,mobileGraphics);
- lobbyRig.g.position.copy(lobbyHome);lobbyRig.g.rotation.set(0,.91,0);
- lobbyClock=0;lobbyPoseAt=-1;
+ lobbyRig.g.position.copy(lobbyHome);lobbyAutoYaw=.91;lobbyRig.g.rotation.set(0,lobbyAutoYaw,0);
+ lobbyClock=0;lobbyPoseAt=-1;lobbyManualUntil=0;lobbyPointer=null;
  world.add(lobbyWarmup);
  animateWarmup(0);
 }
@@ -5886,29 +5894,33 @@ function closeWarmup(){
   lobbyRig.g.userData.passShot=false;lobbyRig.g.userData.runningShot=false;
   window.NetTestAvatar.pose(lobbyRig,0,false,false,-1,-1,false);
  }
+ lobbyPointer=null;
 }
 function animateWarmup(dt){
  if(!lobbyRig)return;
  lobbyClock+=dt;
- const cycle=5.2,juggleDuration=3.25,phaseTime=lobbyClock%cycle;
- const ball=lobbyBall.position;
- lobbyRig.g.position.copy(lobbyHome);lobbyRig.g.rotation.y=.91;
+ // O giro é contínuo e independente do ciclo dos pés; arrastar pausa o giro automático.
+ if(performance.now()>lobbyManualUntil)lobbyAutoYaw+=dt*.34;
+ const cycle=5.8,juggleDuration=3.85,phaseTime=lobbyClock%cycle;
+ const angle=lobbyAutoYaw,si=Math.sin(angle),co=Math.cos(angle),ball=lobbyBall.position;
+ lobbyRig.g.position.copy(lobbyHome);lobbyRig.g.position.y+=.09;lobbyRig.g.rotation.set(0,angle,0);
  if(phaseTime<juggleDuration){
-  const tap=phaseTime%0.72,leg=Math.floor(phaseTime/0.72)%2;
-  ball.set(lobbyHome.x+Math.sin(.91)*.52+(leg?-.10:.10),groundY+ballRadius+4*(tap/.72)*(1-tap/.72)*.72,lobbyHome.z+Math.cos(.91)*.52);
-  lobbyBall.rotation.x+=dt*2.4;
-  window.NetTestAvatar.juggle(lobbyRig,Math.min(.359,tap*.5),leg,ball,ballRadius);
+  const tap=phaseTime%.64,leg=Math.floor(phaseTime/.64)%2;
+  // Alterna os pés; a bola sobe e desce acompanhando cada toque.
+  const localX=leg?-.105:.105,localZ=.53;
+  const lift=4*(tap/.64)*(1-tap/.64)*.68;
+  ball.set(lobbyHome.x+localX*co+localZ*si,groundY+.09+ballRadius+lift,lobbyHome.z-localX*si+localZ*co);
+  lobbyBall.rotation.x+=dt*2.8;
+  window.NetTestAvatar.juggle(lobbyRig,Math.min(.319,tap*.5),leg,ball,ballRadius);
  }else{
-  // Pausa de pose: o jogador descansa com a bola junto ao pé.
-  const target=lobbyLoose.set(lobbyHome.x+Math.sin(.91)*.52,groundY+ballRadius,lobbyHome.z+Math.cos(.91)*.52);
+  // Pausa curta: o pé repousa sobre a bola antes de recomeçar as embaixadinhas.
+  const target=lobbyLoose.set(lobbyHome.x+.53*si,groundY+.09+ballRadius,lobbyHome.z+.53*co);
   window.NetTestAvatar.volley(lobbyRig,1.2,target,0,0,false,false);
-  ball.copy(target);
-  lobbyBall.rotation.set(0,0,0);
+  ball.copy(target);lobbyBall.rotation.set(0,0,0);
  }
- lobbyShade.position.set(ball.x,groundY+.004,ball.z);
+ lobbyShade.position.set(ball.x,groundY+.094,ball.z);
  lobbyRig.g.updateMatrixWorld(true);
 }
-
 function setupCourtPreview(){
  const preview=$('courtPreview'),times=['day','sunset','night'];
  const buttons=['courtDay','courtSunset','courtNight'].map($);
@@ -5934,23 +5946,26 @@ function setupCourtPreview(){
   openWarmup();preview.hidden=false;$('modeLobby').hidden=true;showLocal(false);syncLobbyMusic();
   select(index);
  }
- function bindSwipe(surface){
+ function bindModelRotation(surface){
   surface.addEventListener?.('pointerdown',e=>{
-   if(match||gesture||e.target?.closest?.('button'))return;
-   gesture={id:e.pointerId,x:e.clientX,y:e.clientY};
-   surface.setPointerCapture?.(e.pointerId);
-  });
-  surface.addEventListener?.('pointerup',e=>{
-   if(gesture?.id!==e.pointerId)return;
-   const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
-   gesture=null;
-   if(!match&&Math.abs(dx)>=36&&Math.abs(dx)>Math.abs(dy)*1.25)select(index+(dx<0?1:-1));
-  });
-  for(const type of ['pointercancel','lostpointercapture']){
-   surface.addEventListener?.(type,e=>{if(gesture?.id===e.pointerId)gesture=null;});
-  }
+   if(match||lobbyPointer!==null||e.target?.closest?.('button')||e.clientX<innerWidth*.48)return;
+   lobbyPointer={id:e.pointerId,x:e.clientX};lobbyManualUntil=performance.now()+1800;
+   try{surface.setPointerCapture?.(e.pointerId)}catch{}
+   e.preventDefault();
+  },{passive:false});
+  surface.addEventListener?.('pointermove',e=>{
+   if(lobbyPointer?.id!==e.pointerId)return;
+   const dx=e.clientX-lobbyPointer.x;lobbyPointer.x=e.clientX;
+   lobbyAutoYaw+=dx*.012;lobbyManualUntil=performance.now()+1800;
+   if(lobbyRig)lobbyRig.g.rotation.y=lobbyAutoYaw;
+   e.preventDefault();
+  },{passive:false});
+  const finish=e=>{if(lobbyPointer?.id===e.pointerId){lobbyPointer=null;lobbyManualUntil=performance.now()+1800}};
+  surface.addEventListener?.('pointerup',finish);
+  surface.addEventListener?.('pointercancel',finish);
+  surface.addEventListener?.('lostpointercapture',finish);
  }
- bindSwipe(renderer.domElement);bindSwipe(preview);
+ bindModelRotation(renderer.domElement);
  preview.addEventListener?.('keydown',e=>{
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
    e.preventDefault();e.stopPropagation();
