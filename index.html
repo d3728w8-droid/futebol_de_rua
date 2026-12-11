@@ -837,8 +837,9 @@ function setLook(m,lk){
     if(style===0||style===2){
       const colors=[],hairColor=new THREE.Color(lk.hc),skinColor=new THREE.Color(lk.skin);
       for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
-        const t=j/rows,phi=i/cols*Math.PI*2,side=Math.abs(Math.sin(phi)),fade=Math.max(0,(t-.45)/.55)*side*.85;
-        const c=style===2?skinColor:hairColor.clone().lerp(skinColor,fade);colors.push(c.r,c.g,c.b);
+        const t=j/rows,phi=i/cols*Math.PI*2,side=Math.abs(Math.sin(phi));
+        const fade=style===2?side*(.22+.30*Math.max(0,(t-.18)/.82)):Math.max(0,(t-.45)/.55)*side*.85;
+        const c=hairColor.clone().lerp(skinColor,fade);colors.push(c.r,c.g,c.b);
       }
       geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
       const mat=M.hair.clone();mat.color.set('#ffffff');mat.vertexColors=true;const capMesh=HM(geo);capMesh.material=mat;capMesh.userData.ownedHairMaterial=true;
@@ -858,21 +859,22 @@ function setLook(m,lk){
     // Linha frontal irregular com fios curtos, sem cobrir sobrancelhas ou olhos.
     if(style!==7&&style!==2)for(let i=0;i<22;i++){const phi=-1.4+i/21*2.8,theta=edge(phi);strandPath([scalp(theta-.06,phi,.001),scalp(theta-.015,phi,.0012),scalp(theta+.012+rng()*.015,phi,.0006)],.00045)}
     if(style===2){
-      // Moicano clássico: faixa de cabelo assentada no couro cabeludo, com topo baixo e arredondado.
+      // Moicano mais alto, integrado ao couro cabeludo e prolongado até a nuca.
+      // As duas extremidades afinam progressivamente para não formar pontas tubulares.
       const crown=(x,z)=>{
-        const q=Math.max(.06,1-(x/.132)**2-(z/.114)**2);
+        const q=Math.max(.025,1-(x/.132)**2-(z/.132)**2);
         return .122*Math.sqrt(q)-.008;
       };
       const profile=(t,u)=>{
-        const z=.080-.180*t;
-        const taper=Math.pow(Math.max(.02,Math.sin(Math.PI*t)),.48);
-        const width=(.026+.008*taper)*(.62+.38*taper);
+        const z=.088-.226*t;
+        const taper=Math.pow(Math.max(.001,Math.sin(Math.PI*t)),.72);
+        const width=.0025+.0335*taper;
         const x=u*width;
         const edge=Math.max(0,1-u*u);
-        const lift=(.024+.010*taper)*Math.pow(edge,.72);
-        return new THREE.Vector3(x,crown(x,z)+.0015+lift,fd*z);
+        const lift=(.001+.047*Math.pow(edge,.78))*Math.pow(taper,.48);
+        return new THREE.Vector3(x,crown(x,z)+.001+lift,fd*z);
       };
-      const verts=[],uv=[],indices=[],rows=44,cols=16;
+      const verts=[],uv=[],indices=[],rows=52,cols=20;
       for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
         const p=profile(j/rows,i/cols*2-1);
         verts.push(p.x,p.y,p.z);uv.push(i/cols,j/rows);
@@ -887,15 +889,15 @@ function setLook(m,lk){
       geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
       geo.setIndex(indices);geo.computeVertexNormals();
       const strip=HM(geo);strip.name='Moicano_Faixa_Central_Natural';strip.material=M.hair.clone();strip.material.side=THREE.DoubleSide;strip.userData.ownedHairMaterial=true;
-      // Poucos fios discretos acompanham a direção do penteado, sem criar pontas artificiais.
-      for(let i=0;i<9;i++){
-        const u=(i/8)*1.1-.55,points=[];
+      // Fios curtos no corpo da faixa; deixam as pontas livres e naturalmente afiladas.
+      for(let i=0;i<11;i++){
+        const u=(i/10)*.92-.46,points=[];
         for(let j=0;j<=10;j++){
-          const p=profile(.08+j/10*.84,u);
-          p.y+=.0008;
+          const p=profile(.16+j/10*.68,u);
+          p.y+=.0009;
           points.push(p);
         }
-        strandPath(points,.00035);
+        strandPath(points,.00038);
       }
     }    if(style===5){
       const center=new THREE.Vector3(0,.075,-fd*.096);
