@@ -136,6 +136,38 @@
 #onlineLobby [hidden]{display:none!important}#modePicker{display:flex;gap:8px}#modePicker button{flex:1}#quickSearch,#cancelSearch{margin-top:10px;width:100%}
 
 </style>
+<style>
+/* Tela exclusiva de aparência: painel à esquerda e atleta à direita, sem cenário novo. */
+#courtPreview.appearance-screen::before{background:linear-gradient(90deg,#101714f7 0%,#101714e8 38%,#10171470 61%,#10171424 100%)}
+#courtPreview.appearance-screen #lobbySettings,
+#courtPreview.appearance-screen .lobbyTitle,
+#courtPreview.appearance-screen #lobbyPlay,
+#courtPreview.appearance-screen #lobbyMultiplayer,
+#courtPreview.appearance-screen #lobbyVisual,
+#courtPreview.appearance-screen #lobbyVisualMenu,
+#courtPreview.appearance-screen #lobbyLocalMenu,
+#courtPreview.appearance-screen #courtTimes,
+#courtPreview.appearance-screen #lobbyCustomizeLabel{display:none!important}
+#courtPreview.appearance-screen .lobbyContent{left:max(4vw,env(safe-area-inset-left));right:auto;top:50%;bottom:auto;transform:translateY(-50%);width:min(390px,40vw);max-height:88vh;overflow-y:auto}
+#courtPreview.appearance-screen #lobbyAppearanceMenu{display:grid;width:100%;box-sizing:border-box;gap:9px;margin:0;padding:clamp(14px,2vw,24px);background:linear-gradient(145deg,#172622f5,#101916f2);border:1px solid #e9c77e9c;border-radius:12px;box-shadow:0 18px 50px #0008}
+#courtPreview.appearance-screen #lobbyAppearanceMenu::before{content:"PERSONALIZAÇÃO DO JOGADOR";display:block;padding:0 0 8px;color:#e9c77e;font-size:clamp(15px,1.8vw,21px);font-weight:950;letter-spacing:.08em}
+#courtPreview.appearance-screen .appearanceGroup>button{padding:13px 14px;font-size:14px}
+#courtPreview.appearance-screen .appearanceChoices button{padding:11px;font-size:12px}
+#courtPreview.appearance-screen .appearanceSwatches{gap:11px;padding:5px 3px}
+#courtPreview.appearance-screen .appearanceSwatches button{width:31px;height:31px}
+#courtPreview.appearance-screen .appearanceBack{width:100%;margin-top:5px;padding:12px;background:#e9c77e;color:#17211e;border:0;font-size:13px;font-weight:900}
+@media(max-width:600px) and (orientation:portrait){
+ #courtPreview.appearance-screen::before{background:linear-gradient(180deg,#10171410 0%,#10171425 54%,#101714f5 61%,#101714ff 100%)}
+ #courtPreview.appearance-screen .lobbyContent{left:4vw;right:4vw;top:auto;bottom:max(8px,env(safe-area-inset-bottom));transform:none;width:auto;max-height:38vh;overflow-y:auto}
+ #courtPreview.appearance-screen #lobbyAppearanceMenu{gap:6px;padding:10px}
+ #courtPreview.appearance-screen #lobbyAppearanceMenu::before{padding-bottom:4px;font-size:13px}
+ #courtPreview.appearance-screen .appearanceGroup>button{padding:9px 11px;font-size:12px}
+ #courtPreview.appearance-screen .appearanceChoices button{padding:8px;font-size:11px}
+ #courtPreview.appearance-screen .appearanceSwatches{gap:8px;margin:5px 2px}
+ #courtPreview.appearance-screen .appearanceSwatches button{width:25px;height:25px}
+ #courtPreview.appearance-screen .appearanceBack{padding:9px}
+}
+</style>
 <section id="courtPreview" aria-label="Prévia da quadra" hidden>
  <button id="lobbySettings" type="button" aria-label="Configurações do lobby" aria-haspopup="dialog" aria-controls="keyboardGuide"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m10 3-.6 2.5-2 .9L5.2 5 3 7.2l1.4 2.2-.9 2L1 12l.6 3 2.6.2 1.2 1.7-.7 2.5 2.6 1.6 1.9-1.7 2.1.2 1.4 2.2 2.9-.7.2-2.6 1.7-1.2 2.5.7 1.6-2.6-1.7-1.9.2-2.1L22 9.9l-.7-2.9-2.6-.2-1.2-1.7.7-2.5L15.6 1l-1.9 1.7-2.1-.2Z" transform="translate(1 1) scale(.92)"/><circle cx="12" cy="12" r="3.2"/></svg></button>
  <div class="lobbyContent">
@@ -6073,6 +6105,7 @@ function setupCourtPreview(){
  function closeVisualMenus(){
   visualMenu.hidden=true;
   appearanceMenu.hidden=true;
+  preview.classList.remove('appearance-screen');
   visualButton.setAttribute('aria-expanded','false');
   appearanceButton.setAttribute('aria-expanded','false');
  }
@@ -6129,11 +6162,16 @@ function setupCourtPreview(){
  function openAppearance(){
   showLocal(false);
   visualMenu.hidden=true;appearanceMenu.hidden=false;
+  preview.classList.add('appearance-screen');
   visualButton.setAttribute('aria-expanded','false');appearanceButton.setAttribute('aria-expanded','true');
   paintAppearanceChoices();
  }
  appearanceButton.onclick=openAppearance;
- $('appearanceBack').onclick=()=>{appearanceMenu.hidden=true;visualMenu.hidden=false;appearanceButton.setAttribute('aria-expanded','false');visualButton.setAttribute('aria-expanded','true');};
+ $('appearanceBack').onclick=()=>{
+  appearanceMenu.hidden=true;visualMenu.hidden=false;
+  preview.classList.remove('appearance-screen');
+  appearanceButton.setAttribute('aria-expanded','false');visualButton.setAttribute('aria-expanded','true');
+ };
  for(const [buttonId,panelId] of [['appearanceHair','appearanceHairStyles'],['appearanceHairColor','appearanceHairColors'],['appearanceSkin','appearanceSkinColors']]){
   const button=$(buttonId),panel=$(panelId);
   button.onclick=()=>{const opening=panel.hidden;panel.hidden=!opening;button.setAttribute('aria-expanded',String(opening));};
@@ -6145,6 +6183,7 @@ function setupCourtPreview(){
   const opening=visualMenu.hidden;
   if(opening)showLocal(false);
   appearanceMenu.hidden=true;
+  preview.classList.remove('appearance-screen');
   appearanceButton.setAttribute('aria-expanded','false');
   visualMenu.hidden=!opening;
   visualButton.setAttribute('aria-expanded',String(opening));
@@ -6162,12 +6201,14 @@ function setupCourtPreview(){
  function show(){
   closeOnlineRoom();leaveMatch();configureMatchGraphics();free=false;drag=null;gesture=null;
   target.set(0,.3,0);yaw=.91;pitch=.61;
-  openWarmup();preview.hidden=false;$('modeLobby').hidden=true;showLocal(false);appearanceMenu.hidden=true;visualMenu.hidden=true;visualButton.setAttribute('aria-expanded','false');appearanceButton.setAttribute('aria-expanded','false');syncLobbyMusic();
+  openWarmup();preview.hidden=false;preview.classList.remove('appearance-screen');$('modeLobby').hidden=true;showLocal(false);appearanceMenu.hidden=true;visualMenu.hidden=true;visualButton.setAttribute('aria-expanded','false');appearanceButton.setAttribute('aria-expanded','false');syncLobbyMusic();
   select(index);
  }
  function bindModelRotation(surface){
   surface.addEventListener?.('pointerdown',e=>{
-   if(match||lobbyPointer!==null||e.target?.closest?.('button')||e.clientX<innerWidth*.48)return;
+   const appearanceView=$('courtPreview').classList.contains('appearance-screen');
+   const portrait=appearanceView&&innerWidth<=600&&innerHeight>innerWidth;
+   if(match||lobbyPointer!==null||e.target?.closest?.('button')||(portrait?e.clientY>innerHeight*.58:e.clientX<(appearanceView?innerWidth*.48:innerWidth*.48)))return;
    lobbyPointer={id:e.pointerId,x:e.clientX};lobbyManualUntil=performance.now()+1800;
    try{surface.setPointerCapture?.(e.pointerId)}catch{}
    e.preventDefault();
@@ -6278,10 +6319,15 @@ function frame(t){requestAnimationFrame(frame);const frameTime=(t-last)/1000||0,
 }else if(free){const speed=dt*(keys.ShiftLeft?12:5),f=new T.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),r=new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw));if(keys.KeyW||keys.ArrowUp)camera.position.addScaledVector(f,speed);if(keys.KeyS||keys.ArrowDown)camera.position.addScaledVector(f,-speed);if(keys.KeyD||keys.ArrowRight)camera.position.addScaledVector(r,speed);if(keys.KeyA||keys.ArrowLeft)camera.position.addScaledVector(r,-speed);if(keys.Space)camera.position.y+=speed;if(keys.ControlLeft)camera.position.y=Math.max(.4,camera.position.y-speed);camera.lookAt(camera.position.clone().add(new T.Vector3(-Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch))))}else{camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*distance,target.y+Math.sin(pitch)*distance,target.z+Math.cos(yaw)*Math.cos(pitch)*distance);camera.lookAt(target)}updateMatchVisibility();
  renderer.render(scene,camera);
  if(!match&&lobbyWarmup.parent&&!$('courtPreview').hidden){
-  const canvas=renderer.domElement,scaleX=canvas.width/Math.max(1,innerWidth),scaleY=canvas.height/Math.max(1,innerHeight);
-  const vx=Math.floor(innerWidth*.48*scaleX),vw=Math.max(1,canvas.width-vx),vh=canvas.height;
+  const canvas=renderer.domElement,scaleX=canvas.width/Math.max(1,innerWidth);
+  const appearanceView=$('courtPreview').classList.contains('appearance-screen');
+  const portrait=appearanceView&&innerWidth<=600&&innerHeight>innerWidth;
+  const vx=portrait?0:Math.floor(innerWidth*.48*scaleX);
+  const vy=portrait?Math.floor(canvas.height*.40):0;
+  const vw=portrait?canvas.width:Math.max(1,canvas.width-vx);
+  const vh=portrait?Math.max(1,Math.floor(canvas.height*.60)):canvas.height;
   lobbyPreviewCamera.aspect=vw/vh;lobbyPreviewCamera.updateProjectionMatrix();
-  renderer.setScissorTest(true);renderer.setViewport(vx,0,vw,vh);renderer.setScissor(vx,0,vw,vh);
+  renderer.setScissorTest(true);renderer.setViewport(vx,vy,vw,vh);renderer.setScissor(vx,vy,vw,vh);
   renderer.autoClear=false;renderer.clearDepth();renderer.render(lobbyPreviewScene,lobbyPreviewCamera);renderer.autoClear=true;renderer.setScissorTest(false);
   renderer.setViewport(0,0,canvas.width,canvas.height);
  }
