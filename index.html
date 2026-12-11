@@ -74,6 +74,18 @@
 #lobbyVisualMenu button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:4px;background:#ffffff12;color:#fff8e8;text-align:left;font-size:13px;font-weight:800;letter-spacing:.04em}
 #lobbyVisualMenu button:hover,#lobbyVisualMenu button:focus-visible{background:#e9c77e;color:#171b17}
 #lobbyVisualMenu svg{width:21px;height:21px;flex:none}
+#lobbyAppearanceMenu{display:grid;gap:7px;width:min(100%,255px);margin-top:5px;padding:7px;background:#141c19ed;border:1px solid #fff4;border-radius:7px}
+#lobbyAppearanceMenu[hidden],.appearanceChoices[hidden],.appearanceSwatches[hidden]{display:none}
+.appearanceGroup>button,.appearanceChoices button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:9px 10px;border:0;border-radius:4px;background:#ffffff12;color:#fff8e8;text-align:left;font-size:12px;font-weight:800;letter-spacing:.035em}
+.appearanceGroup>button:hover,.appearanceChoices button:hover,.appearanceBack:hover{background:#e9c77e;color:#171b17}
+.appearanceChoices{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px}
+.appearanceChoices button{font-size:11px}
+.appearanceSwatches{display:flex;flex-wrap:wrap;gap:8px;margin:7px 2px 3px}
+.appearanceSwatches button{width:27px;height:27px;padding:0;border:2px solid #ffffff9c;border-radius:50%;background:var(--swatch);box-shadow:0 1px 4px #0008}
+.appearanceSwatches button[aria-pressed="true"]{outline:2px solid #ffe1a1;outline-offset:3px}
+.appearanceChoices button[aria-pressed="true"]{background:#e9c77e;color:#171b17}
+.appearanceBack{padding:8px 10px;border:1px solid #ffffff35;border-radius:4px;background:#ffffff12;color:#fff8e8;font-size:11px;font-weight:800}
+
 
 #courtTimes{position:absolute;right:max(4vw,env(safe-area-inset-right));bottom:max(5vh,env(safe-area-inset-bottom));display:flex;gap:4px;padding:4px;border:1px solid #fff4;background:#171e1be8;border-radius:8px;pointer-events:auto;touch-action:pan-y}
 #courtTimes button{padding:8px 12px;border:0;border-radius:4px;color:#fff;background:transparent;white-space:nowrap}
@@ -132,6 +144,40 @@
   <div id="lobbyVisualMenu" role="group" aria-label="Personalização visual" hidden>
    <button id="lobbyAppearance" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 21v-1.5a7 7 0 0 1 14 0V21"/></svg> APARÊNCIA</button>
    <button id="lobbyUniform" type="button"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m10 5 6 3 6-3 7 5-4 6-3-2v13H10V14l-3 2-4-6 7-5Z"/><path d="M12 6c0 3 8 3 8 0"/></svg> UNIFORME</button>
+  </div>
+  <div id="lobbyAppearanceMenu" role="group" aria-label="Editor de aparência" hidden>
+   <div class="appearanceGroup">
+    <button id="appearanceHair" type="button" aria-expanded="false">CABELO <span aria-hidden="true">›</span></button>
+    <div id="appearanceHairStyles" class="appearanceChoices" hidden>
+     <button type="button" data-hair-style="0">Baixinho</button>
+     <button type="button" data-hair-style="2">Penteado</button>
+     <button type="button" data-hair-style="5">Topete</button>
+     <button type="button" data-hair-style="8">Cacheado</button>
+    </div>
+   </div>
+   <div class="appearanceGroup">
+    <button id="appearanceHairColor" type="button" aria-expanded="false">COR DO CABELO <span aria-hidden="true">›</span></button>
+    <div id="appearanceHairColors" class="appearanceSwatches" hidden>
+     <button type="button" data-hair-color="#15100a" style="--swatch:#15100a" aria-label="Preto"></button>
+     <button type="button" data-hair-color="#38251b" style="--swatch:#38251b" aria-label="Castanho escuro"></button>
+     <button type="button" data-hair-color="#754c2c" style="--swatch:#754c2c" aria-label="Castanho"></button>
+     <button type="button" data-hair-color="#c49a55" style="--swatch:#c49a55" aria-label="Loiro"></button>
+     <button type="button" data-hair-color="#a9a9a9" style="--swatch:#a9a9a9" aria-label="Grisalho"></button>
+     <button type="button" data-hair-color="#eeeeee" style="--swatch:#eeeeee" aria-label="Branco"></button>
+    </div>
+   </div>
+   <div class="appearanceGroup">
+    <button id="appearanceSkin" type="button" aria-expanded="false">PELE <span aria-hidden="true">›</span></button>
+    <div id="appearanceSkinColors" class="appearanceSwatches" hidden>
+     <button type="button" data-skin-color="#f1c7a5" style="--swatch:#f1c7a5" aria-label="Tom claro"></button>
+     <button type="button" data-skin-color="#d99b70" style="--swatch:#d99b70" aria-label="Tom médio claro"></button>
+     <button type="button" data-skin-color="#b9784f" style="--swatch:#b9784f" aria-label="Tom médio"></button>
+     <button type="button" data-skin-color="#8b5638" style="--swatch:#8b5638" aria-label="Tom médio escuro"></button>
+     <button type="button" data-skin-color="#5b3a1e" style="--swatch:#5b3a1e" aria-label="Tom escuro"></button>
+     <button type="button" data-skin-color="#3b2418" style="--swatch:#3b2418" aria-label="Tom bem escuro"></button>
+    </div>
+   </div>
+   <button id="appearanceBack" type="button" class="appearanceBack">VOLTAR</button>
   </div>
   <div id="lobbyLocalMenu" role="group" aria-label="Modos locais" hidden>
    <button id="lobbyTrain" type="button">Treino livre</button>
@@ -5934,6 +5980,48 @@ function setupCourtPreview(){
  }
  playLocal.onclick=()=>showLocal(localMenu.hidden);
  const visualButton=$('lobbyVisual'),visualMenu=$('lobbyVisualMenu');
+ const appearanceMenu=$('lobbyAppearanceMenu');
+ const appearanceButton=$('lobbyAppearance');
+ const appearanceState={hs:15,hc:'#15100a',skin:'#5b3a1e'};
+ try{
+  const saved=JSON.parse(localStorage.getItem('street.playerAppearance')||'null');
+  if(saved&&[0,2,5,8].includes(saved.hs)&&/^#[0-9a-f]{6}$/i.test(saved.hc||'')&&/^#[0-9a-f]{6}$/i.test(saved.skin||''))Object.assign(appearanceState,saved);
+ }catch{}
+ function saveAppearance(){
+  try{localStorage.setItem('street.playerAppearance',JSON.stringify(appearanceState));}catch{}
+ }
+ function updateAppearancePreview(){
+  if(!lobbyRig)return;
+  const old=lobbyRig;
+  const look={name:'',team:'bare',bottom:'shorts',skin:appearanceState.skin,hs:appearanceState.hs,hc:appearanceState.hc,bd:0,c2:'#353b4b'};
+  const next=window.NetTestAvatar.create(false,look);
+  next.g.scale.multiplyScalar(1.2);
+  next.g.position.copy(lobbyHome);next.g.rotation.set(0,lobbyAutoYaw,0);
+  if(old.g.parent)old.g.parent.remove(old.g);
+  lobbyRig=next;
+  if(lobbyPreviewScene.children.includes(lobbyWarmup))lobbyWarmup.add(next.g);
+  next.g.visible=true;setRigGameplayDetail(next,mobileGraphics);
+  next.g.updateMatrixWorld(true);
+ }
+ function paintAppearanceChoices(){
+  document.querySelectorAll('[data-hair-style]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.hairStyle)===appearanceState.hs)));
+  document.querySelectorAll('[data-hair-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.hairColor===appearanceState.hc)));
+  document.querySelectorAll('[data-skin-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.skinColor===appearanceState.skin)));
+ }
+ function openAppearance(){
+  visualMenu.hidden=true;appearanceMenu.hidden=false;
+  visualButton.setAttribute('aria-expanded','false');appearanceButton.setAttribute('aria-expanded','true');
+  paintAppearanceChoices();
+ }
+ appearanceButton.onclick=openAppearance;
+ $('appearanceBack').onclick=()=>{appearanceMenu.hidden=true;visualMenu.hidden=false;appearanceButton.setAttribute('aria-expanded','false');visualButton.setAttribute('aria-expanded','true');};
+ for(const [buttonId,panelId] of [['appearanceHair','appearanceHairStyles'],['appearanceHairColor','appearanceHairColors'],['appearanceSkin','appearanceSkinColors']]){
+  const button=$(buttonId),panel=$(panelId);
+  button.onclick=()=>{const opening=panel.hidden;panel.hidden=!opening;button.setAttribute('aria-expanded',String(opening));};
+ }
+ document.querySelectorAll('[data-hair-style]').forEach(b=>b.onclick=()=>{appearanceState.hs=Number(b.dataset.hairStyle);saveAppearance();updateAppearancePreview();paintAppearanceChoices();});
+ document.querySelectorAll('[data-hair-color]').forEach(b=>b.onclick=()=>{appearanceState.hc=b.dataset.hairColor;saveAppearance();updateAppearancePreview();paintAppearanceChoices();});
+ document.querySelectorAll('[data-skin-color]').forEach(b=>b.onclick=()=>{appearanceState.skin=b.dataset.skinColor;saveAppearance();updateAppearancePreview();paintAppearanceChoices();});
  visualButton.onclick=()=>{
   const opening=visualMenu.hidden;
   visualMenu.hidden=!opening;
@@ -5952,7 +6040,7 @@ function setupCourtPreview(){
  function show(){
   closeOnlineRoom();leaveMatch();configureMatchGraphics();free=false;drag=null;gesture=null;
   target.set(0,.3,0);yaw=.91;pitch=.61;
-  openWarmup();preview.hidden=false;$('modeLobby').hidden=true;showLocal(false);syncLobbyMusic();
+  openWarmup();preview.hidden=false;$('modeLobby').hidden=true;showLocal(false);appearanceMenu.hidden=true;visualMenu.hidden=true;visualButton.setAttribute('aria-expanded','false');appearanceButton.setAttribute('aria-expanded','false');syncLobbyMusic();
   select(index);
  }
  function bindModelRotation(surface){
