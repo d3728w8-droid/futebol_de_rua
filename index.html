@@ -6041,9 +6041,11 @@ const lobbyWarmup=new T.Group();
 lobbyWarmup.name='Modelo_3D_Preview_Personalizar';
 // Cena isolada: a câmera de personalização nunca altera o enquadramento da quadra.
 const lobbyPreviewScene=new T.Scene();
-lobbyPreviewScene.add(new T.HemisphereLight(0xdcecff,0x554536,1.65));
-const lobbyPreviewSun=new T.DirectionalLight(0xffe0bd,2.1);
+lobbyPreviewScene.add(new T.HemisphereLight(0xf1f5ff,0x776b5b,2.0));
+const lobbyPreviewSun=new T.DirectionalLight(0xffedcf,2.45);
 lobbyPreviewSun.position.set(-3,6,5);lobbyPreviewScene.add(lobbyPreviewSun);
+const lobbyPreviewFill=new T.DirectionalLight(0xffffff,.75);
+lobbyPreviewFill.position.set(4,3,5);lobbyPreviewScene.add(lobbyPreviewFill);
 const lobbyPreviewCamera=new T.PerspectiveCamera(40,1,.1,40);
 lobbyPreviewCamera.position.set(0,2.1,7.2);lobbyPreviewCamera.lookAt(-.65,1.05,0);
 const lobbyHome=new T.Vector3(0,0,0);
