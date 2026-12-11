@@ -6282,7 +6282,9 @@ function setupCourtPreview(){
  function paintUniformChoices(){
   document.querySelectorAll('[data-shirt-pattern]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.shirtPattern)===uniformState.shirtPattern)));
   document.querySelectorAll('[data-shirt-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===uniformState[b.dataset.shirtColor==='A'?'shirtA':'shirtB'])));
-  document.querySelectorAll('[data-shoe-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===uniformState.shoeColor)));\n  document.querySelectorAll('[data-shoe-detail]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===uniformState.shoeDetail)));\n  document.querySelectorAll('[data-sock-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===uniformState.sockColor)));
+  document.querySelectorAll('[data-shoe-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===uniformState.shoeColor)));
+  document.querySelectorAll('[data-shoe-detail]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===uniformState.shoeDetail)));
+  document.querySelectorAll('[data-sock-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===uniformState.sockColor)));
  }
  function updateUniformPreview(){
   if(!lobbyRig)return;
