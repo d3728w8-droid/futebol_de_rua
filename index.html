@@ -3226,14 +3226,17 @@ function readLocalPlayerVisual(){
  return normalizePlayerVisual({appearance,uniform});
 }
 function collectOnlinePlayerVisuals(session){
- const visuals=new Array(session.size*2);
+ const visuals={};
  visuals[session.localSlot]=readLocalPlayerVisual();
- for(const link of session.links.values())if(Number.isInteger(link.slot)&&link.slot>=0&&link.slot<visuals.length)visuals[link.slot]=normalizePlayerVisual(link.visual);
- return visuals.map(value=>normalizePlayerVisual(value));
+ for(const link of session.links.values())if(Number.isInteger(link.slot)&&link.slot>=0&&link.slot<session.size*2)visuals[link.slot]=normalizePlayerVisual(link.visual);
+ return visuals;
 }
 function applyOnlinePlayerVisuals(session,visuals){
  const size=session.size===2?2:1;
- const list=Array.from({length:size*2},(_,slot)=>normalizePlayerVisual(visuals?.[slot]||(slot===session.localSlot?readLocalPlayerVisual():null)));
+ const list=Array.from({length:size*2},(_,slot)=>{
+  const value=Array.isArray(visuals)?visuals[slot]:visuals?.[slot]??visuals?.[String(slot)];
+  return normalizePlayerVisual(value||(slot===session.localSlot?readLocalPlayerVisual():null));
+ });
  for(let slot=0;slot<list.length;slot++){
   const team=Math.floor(slot/size),index=slot%size;
   const player=index===0?matchTestPlayers[team]:onlineTeamPartners[team];
