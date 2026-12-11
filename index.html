@@ -66,7 +66,7 @@
 #onlineCopyStatus{display:block;color:#d8dfd6;font-size:13px}
 #onlineRoomStatus{min-height:1.4em;margin:12px 0 0;color:#d8dfd6;font-size:13px}
 @media(max-height:430px) and (orientation:landscape){#lobbyMultiplayer{padding:7px 12px}#onlineLobby{padding:14px}}
-#lobbyShopCart{position:absolute;right:calc(26% - 24px);top:12vh;width:48px;height:48px;display:grid;place-items:center;color:#ffe1a1;background:#17211ee8;border:1px solid #e9c77eaa;border-radius:10px;filter:drop-shadow(0 3px 8px #0008);pointer-events:none}#lobbyShopCart svg{width:32px;height:32px}
+#lobbyShopCart{position:absolute;right:calc(20% - 24px);top:12vh;width:42px;height:42px;display:grid;place-items:center;color:#ffe1a1;background:transparent;border:0;border-radius:0;filter:drop-shadow(0 2px 4px #000b);pointer-events:none}#lobbyShopCart svg{width:36px;height:36px}
 #courtTimes{position:absolute;right:max(4vw,env(safe-area-inset-right));bottom:max(5vh,env(safe-area-inset-bottom));display:flex;gap:4px;padding:4px;border:1px solid #fff4;background:#171e1be8;border-radius:8px;pointer-events:auto;touch-action:pan-y}
 #courtTimes button{padding:8px 12px;border:0;border-radius:4px;color:#fff;background:transparent;white-space:nowrap}
 #courtTimes button[aria-pressed="true"]{background:#e9c77e;color:#171b17;font-weight:800}
@@ -5858,7 +5858,7 @@ lobbyPreviewScene.add(new T.HemisphereLight(0xdcecff,0x554536,1.65));
 const lobbyPreviewSun=new T.DirectionalLight(0xffe0bd,2.1);
 lobbyPreviewSun.position.set(-3,6,5);lobbyPreviewScene.add(lobbyPreviewSun);
 const lobbyPreviewCamera=new T.PerspectiveCamera(40,1,.1,40);
-lobbyPreviewCamera.position.set(0,2.1,7.2);lobbyPreviewCamera.lookAt(-.32,1.05,0);
+lobbyPreviewCamera.position.set(0,2.1,7.2);lobbyPreviewCamera.lookAt(-.65,1.05,0);
 const lobbyHome=new T.Vector3(0,0,0);
 let lobbyRig=null,lobbyClock=0,lobbyAutoYaw=.91,lobbyManualUntil=0,lobbyPointer=null;
 function getCourtRig(team,index){
