@@ -66,7 +66,7 @@
 #onlineCopyStatus{display:block;color:#d8dfd6;font-size:13px}
 #onlineRoomStatus{min-height:1.4em;margin:12px 0 0;color:#d8dfd6;font-size:13px}
 @media(max-height:430px) and (orientation:landscape){#lobbyMultiplayer{padding:7px 12px}#onlineLobby{padding:14px}}
-#lobbyShopCart{position:absolute;right:calc(20% - 24px);top:68vh;width:44px;height:44px;display:grid;place-items:center;color:#fff2a6;background:linear-gradient(145deg,#274d3bF2,#14251ff2);border:2px solid #ffe36a;border-radius:50%;box-shadow:0 0 0 3px #ffe36a38,0 0 16px #ffd84dcc,0 3px 7px #000c;pointer-events:none}#lobbyShopCart svg{width:29px;height:29px;filter:drop-shadow(0 1px 2px #000b)}
+#lobbyShopCart{position:absolute;right:calc(20% - 24px);top:11vh;width:54px;height:54px;display:grid;place-items:center;color:#fff4c2;background:linear-gradient(145deg,#f7d66d,#b77a20);border:2px solid #fff0a8;border-radius:15px;box-shadow:0 0 0 4px #f7d66d45,0 0 24px #ffd84d,0 4px 10px #000d;pointer-events:none}#lobbyShopCart svg{width:37px;height:37px;filter:drop-shadow(0 2px 2px #59370b)}
 #courtTimes{position:absolute;right:max(4vw,env(safe-area-inset-right));bottom:max(5vh,env(safe-area-inset-bottom));display:flex;gap:4px;padding:4px;border:1px solid #fff4;background:#171e1be8;border-radius:8px;pointer-events:auto;touch-action:pan-y}
 #courtTimes button{padding:8px 12px;border:0;border-radius:4px;color:#fff;background:transparent;white-space:nowrap}
 #courtTimes button[aria-pressed="true"]{background:#e9c77e;color:#171b17;font-weight:800}
@@ -127,7 +127,7 @@
   </div>
  </div>
  
- <div id="lobbyShopCart" aria-label="Mudar visual do jogador" title="Mudar visual"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8 9 12 4.5 22l8 4 3-5v19h17V21l3 5 8-4L39 12l-7-4-6 4h-4z" fill="#f5d65b"/><path d="M18 8c.8 3 2.8 4.5 6 4.5S29.2 11 30 8" stroke="#fff8c8"/><path d="M16 21v19m16-19v19" stroke="#d7a92f" opacity=".8"/></svg></div>
+ <div id="lobbyShopCart" aria-label="Loja" title="Loja"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h5l4 22h22l5-16H12"/><path d="M16 36h19"/><circle cx="17" cy="41" r="2.5" fill="currentColor"/><circle cx="34" cy="41" r="2.5" fill="currentColor"/><path d="M18 19h18M20 25h14"/></svg></div>
  <div id="courtTimes" role="group" aria-label="Horário da partida">
   <button id="courtDay" type="button" aria-pressed="false">Dia</button>
   <button id="courtSunset" type="button" aria-pressed="false">Fim de tarde</button>
