@@ -137,6 +137,27 @@
 
 </style>
 <style>
+/* Tela exclusiva de uniforme: mesma composição da tela de aparência. */
+#courtPreview.uniform-screen::before{background:linear-gradient(90deg,#101714f5 0%,#101714dc 30%,#10171466 43%,transparent 56%)}
+#courtPreview.uniform-screen #lobbySettings,
+#courtPreview.uniform-screen .lobbyTitle,
+#courtPreview.uniform-screen #lobbyPlay,
+#courtPreview.uniform-screen #lobbyMultiplayer,
+#courtPreview.uniform-screen #lobbyVisual,
+#courtPreview.uniform-screen #lobbyVisualMenu,
+#courtPreview.uniform-screen #lobbyLocalMenu,
+#courtPreview.uniform-screen #courtTimes,
+#courtPreview.uniform-screen #lobbyCustomizeLabel{display:none!important}
+#courtPreview.uniform-screen .lobbyContent{left:max(4vw,env(safe-area-inset-left));right:auto;top:50%;bottom:auto;transform:translateY(-50%);width:min(390px,40vw);max-height:88vh;overflow-y:auto}
+#courtPreview.uniform-screen #lobbyUniformMenu{display:grid;width:100%;box-sizing:border-box;gap:12px;margin:0;padding:clamp(14px,2vw,24px);background:linear-gradient(145deg,#172622f5,#101916f2);border:1px solid #e9c77e9c;border-radius:12px;box-shadow:0 18px 50px #0008}
+#courtPreview.uniform-screen .uniformEditorHeading{color:#e9c77e;font-size:clamp(15px,1.8vw,21px);font-weight:950;letter-spacing:.08em}
+#courtPreview.uniform-screen .uniformEditorIntro{margin:0;color:#fff8e8;font-size:13px;line-height:1.5}
+#courtPreview.uniform-screen .appearanceBack{width:100%;margin-top:5px;padding:12px;background:#e9c77e;color:#17211e;border:0;font-size:13px;font-weight:900}
+@media(max-width:600px) and (orientation:portrait){
+ #courtPreview.uniform-screen::before{background:linear-gradient(180deg,#10171412 0%,#1017141c 42%,transparent 60%)}
+ #courtPreview.uniform-screen .lobbyContent{left:4vw;right:4vw;top:auto;bottom:max(8px,env(safe-area-inset-bottom));transform:none;width:auto;max-height:38vh;overflow-y:auto}
+ #courtPreview.uniform-screen #lobbyUniformMenu{gap:8px;padding:10px}
+}
 /* Tela exclusiva de aparência: painel à esquerda e atleta à direita, sem cenário novo. */
 #courtPreview.appearance-screen::before{background:linear-gradient(90deg,#101714f5 0%,#101714dc 30%,#10171466 43%,transparent 56%)}
 #courtPreview.appearance-screen #lobbySettings,
@@ -215,6 +236,11 @@
     </div>
    </div>
    <button id="appearanceBack" type="button" class="appearanceBack">VOLTAR</button>
+  </div>
+  <div id="lobbyUniformMenu" role="group" aria-label="Editor de uniforme" hidden>
+   <div class="uniformEditorHeading">PERSONALIZAÇÃO DO UNIFORME</div>
+   <p class="uniformEditorIntro">O jogador ficará em destaque aqui enquanto você personaliza o uniforme.</p>
+   <button id="uniformBack" type="button" class="appearanceBack">VOLTAR</button>
   </div>
   <div id="lobbyLocalMenu" role="group" aria-label="Modos locais" hidden>
    <button id="lobbyTrain" type="button">Treino livre</button>
@@ -6107,7 +6133,8 @@ function setupCourtPreview(){
  function closeVisualMenus(){
   visualMenu.hidden=true;
   appearanceMenu.hidden=true;
-  preview.classList.remove('appearance-screen');
+  uniformMenu.hidden=true;
+  preview.classList.remove('appearance-screen','uniform-screen');
   visualButton.setAttribute('aria-expanded','false');
   appearanceButton.setAttribute('aria-expanded','false');
  }
@@ -6163,12 +6190,23 @@ function setupCourtPreview(){
  }
  function openAppearance(){
   showLocal(false);
-  visualMenu.hidden=true;appearanceMenu.hidden=false;
-  preview.classList.add('appearance-screen');
+  visualMenu.hidden=true;uniformMenu.hidden=true;appearanceMenu.hidden=false;
+  preview.classList.remove('uniform-screen');preview.classList.add('appearance-screen');
   visualButton.setAttribute('aria-expanded','false');appearanceButton.setAttribute('aria-expanded','true');
   paintAppearanceChoices();
  }
  appearanceButton.onclick=openAppearance;
+ uniformButton.onclick=()=>{
+  showLocal(false);
+  visualMenu.hidden=true;appearanceMenu.hidden=true;uniformMenu.hidden=false;
+  preview.classList.remove('appearance-screen');preview.classList.add('uniform-screen');
+  visualButton.setAttribute('aria-expanded','false');appearanceButton.setAttribute('aria-expanded','false');
+ };
+ $('uniformBack').onclick=()=>{
+  uniformMenu.hidden=true;visualMenu.hidden=false;
+  preview.classList.remove('uniform-screen');
+  visualButton.setAttribute('aria-expanded','true');
+ };
  $('appearanceBack').onclick=()=>{
   appearanceMenu.hidden=true;visualMenu.hidden=false;
   preview.classList.remove('appearance-screen');
@@ -6184,8 +6222,8 @@ function setupCourtPreview(){
  visualButton.onclick=()=>{
   const opening=visualMenu.hidden;
   if(opening)showLocal(false);
-  appearanceMenu.hidden=true;
-  preview.classList.remove('appearance-screen');
+  appearanceMenu.hidden=true;uniformMenu.hidden=true;
+  preview.classList.remove('appearance-screen','uniform-screen');
   appearanceButton.setAttribute('aria-expanded','false');
   visualMenu.hidden=!opening;
   visualButton.setAttribute('aria-expanded',String(opening));
@@ -6203,7 +6241,7 @@ function setupCourtPreview(){
  function show(){
   closeOnlineRoom();leaveMatch();configureMatchGraphics();free=false;drag=null;gesture=null;
   target.set(0,.3,0);yaw=.91;pitch=.61;
-  openWarmup();preview.hidden=false;preview.classList.remove('appearance-screen');$('modeLobby').hidden=true;showLocal(false);appearanceMenu.hidden=true;visualMenu.hidden=true;visualButton.setAttribute('aria-expanded','false');appearanceButton.setAttribute('aria-expanded','false');syncLobbyMusic();
+  openWarmup();preview.hidden=false;preview.classList.remove('appearance-screen','uniform-screen');$('modeLobby').hidden=true;showLocal(false);appearanceMenu.hidden=true;uniformMenu.hidden=true;visualMenu.hidden=true;visualButton.setAttribute('aria-expanded','false');appearanceButton.setAttribute('aria-expanded','false');syncLobbyMusic();
   select(index);
  }
  function bindModelRotation(surface){
