@@ -5887,7 +5887,7 @@ function openWarmup(){
 function closeWarmup(){
  matchParkedCars.visible=true;
  if(!lobbyWarmup.parent)return;
- world.remove(lobbyWarmup);
+ lobbyPreviewScene.remove(lobbyWarmup);
  if(lobbyRig){
   lobbyWarmup.remove(lobbyRig.g);
   lobbyRig.g.userData.passShot=false;lobbyRig.g.userData.runningShot=false;
@@ -6047,7 +6047,7 @@ function frame(t){requestAnimationFrame(frame);const frameTime=(t-last)/1000||0,
   const vx=Math.floor(innerWidth*.48*scaleX),vw=Math.max(1,canvas.width-vx),vh=canvas.height;
   lobbyPreviewCamera.aspect=vw/vh;lobbyPreviewCamera.updateProjectionMatrix();
   renderer.setScissorTest(true);renderer.setViewport(vx,0,vw,vh);renderer.setScissor(vx,0,vw,vh);
-  renderer.clearDepth();renderer.render(lobbyPreviewScene,lobbyPreviewCamera);renderer.setScissorTest(false);
+  renderer.autoClear=false;renderer.clearDepth();renderer.render(lobbyPreviewScene,lobbyPreviewCamera);renderer.autoClear=true;renderer.setScissorTest(false);
   renderer.setViewport(0,0,canvas.width,canvas.height);
  }
 }
