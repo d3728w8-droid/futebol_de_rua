@@ -31,6 +31,7 @@ class Player:
         self.ready = False
         self.nickname = ""
         self.nickname_ticket = ""
+        self.visual = {"appearance": {"skin": "#5b3a1e", "hs": 15, "hc": "#15100a"}, "uniform": {}}
 
     def send(self, data):
         if isinstance(data, bytes):
@@ -106,10 +107,11 @@ class Room:
                 raise RuntimeError('Simulation startup failed')
             players = sorted(self.players, key=lambda p:p.team)
             names = [p.nickname for p in players]
+            visuals = [p.visual for p in players]
             for slot, p in enumerate(players):
                 p.slot = slot
                 p.send(json.dumps(dict(type="start", size=self.size, light="day", slot=slot,
-                    names=names, endsAt=ready['endsAt'], limits=self.limits)))
+                    names=names, visuals=visuals, endsAt=ready['endsAt'], limits=self.limits)))
             deadline = time.monotonic()+30
             while not all(p.ready for p in players):
                 if time.monotonic()>deadline:
@@ -214,6 +216,33 @@ async def claim_nickname(request):
     return ws
 
 
+def clean_visual(value):
+    if not isinstance(value, dict):
+        value = {}
+    appearance = value.get("appearance") if isinstance(value.get("appearance"), dict) else {}
+    uniform = value.get("uniform") if isinstance(value.get("uniform"), dict) else {}
+    valid_color = lambda color: isinstance(color, str) and len(color) == 7 and color.startswith("#") and all(c in "0123456789abcdefABCDEF" for c in color[1:])
+    clean_uniform = {}
+    for key in ("c1", "c2", "c3", "boot", "boot2"):
+        color = uniform.get(key)
+        if color is None:
+            color = uniform.get("shirtColor" if key == "c1" else "shortsColor") if key in ("c1", "c2") else None
+        if valid_color(color):
+            clean_uniform[key] = color
+    for key in ("top", "bottom", "footwear"):
+        item = uniform.get(key)
+        if isinstance(item, str) and 1 <= len(item) <= 20 and all(c.islower() or c == "-" for c in item):
+            clean_uniform[key] = item
+    return {
+        "appearance": {
+            "skin": appearance.get("skin") if valid_color(appearance.get("skin")) else "#5b3a1e",
+            "hs": appearance.get("hs") if appearance.get("hs") in (0, 2, 5, 8) else 15,
+            "hc": appearance.get("hc") if valid_color(appearance.get("hc")) else "#15100a",
+        },
+        "uniform": clean_uniform,
+    }
+
+
 def admit(p, m):
     kind, size = m.get('type'), m.get('size')
     if kind == 'join':
@@ -254,6 +283,7 @@ async def play(request):
             raise ValueError("Esse apelido já está conectado a uma partida.")
         p.nickname = identity["name"]
         p.nickname_ticket = ticket
+        p.visual = clean_visual(first.get("visual"))
         identity["game_ws"] = ws
         admit(p, first)
         async for msg in ws:
