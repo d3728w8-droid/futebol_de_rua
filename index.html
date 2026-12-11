@@ -826,7 +826,7 @@ function setLook(m,lk){
     width+=rim;depth+=rim;
     return new THREE.Vector3(Math.sin(phi)*width,yy*.13-.008+(volume+offset)*top,fd*Math.cos(phi)*depth);
   };
-  const edge=phi=>style===2?.88+.42*Math.abs(Math.sin(phi))+1.18*Math.max(0,-Math.cos(phi))+.025*Math.sin(phi*5):1.04+.42*Math.abs(Math.sin(phi))+.80*Math.max(0,-Math.cos(phi))+.04*Math.sin(phi*5);
+  const edge=phi=>style===2?.94+.34*Math.pow(Math.abs(Math.sin(phi)),.38)+1.12*Math.max(0,-Math.cos(phi))+.012*Math.sin(phi*3):1.04+.42*Math.abs(Math.sin(phi))+.80*Math.max(0,-Math.cos(phi))+.04*Math.sin(phi*5);
   if(style!==3&&style!==16){
     const verts=[],uv=[],indices=[],rows=12,cols=32;
     for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){const phi=i/cols*Math.PI*2,t=j/rows,theta=t*edge(phi),p=scalp(theta,phi);verts.push(p.x,p.y,p.z);uv.push(i/cols,t)}
@@ -859,19 +859,18 @@ function setLook(m,lk){
     // Linha frontal irregular com fios curtos, sem cobrir sobrancelhas ou olhos.
     if(style!==7&&style!==2)for(let i=0;i<22;i++){const phi=-1.4+i/21*2.8,theta=edge(phi);strandPath([scalp(theta-.06,phi,.001),scalp(theta-.015,phi,.0012),scalp(theta+.012+rng()*.015,phi,.0006)],.00045)}
     if(style===2){
-      // Moicano mais alto, integrado ao couro cabeludo e prolongado até a nuca.
-      // As duas extremidades afinam progressivamente para não formar pontas tubulares.
+      // Moicano central, sem extensão até a nuca; volume moderado e pontas afiladas.
       const crown=(x,z)=>{
         const q=Math.max(.025,1-(x/.132)**2-(z/.132)**2);
         return .122*Math.sqrt(q)-.008;
       };
       const profile=(t,u)=>{
-        const z=.088-.270*t;
+        const z=.088-.226*t;
         const taper=Math.pow(Math.max(.001,Math.sin(Math.PI*t)),.72);
-        const width=.0025+.025*taper;
+        const width=.0025+.030*taper;
         const x=u*width;
         const edge=Math.max(0,1-u*u);
-        const lift=(.0005+.019*Math.pow(edge,.82))*Math.pow(taper,.55);
+        const lift=(.0005+.027*Math.pow(edge,.82))*Math.pow(taper,.55);
         return new THREE.Vector3(x,crown(x,z)+.001+lift,fd*z);
       };
       const verts=[],uv=[],indices=[],rows=52,cols=20;
