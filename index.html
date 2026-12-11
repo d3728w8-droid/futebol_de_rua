@@ -858,13 +858,18 @@ function setLook(m,lk){
     // Linha frontal irregular com fios curtos, sem cobrir sobrancelhas ou olhos.
     if(style!==7&&style!==2)for(let i=0;i<22;i++){const phi=-1.4+i/21*2.8,theta=edge(phi);strandPath([scalp(theta-.06,phi,.001),scalp(theta-.015,phi,.0012),scalp(theta+.012+rng()*.015,phi,.0006)],.00045)}
     if(style===2){
-      // Moicano verdadeiro: faixa central volumosa da testa à nuca, sem cabelo nas laterais.
+      // Moicano com crista larga e topo achatado, integrado à cabeça (sem formato de tubo).
       const section=(t,a)=>{
         const z=.080-.180*t,base=.122*Math.sqrt(Math.max(.04,1-(z/.112)**2))-.008;
         const taper=Math.pow(Math.max(.015,Math.sin(Math.PI*t)),.62);
         const width=(.028+.010*taper)*(.42+.58*taper);
-        const height=(.052+.026*taper)*(.38+.62*taper);
-        return new THREE.Vector3(Math.cos(a)*width,base+.003+Math.sin(a)*height,fd*z);
+        const sn=Math.sin(a),cs=Math.cos(a);
+        const x=Math.sign(cs)*Math.pow(Math.abs(cs),.72)*width;
+        const height=(.042+.018*taper)*(.38+.62*taper);
+        const y=sn>=0
+          ?base+.003+height*(1-.20*Math.pow(Math.abs(cs),4))
+          :base+.003-.003*Math.pow(-sn,.55);
+        return new THREE.Vector3(x,y,fd*z);
       };
       const verts=[],uv=[],indices=[],rows=36,cols=16;
       for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
