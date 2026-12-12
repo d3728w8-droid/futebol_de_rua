@@ -225,12 +225,22 @@ def clean_visual(value):
     uniform = value.get("uniform") if isinstance(value.get("uniform"), dict) else {}
     valid_color = lambda color: isinstance(color, str) and len(color) == 7 and color.startswith("#") and all(c in "0123456789abcdefABCDEF" for c in color[1:])
     clean_uniform = {}
-    for key in ("c1", "c2", "c3", "boot", "boot2"):
-        color = uniform.get(key)
-        if color is None:
-            color = uniform.get("shirtColor" if key == "c1" else "shortsColor") if key in ("c1", "c2") else None
+    # O editor salva nomes próprios; o avatar usa os campos canônicos abaixo.
+    colors = {
+        "c1": uniform.get("c1") or uniform.get("shirtA") or uniform.get("shirtColor"),
+        "c2": uniform.get("c2") or uniform.get("shirtB") or uniform.get("shortsColor"),
+        "c3": uniform.get("c3"),
+        "boot": uniform.get("boot") or uniform.get("shoeColor"),
+        "boot2": uniform.get("boot2") or uniform.get("shoeDetail"),
+    }
+    for key, color in colors.items():
         if valid_color(color):
             clean_uniform[key] = color
+    pattern = uniform.get("p", uniform.get("shirtPattern"))
+    if pattern in (0, 1, 2, 4):
+        clean_uniform["p"] = pattern
+    if valid_color(uniform.get("sockColor")):
+        clean_uniform["sockColor"] = uniform["sockColor"]
     for key in ("top", "bottom", "footwear"):
         item = uniform.get(key)
         if isinstance(item, str) and 1 <= len(item) <= 20 and all(c.islower() or c == "-" for c in item):
