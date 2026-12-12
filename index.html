@@ -6514,7 +6514,11 @@ function frame(t){requestAnimationFrame(frame);const frameTime=(t-last)/1000||0,
   const vh=portrait?Math.max(1,Math.floor(canvas.height*.60)):canvas.height;
   lobbyPreviewCamera.aspect=vw/vh;lobbyPreviewCamera.updateProjectionMatrix();
   renderer.setScissorTest(true);renderer.setViewport(vx,vy,vw,vh);renderer.setScissor(vx,vy,vw,vh);
+  // Exposição extra somente no preview; restaura o valor da partida em seguida.
+  const matchExposure=renderer.toneMappingExposure;
+  renderer.toneMappingExposure=1.16;
   renderer.autoClear=false;renderer.clearDepth();renderer.render(lobbyPreviewScene,lobbyPreviewCamera);renderer.autoClear=true;renderer.setScissorTest(false);
+  renderer.toneMappingExposure=matchExposure;
   renderer.setViewport(0,0,canvas.width,canvas.height);
  }
 }
