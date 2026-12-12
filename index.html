@@ -6283,7 +6283,8 @@ function setupCourtPreview(){
  function updateAppearancePreview(){
   if(!lobbyRig)return;
   const old=lobbyRig;
-  const look={name:'',team:'bare',bottom:'shorts',skin:appearanceState.skin,hs:appearanceState.hs,hc:appearanceState.hc,bd:0,c1:'#164bd1',c2:'#353b4b',...uniformState};
+  // Ao editar cabelo ou pele, mantenha o uniforme atual no preview.
+  const look={name:'',team:'shirt',top:'tee',bottom:'shorts',footwear:'shoes',skin:appearanceState.skin,hs:appearanceState.hs,hc:appearanceState.hc,bd:0,c1:uniformState.shirtA,c2:uniformState.shirtB,p:uniformState.shirtPattern,boot:uniformState.shoeColor,boot2:uniformState.shoeDetail,sockColor:uniformState.sockColor,...uniformState};
   const next=window.NetTestAvatar.create(false,look);
   next.g.scale.multiplyScalar(1.2);
   next.g.position.copy(lobbyHome);next.g.rotation.set(0,lobbyAutoYaw,0);
