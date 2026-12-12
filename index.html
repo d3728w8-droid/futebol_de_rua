@@ -3427,11 +3427,13 @@ function applyOnlinePlayerVisuals(session,visuals){
     team:'shirt',top:'tee',bottom:'shorts',footwear:'shoes',
     c1:chosen.c1||'#164bd1',c2:chosen.c2||'#ffffff',
     p:Number.isInteger(chosen.p)?chosen.p:4,
-    boot:chosen.boot||'#111111',boot2:chosen.boot2||'#ffffff',
     sockColor:chosen.sockColor||'#ffffff'
    };
-   list[captain].uniform={...teamUniform};
-   list[partner].uniform={...teamUniform};
+   // O uniforme da equipe é compartilhado, mas cada jogador mantém suas próprias chuteiras.
+   const captainBoot={boot:list[captain].uniform.boot,boot2:list[captain].uniform.boot2};
+   const partnerBoot={boot:list[partner].uniform.boot,boot2:list[partner].uniform.boot2};
+   list[captain].uniform={...teamUniform,...captainBoot};
+   list[partner].uniform={...teamUniform,...partnerBoot};
   }
  }
  for(let slot=0;slot<count;slot++){
