@@ -931,7 +931,7 @@ function damp(m,dt,rate,runningArms=false){
 }
 function setLook(m,lk){
   const M=m.M,h=m.hairG,fd=m.fd,dk=lum(lk.boot)<.45;
-  M.skin.color.set(lk.skin);m.ankleTransitions.forEach(o=>{o.material.color.copy(M.skin.color);o.material.needsUpdate=true});M.toenail.color.set(lk.skin).lerp(new THREE.Color('#ead3be'),.36);m.areolaMat.color.set(lk.skin).multiplyScalar(.70);m.navelMat.color.set(lk.skin).multiplyScalar(.58);M.boot.color.set(lk.boot);M.boot.emissive.set(lk.boot);M.boot.emissiveIntensity=.32;M.boot.roughness=.28;M.boot.metalness=0;M.sole.color.set(dk?'#e9e9e9':'#151515');M.tongue.color.set(dk?'#e9e9e9':'#222222');
+  M.skin.color.set(lk.skin);m.ankleTransitions.forEach(o=>{o.material.color.copy(M.skin.color);o.material.needsUpdate=true});M.toenail.color.set(lk.skin).lerp(new THREE.Color('#ead3be'),.36);m.areolaMat.color.set(lk.skin).multiplyScalar(.70);m.navelMat.color.set(lk.skin).multiplyScalar(.58);M.boot.color.set(lk.boot);M.boot.color.offsetHSL(0,.22,.08);M.boot.emissive.set(lk.boot);M.boot.emissiveIntensity=.65;M.boot.roughness=.28;M.boot.metalness=0;M.sole.color.set(dk?'#e9e9e9':'#151515');M.tongue.color.set(dk?'#e9e9e9':'#222222');
   M.bst.color.set(lk.boot2&&lk.boot2.toLowerCase()!==lk.boot.toLowerCase()?lk.boot2:(dk?'#ffffff':'#111111'));
   m.hands.forEach(hand=>hand.traverse(o=>{if(o.material?.userData.handNail){o.material.color.set(lk.skin).lerp(new THREE.Color('#efd4c1'),.35)}}));
   M.iris.color.set(lk.eye||'#5a3a22');M.stub.color.set(lk.skin).multiplyScalar(.6);M.lip.color.set(lk.skin).lerp(new THREE.Color('#994e4c'),.32);M.cheek.color.set(lk.skin).lerp(new THREE.Color('#b86e60'),.10);
