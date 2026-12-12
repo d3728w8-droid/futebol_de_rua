@@ -3412,12 +3412,19 @@ function applyOnlinePlayerVisuals(session,visuals){
  const count=size*2;
  const list=Array.from({length:count},(_,slot)=>{
   const supplied=Array.isArray(visuals)?visuals[slot]:visuals?.[slot]??visuals?.[String(slot)];
-  // A aparência do jogador deste aparelho vem sempre da escolha local
-  // mais recente. Os demais slots usam exclusivamente o snapshot recebido
-  // do servidor, preservando a aparência individual de cada adversário.
+  // O jogador deste aparelho mantém a aparência local; os demais slots
+  // usam o snapshot sincronizado da partida.
   const value=slot===session.localSlot?readLocalPlayerVisual():supplied;
   return normalizePlayerVisual(value);
  });
+ // No 2x2, o primeiro slot fixo de cada equipe define o uniforme coletivo.
+ // Cabelo, pele e demais traços continuam individuais para cada jogador.
+ if(size===2){
+  for(let team=0;team<2;team++){
+   const captain=team*2,partner=captain+1;
+   list[partner].uniform={...list[captain].uniform};
+  }
+ }
  for(let slot=0;slot<count;slot++){
   const team=Math.floor(slot/size),index=slot%size;
   const player=index===0?matchTestPlayers[team]:onlineTeamPartners[team];
