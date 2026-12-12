@@ -3384,11 +3384,12 @@ function normalizePlayerVisual(value){
   hs:[0,2,5,8].includes(appearance.hs)?appearance.hs:15,
   hc:onlineColor(appearance.hc)?appearance.hc:'#15100a'
  },uniform:{}};
- for(const key of ['c1','c2','c3','boot','boot2','shirtA','shirtB']){
-  const color=uniform[key]||(key==='c1'?uniform.shirtColor:key==='c2'?uniform.shortsColor:null);
-  if(onlineColor(color))clean.uniform[key]=color;
- }
- if([0,1,2].includes(uniform.shirtPattern))clean.uniform.shirtPattern=uniform.shirtPattern;
+ // Converte o formato salvo no editor para o formato usado pelo avatar online.
+ const colors={c1:uniform.c1||uniform.shirtA||uniform.shirtColor,c2:uniform.c2||uniform.shirtB||uniform.shortsColor,
+  c3:uniform.c3,boot:uniform.boot||uniform.shoeColor,boot2:uniform.boot2||uniform.shoeDetail};
+ for(const [key,color] of Object.entries(colors))if(onlineColor(color))clean.uniform[key]=color;
+ if([0,1,2,4].includes(uniform.p??uniform.shirtPattern))clean.uniform.p=uniform.p??uniform.shirtPattern;
+ if(onlineColor(uniform.sockColor))clean.uniform.sockColor=uniform.sockColor;
  for(const key of ['top','bottom','footwear']){
   if(typeof uniform[key]==='string'&&/^[a-z-]{1,20}$/.test(uniform[key]))clean.uniform[key]=uniform[key];
  }
