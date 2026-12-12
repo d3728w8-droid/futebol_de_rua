@@ -6170,12 +6170,10 @@ const lobbyWarmup=new T.Group();
 lobbyWarmup.name='Modelo_3D_Preview_Personalizar';
 // Cena isolada: a câmera de personalização nunca altera o enquadramento da quadra.
 const lobbyPreviewScene=new T.Scene();
-// Iluminação neutra e mais uniforme para preservar as cores escolhidas no lobby.
-lobbyPreviewScene.add(new T.HemisphereLight(0xffffff,0x9a9a9a,2.35));
-const lobbyPreviewSun=new T.DirectionalLight(0xffffff,2.15);
-lobbyPreviewSun.position.set(-3,6,5);lobbyPreviewScene.add(lobbyPreviewSun);
-const lobbyPreviewFill=new T.DirectionalLight(0xffffff,1.15);
-lobbyPreviewFill.position.set(4,3,5);lobbyPreviewScene.add(lobbyPreviewFill);
+// Replica a iluminação usada na gameplay para o preview mostrar as cores reais.
+lobbyPreviewScene.add(new T.HemisphereLight(0xc7e2ee,0x74634d,1.4));
+const lobbyPreviewSun=new T.DirectionalLight(0xffd2a0,2);
+lobbyPreviewSun.position.set(-18,15,-16);lobbyPreviewScene.add(lobbyPreviewSun);
 const lobbyPreviewCamera=new T.PerspectiveCamera(40,1,.1,40);
 lobbyPreviewCamera.position.set(0,2.1,7.2);lobbyPreviewCamera.lookAt(-.65,1.05,0);
 const lobbyHome=new T.Vector3(0,0,0);
@@ -6515,11 +6513,8 @@ function frame(t){requestAnimationFrame(frame);const frameTime=(t-last)/1000||0,
   const vh=portrait?Math.max(1,Math.floor(canvas.height*.60)):canvas.height;
   lobbyPreviewCamera.aspect=vw/vh;lobbyPreviewCamera.updateProjectionMatrix();
   renderer.setScissorTest(true);renderer.setViewport(vx,vy,vw,vh);renderer.setScissor(vx,vy,vw,vh);
-  // Exposição extra somente no preview; restaura o valor da partida em seguida.
-  const matchExposure=renderer.toneMappingExposure;
-  renderer.toneMappingExposure=1.16;
+  // Mantém a mesma exposição da gameplay também durante o preview.
   renderer.autoClear=false;renderer.clearDepth();renderer.render(lobbyPreviewScene,lobbyPreviewCamera);renderer.autoClear=true;renderer.setScissorTest(false);
-  renderer.toneMappingExposure=matchExposure;
   renderer.setViewport(0,0,canvas.width,canvas.height);
  }
 }
