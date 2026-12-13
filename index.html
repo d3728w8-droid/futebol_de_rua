@@ -410,7 +410,7 @@
 <dialog id="keyboardGuide" aria-labelledby="keyboardGuideTitle">
  <h2 id="keyboardGuideTitle">Como jogar</h2>
  <details open><summary>Celular · tela de toque</summary>
-  <p>Arraste o dedo na área do analógico para mover o jogador. Sem a bola, segure <b>○</b> para agachar sem sair do lugar; com a bola dominada, toque em <b>○</b> para chutar. Use <b>×</b> para embaixadinhas: toque para fazer e segure para levantar mais a bola e preparar a bicicleta. <b>□</b> mantém o combate.</p>
+  <p>Arraste o dedo na área do analógico para mover o jogador. Sem a bola, use <b>□</b> para dar um carrinho; com a bola dominada, toque em <b>○</b> para chutar. Use <b>×</b> para embaixadinhas: toque para fazer e segure para levantar mais a bola e preparar a bicicleta.</p>
   <p>No 1×1 no mesmo celular, cada jogador usa o analógico e os três botões do seu lado da tela.</p>
  </details>
  <details><summary>Computador · teclado e mouse</summary>
@@ -419,22 +419,22 @@
   <tbody><tr><th>Mover</th><td>W A S D</td><td>Setas</td></tr>
   <tr><th>Passar</th><td>H</td><td>2 numérico</td></tr>
   <tr><th>Chutar</th><td>G</td><td>1 numérico</td></tr>
-  <tr><th>Golpear sem a bola / segurar com a bola para lambreta</th><td>J</td><td>3 numérico</td></tr></tbody></table>
+  <tr><th>Carrinho sem a bola / segurar com a bola para lambreta</th><td>J</td><td>3 numérico</td></tr></tbody></table>
   <p>*No 1×1 no mesmo teclado. No online, cada pessoa usa as teclas do Jogador 1 no próprio aparelho.</p>
  </details>
  <details><summary>Controle · Bluetooth ou USB</summary>
   <p>Pareie o controle por Bluetooth ou conecte por USB e aperte um botão. Use o analógico esquerdo ou o direcional para mover.</p>
   <p id="padStatus" role="status">Aguardando controle.</p>
   <table><thead><tr><th>Ação</th><th>Xbox</th><th>PlayStation</th></tr></thead>
-  <tbody><tr><th>Passar</th><td>A</td><td>×</td></tr><tr><th>Chutar</th><td>B</td><td>○</td></tr><tr><th>Golpear sem a bola / segurar com a bola para lambreta</th><td>X</td><td>□</td></tr></tbody></table>
+  <tbody><tr><th>Passar</th><td>A</td><td>×</td></tr><tr><th>Chutar</th><td>B</td><td>○</td></tr><tr><th>Carrinho sem a bola / segurar com a bola para lambreta</th><td>X</td><td>□</td></tr></tbody></table>
  </details>
  <h3>Comandos de bola</h3>
  <p>Sem a bola, segure ○ para agachar com um joelho no chão, mantendo a posição no mesmo lugar. Com a bola dominada, ○ chuta.</p>
- <p>Segure passe ou chute para carregar. Com a bola dominada, segure o botão de golpe para dar a lambreta.</p>
+ <p>Segure passe ou chute para carregar. Com a bola dominada, segure o botão de carrinho para dar a lambreta.</p>
  <p>Com a bola no ar, toque X para fazer embaixadinhas. Segure X para levantar mais a bola e, quando estiver dominada, use ○ para chutar e tentar a bicicleta.</p>
  <div class="keyboardGuideActions"><button id="closeKeyboardGuide" type="button" autofocus>Fechar</button></div>
 </dialog>
-<div id="gameModes" role="group" aria-label="Modo de jogo"><button id="modeTrain">Treino</button><button id="mode1">1x1</button><button id="modeLocal" title="Caio: WASD para mover, G para chutar, H para passar e J para golpear. Rafa: setas para mover. No teclado numérico, 1 chuta, 2 passa e 3 golpeia.">1x1 local</button><button id="modeDuelTouch">1x1 local mobile</button><button id="gameSettings" type="button" aria-label="Configurações" aria-controls="gameSettingsMenu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m10 3-.6 2.5-2 .9L5.2 5 3 7.2l1.4 2.2-.9 2L1 12l.6 3 2.6.2 1.2 1.7-.7 2.5 2.6 1.6 1.9-1.7 2.1.2 1.4 2.2 2.9-.7.2-2.6 1.7-1.2 2.5.7 1.6-2.6-1.7-1.9.2-2.1L22 9.9l-.7-2.9-2.6-.2-1.2-1.7.7-2.5L15.6 1l-1.9 1.7-2.1-.2Z" transform="translate(1 1) scale(.92)"/><circle cx="12" cy="12" r="3.2"/></svg></button><div id="gameSettingsMenu" hidden><button id="modeLobby" type="button" hidden>Lobby</button>
+<div id="gameModes" role="group" aria-label="Modo de jogo"><button id="modeTrain">Treino</button><button id="mode1">1x1</button><button id="modeLocal" title="Caio: WASD para mover, G para chutar, H para passar e J para carrinho. Rafa: setas para mover. No teclado numérico, 1 chuta, 2 passa e 3 dá carrinho.">1x1 local</button><button id="modeDuelTouch">1x1 local mobile</button><button id="gameSettings" type="button" aria-label="Configurações" aria-controls="gameSettingsMenu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m10 3-.6 2.5-2 .9L5.2 5 3 7.2l1.4 2.2-.9 2L1 12l.6 3 2.6.2 1.2 1.7-.7 2.5 2.6 1.6 1.9-1.7 2.1.2 1.4 2.2 2.9-.7.2-2.6 1.7-1.2 2.5.7 1.6-2.6-1.7-1.9.2-2.1L22 9.9l-.7-2.9-2.6-.2-1.2-1.7.7-2.5L15.6 1l-1.9 1.7-2.1-.2Z" transform="translate(1 1) scale(.92)"/><circle cx="12" cy="12" r="3.2"/></svg></button><div id="gameSettingsMenu" hidden><button id="modeLobby" type="button" hidden>Lobby</button>
 <div id="gameSoundControls">
 <button id="gameSoundToggle" aria-controls="gameSoundPanel" aria-expanded="false">Som: ligado</button>
 <div id="gameSoundPanel" role="group" aria-label="Volume do jogo" hidden>
@@ -3309,19 +3309,18 @@ function updateMatchSweat(){if(matchSweat.length){for(const drop of matchSweat)w
 function isMatchGuarding(a){return false;}
 function applyMatchDamage(victim,attacker,amount){
  if(!victim||victim.hp<=0)return;
- const computerVictim=!!(match?.cpuMatch&&!isHumanActor(victim));
+ const tackle=amount==='tackle',computerVictim=!!(match?.cpuMatch&&!isHumanActor(victim));
  const now=performance.now();
- // Rafa absorve melhor golpes em sequência: o primeiro impacto mantém o dano
- // normal, mas os impactos muito próximos causam dano reduzido.
- const damage=computerVictim&&now<(victim.aiHitShieldUntil||0)?1:PUNCH_DAMAGE;
+ const damage=tackle?PLAYER_MAX_HP:(computerVictim&&now<(victim.aiHitShieldUntil||0)?1:PUNCH_DAMAGE);
  victim.hp=Math.max(0,victim.hp-damage);victim.healthBarUntil=now+2500;
  if(computerVictim)victim.aiHitShieldUntil=now+780;
  if(victim.hp===0){
-  victim.stun=computerVictim?1.05:RECOVERY_SECONDS;cancelMatchCombo(victim);stopMatchPull(victim);
+  victim.stun=RECOVERY_SECONDS;cancelMatchCombo(victim);stopMatchPull(victim);
   victim.bodyTackle=null;victim.step=-1;victim.chest=-1;
  }
  victim.damage=null;victim.minorHit=null;victim.knockback.set(0,0,0);
- const kind=amount===14?'hitLeg':amount>=18?'hitBody':'hitHead';const offset=attacker.rig.g.position.clone().sub(victim.rig.g.position);
+ const kind=tackle?'hitBody':amount===14?'hitLeg':amount>=18?'hitBody':'hitHead';
+ const offset=attacker.rig.g.position.clone().sub(victim.rig.g.position);
  const lateral=offset.lengthSq()>1e-8?offset.normalize().dot(new T.Vector3(Math.cos(victim.angle),0,-Math.sin(victim.angle))):0;
  victim.minorHit=victim.hp>0?{clock:0,kind,lateral}:null;
  spawnMatchSweat(victim,kind,attacker);
@@ -3727,7 +3726,7 @@ function updateHeldMatchCombat(){
    continue;
   }
   if(match.owner===a){match[slot]=null;cancelMatchCombo(a);continue;}
-  if(a.combo<0)pressMatchCombo(a,true);
+  if(a.combo<0)match[slot]=null;
  }
 }
 function updateMatchPull(dt){
@@ -3904,13 +3903,11 @@ function matchKeyDown(e){
    match[combatPressSlot(a)]={actor:a,code:e.code,rainbowAt:a.time+.35};
    return;
   }
-  // □ continua sendo o comando de golpes também contra o Rafa.
-  // A base/agachamento sem posse é acionada pelo comando de ○ (shot contextual).
   a.lastCombatPress=a.time;
   a.combatFocus=nearestOnlineRival(a);
   a.bodyTackle=null;a.step=-1;
-  match[combatPressSlot(a)]={actor:a,code:e.code};
-  pressMatchCombo(a,true);
+  match[combatPressSlot(a)]=null;
+  startMatchBodyTackle(a,true);
   return;
  }
  stopMatchPull(a);a.bodyTackle=null;a.step=-1;cancelMatchCombo(a);
@@ -4221,34 +4218,46 @@ function applyMatchFightHit(victim,attacker,amount,disarm=false){
  }
  return false;
 }
-function startMatchBodyTackle(a,manual){
- if(!markingHeld(a)||a.stun>0||a.air||a.chest>=0||a.kick>=0)return false;
- if(a.bodyTackle){
-  if(manual&&!a.bodyTackle.hit)a.bodyTackle.manual=true;
-  return false;
- }
+function startMatchBodyTackle(a,manual,ai=false,target=null){
+ if((!manual&&!ai)||a.stun>0||a.air||a.chest>=0||a.kick>=0)return false;
+ if(a.bodyTackle)return false;
  if(a.steal>0)return false;
- cancelMatchCombo(a);clearMatchCharge(a);a.step=-1;a.steal=manual?.78:.62;
- a.bodyTackle={clock:0,hit:false,manual};return true;
+ cancelMatchCombo(a);clearMatchCharge(a);a.step=-1;a.steal=manual?.68:.58;
+ a.bodyTackle={clock:0,hit:false,manual,target};return true;
 }
 function updateMatchBodyTackle(a,dt){
  const t=a.bodyTackle;t.clock+=dt;
- const contact=t.manual?.09:.14;
- const reach=t.manual?1.0:.82;
- const lift=t.clock<contact?t.clock/contact:Math.max(0,1-(t.clock-contact)/.20);
- const rig=a.rig;
- rig.th[1].rotation.x+=rig.sgn*.74*lift;
- rig.kn[1].rotation.x-=rig.sgn*.25*lift;
+ const contact=t.manual?.12:.16,slide=Math.max(0,1-T.MathUtils.smoothstep(t.clock,.24,.62));
+ const reach=t.manual?1.28:1.18,rig=a.rig;
+ if(t.clock<.42){
+  const forward=a.scratch.step.set(Math.sin(a.angle),0,Math.cos(a.angle));
+  matchMove(a,forward.multiplyScalar(dt*4.0*slide));
+ }
+ const drop=T.MathUtils.smoothstep(t.clock,0,.16)*(1-T.MathUtils.smoothstep(t.clock,.48,.72));
+ rig.pel.position.y=.93-.25*drop;rig.pel.rotation.x=.30*drop;
+ rig.tor.rotation.x+=.30*drop;rig.th[1].rotation.x+=rig.sgn*(.95*drop);
+ rig.kn[1].rotation.x-=rig.sgn*(.65*drop);rig.th[0].rotation.x-=rig.sgn*(.28*drop);
  if(!t.hit&&t.clock>=contact){
   t.hit=true;
-  const victim=match.owner,dx=football.position.x-rig.g.position.x,dz=football.position.z-rig.g.position.z;
-  const gap=Math.hypot(dx,dz),ahead=dx*Math.sin(a.angle)+dz*Math.cos(a.angle);
-  if(victim&&victim.team!==a.team&&!victim.air&&victim.step<0&&football.position.y<groundY+.6&&
-     gap<=reach&&ahead>=gap*(t.manual?.25:.45)){
-   clearMatchCharge(victim);victim.cooldown=Math.max(victim.cooldown,.35);recoverMatchBall(a);
+  let victim=t.target&&t.target.hp>0?t.target:null,best=Infinity;
+  if(!victim)for(const other of match.actors){
+   if(other===a||other.team===a.team||other.hp<=0||other.air)continue;
+   const dx=other.rig.g.position.x-rig.g.position.x,dz=other.rig.g.position.z-rig.g.position.z,gap=Math.hypot(dx,dz);
+   const ahead=gap>.001?(dx*Math.sin(a.angle)+dz*Math.cos(a.angle))/gap:1;
+   if(gap<=reach&&ahead>.28&&gap<best){victim=other;best=gap;}
+  }
+  if(victim&&victim.step<0){
+   applyMatchFightHit(victim,a,'tackle',true);
+   a.cooldown=Math.max(a.cooldown,.45);
+  }else{
+   const carrier=match.owner,dx=football.position.x-rig.g.position.x,dz=football.position.z-rig.g.position.z,gap=Math.hypot(dx,dz);
+   const ahead=gap>.001?(dx*Math.sin(a.angle)+dz*Math.cos(a.angle))/gap:1;
+   if(carrier&&carrier.team!==a.team&&!carrier.air&&football.position.y<groundY+.6&&gap<=reach&&ahead>.2){
+    clearMatchCharge(carrier);carrier.cooldown=Math.max(carrier.cooldown,.35);recoverMatchBall(a);
+   }
   }
  }
- if(t.clock>=contact+.20)a.bodyTackle=null;
+ if(t.clock>=.72){rig.pel.position.y=.93;rig.pel.rotation.x=0;a.bodyTackle=null;}
 }
 function findMatchStrikeTarget(a,step){
  const result=a.scratch.strike,human=isHumanActor(a),reach=step.reach+(human?.12:0),cone=human?.60:.68;
@@ -4313,22 +4322,13 @@ function matchContestOpponent(a){
  return match.actors.filter(b=>b.team!==a.team&&b.stun<=0&&!b.air&&b.rig.g.position.distanceTo(a.rig.g.position)<1.15&&Math.hypot(b.rig.g.position.x-football.position.x,b.rig.g.position.z-football.position.z)<Math.min(1.35,ownGap+.25)&&(ownGap>.65||Math.hypot(b.rig.g.position.x-football.position.x,b.rig.g.position.z-football.position.z)<ownGap-.10)).sort((b,c)=>b.rig.g.position.distanceToSquared(football.position)-c.rig.g.position.distanceToSquared(football.position))[0]||null;
 }
 function attemptMatchTackle(a){
- if(isHumanActor(a)){
-  // O X não inicia desarme automático.
-  return false;
- }
- if(match.afterComputerGoal?.opponent===a)return false;
- if(a.combo>=0&&a.aiComboRemaining>0){
-  const rival=a.aiComboTarget,next=MATCH_COMBO_STEPS[a.comboStep+1];
-  if(!rival||!next||a.stun>0||a.air||a.lastStrikeMiss||!a.aiThreatTarget&&!match.owner&&(rival.stun>0||a.rig.g.position.distanceTo(football.position)<.8)){a.aiComboRemaining=0;return false;}
-  const delta=rival.rig.g.position.clone().sub(a.rig.g.position);delta.y=0;const gap=delta.length(),alignment=gap>.001?delta.divideScalar(gap).dot(new T.Vector3(Math.sin(a.angle),0,Math.cos(a.angle))):1;
-  if(gap>next.reach||alignment<.75){a.aiComboRemaining=0;return false;}
-  if(a.hits.has(a.comboStep)&&a.comboQueue===0){pressMatchCombo(a,true);a.aiComboRemaining--;return true;}
-  return false;
- }
- const carrier=matchContestOpponent(a);if(!carrier||carrier.team===a.team||carrier.step>=0||a.combo>=0||a.steal>0||a.stun>0||a.air||a.chest>=0||a.kick>=0)return false;
- const delta=carrier.rig.g.position.clone().sub(a.rig.g.position);delta.y=0;const gap=delta.length();if(gap>1.20||gap>.001&&delta.divideScalar(gap).dot(new T.Vector3(Math.sin(a.angle),0,Math.cos(a.angle)))<.72)return false;
- a.steal=.24+Math.random()*.12;pressMatchCombo(a,true);a.aiComboTarget=carrier;a.aiComboRemaining=Math.random()<(a.aiThreatTarget?.98:.93)?(Math.random()<.68?3:2):0;a.lastStrikeMiss=false;return a.combo>=0;
+ if(isHumanActor(a)||match.afterComputerGoal?.opponent===a||a.bodyTackle||a.stun>0||a.air||a.chest>=0||a.kick>=0||a.steal>0)return false;
+ const carrier=matchContestOpponent(a);
+ if(!carrier||carrier.team===a.team||carrier.step>=0)return false;
+ const delta=carrier.rig.g.position.clone().sub(a.rig.g.position);delta.y=0;
+ const gap=delta.length(),alignment=gap>.001?delta.divideScalar(gap).dot(new T.Vector3(Math.sin(a.angle),0,Math.cos(a.angle))):1;
+ if(gap>1.45||alignment<.48)return false;
+ return startMatchBodyTackle(a,false,true,carrier);
 }
 
 function defendMatchGoal(defender,attacker,intercept){
@@ -4505,7 +4505,8 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
   const heldRival=human&&a.combo>=0&&heldMatchCombat(a)
    ?nearestOnlineRival(a):null;
   if(!a.air&&a.stun<=0&&(a.kick<0||a.kick>(a.kind==='pass'?.14:.10)+.10)){
-   if(human){movement.copy(markingMove(a,matchMovementInput(a)));fast=movement.lengthSq()>.01;
+   if(a.bodyTackle){movement.set(0,0,0);fast=false;}
+   else if(human){movement.copy(markingMove(a,matchMovementInput(a)));fast=movement.lengthSq()>.01;
 
    }
    else{let destination;const goal=a.team?13:-13,forward=a.team?1:-1,teamOwner=match.owner&&match.owner.team===a.team,position=a.rig.g.position;
