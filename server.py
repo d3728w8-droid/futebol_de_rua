@@ -31,6 +31,7 @@ class Player:
         self.ready = False
         self.nickname = ""
         self.nickname_ticket = ""
+        self.start_message = None
         self.visual = {"appearance": {"skin": "#5b3a1e", "hs": 15, "hc": "#15100a"}, "uniform": {}}
 
     def send(self, data):
@@ -112,8 +113,9 @@ class Room:
             visuals = [clean_visual(p.visual) for p in players]
             for slot, p in enumerate(players):
                 p.slot = slot
-                p.send(json.dumps(dict(type="start", size=self.size, light="day", slot=slot,
-                    names=names, visuals=visuals, endsAt=ready['endsAt'], limits=self.limits)))
+                p.start_message = json.dumps(dict(type="start", size=self.size, light="day", slot=slot,
+                    names=names, visuals=visuals, endsAt=ready['endsAt'], limits=self.limits))
+                p.send(p.start_message)
             deadline = time.monotonic()+30
             while not all(p.ready for p in players):
                 if time.monotonic()>deadline:
@@ -277,11 +279,26 @@ def admit(p, m):
     room.add(p)
 
 
+async def expire_disconnected_player(p, disconnected_ws):
+    # Keep the simulation and player slot alive briefly for a dropped browser connection.
+    await asyncio.sleep(12)
+    if p.ws is not disconnected_ws:
+        return
+    room = p.room
+    if room is not None and p in room.players:
+        room.players.remove(p)
+        p.room = None
+        if room.task or not room.players:
+            room.stop('Um jogador perdeu a conexão. A partida foi encerrada.')
+        else:
+            room.publish()
+
+
 async def play(request):
     ws = web.WebSocketResponse(heartbeat=20, max_msg_size=2048)
     await ws.prepare(request)
     p = Player(ws)
-    writer = asyncio.create_task(p.writer())
+    writer = None
     try:
         first = await asyncio.wait_for(ws.receive_json(),15)
         if not isinstance(first,dict):
@@ -297,7 +314,22 @@ async def play(request):
         p.nickname_ticket = ticket
         p.visual = clean_visual(first.get("visual"))
         identity["game_ws"] = ws
-        admit(p, first)
+
+        # Reattach the same player/slot if this ticket reconnects during a live match.
+        resumed_room = next((room for room in rooms.values()
+            if room.running and any(player.nickname_ticket == ticket for player in room.players)), None)
+        resumed_player = next((player for player in resumed_room.players
+            if player.nickname_ticket == ticket), None) if resumed_room else None
+        if resumed_player is not None:
+            p = resumed_player
+            p.ws = ws
+            p.out.clear()
+            if p.start_message:
+                p.send(p.start_message)
+            p.wake.set()  # Flush the most recent coalesced state after the start packet.
+        else:
+            admit(p, first)
+        writer = asyncio.create_task(p.writer())
         async for msg in ws:
             if msg.type != WSMsgType.TEXT or not p.room:
                 break
@@ -323,14 +355,22 @@ async def play(request):
             identity = nickname_by_ticket.get(p.nickname_ticket)
             if identity is not None and identity.get("game_ws") is ws:
                 identity["game_ws"] = None
-        if r := p.room:
-            r.players.remove(p)
-            if r.task or not r.players:
-                r.stop('Um jogador saiu. A partida foi encerrada.')
-            else:
-                r.publish()
-        writer.cancel()
-        await asyncio.gather(writer,return_exceptions=True)
+        # A stale handler must never remove a player already rebound to a new socket.
+        if p.ws is ws:
+            if p.room is not None and p.room.running:
+                asyncio.create_task(expire_disconnected_player(p, ws))
+            elif p.room is not None:
+                room = p.room
+                if p in room.players:
+                    room.players.remove(p)
+                p.room = None
+                if not room.players:
+                    room.stop('Um jogador saiu da sala.')
+                else:
+                    room.publish()
+        if writer is not None:
+            writer.cancel()
+            await asyncio.gather(writer,return_exceptions=True)
     return ws
 
 
