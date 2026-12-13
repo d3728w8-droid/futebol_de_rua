@@ -3806,21 +3806,27 @@ function updateMatchGiradinha(a,dt){
  if(match.online||match.owner!==a||a.air||a.stun>0){a.giradinha=null;return;}
  state.clock+=dt;
  const t=T.MathUtils.clamp(state.clock/state.duration,0,1),turn=T.MathUtils.smoothstep(t,0,1);
- const wave=Math.sin(Math.PI*t),forward=new T.Vector3(Math.sin(state.angle),0,Math.cos(state.angle));
- const right=new T.Vector3(Math.cos(state.angle),0,-Math.sin(state.angle));
- a.rig.g.position.copy(state.origin).addScaledVector(right,state.side*.16*Math.sin(Math.PI*2*t));
+ const wave=Math.sin(Math.PI*t),transfer=Math.cos(Math.PI*t);
+ const forward=new T.Vector3(Math.sin(a.angle),0,Math.cos(a.angle));
+ const right=new T.Vector3(Math.cos(a.angle),0,-Math.sin(a.angle));
+ a.rig.g.position.copy(state.origin).addScaledVector(right,state.side*.12*Math.sin(Math.PI*2*t));
  a.angle=state.angle+state.side*Math.PI*2*turn;
  a.rig.g.rotation.set(0,a.angle,0);
- a.rig.pel.rotation.y=state.side*.16*wave;
- a.rig.tor.rotation.y=-state.side*.20*wave;
- a.rig.th[0].rotation.y=state.side*.48*wave;
- a.rig.th[1].rotation.y=-state.side*.38*wave;
- a.rig.kn[0].rotation.x=.34*wave;
- a.rig.kn[1].rotation.x=.24*wave;
- a.rig.sh[0].rotation.z=state.side*.22*wave;
- a.rig.sh[1].rotation.z=-state.side*.22*wave;
+ // O corpo gira enquanto as pernas fazem a transferência da bola de um pé ao outro.
+ a.rig.pel.rotation.y=state.side*.22*wave;
+ a.rig.tor.rotation.y=-state.side*.28*wave;
+ a.rig.th[0].rotation.x=-.20*wave;
+ a.rig.th[1].rotation.x=.16*wave;
+ a.rig.th[0].rotation.y=state.side*.62*wave;
+ a.rig.th[1].rotation.y=-state.side*.62*wave;
+ a.rig.kn[0].rotation.x=.72*Math.max(0,Math.sin(Math.PI*t*2));
+ a.rig.kn[1].rotation.x=.72*Math.max(0,-Math.sin(Math.PI*t*2));
+ a.rig.sh[0].rotation.z=state.side*.18*wave;
+ a.rig.sh[1].rotation.z=-state.side*.18*wave;
  attachMatchBall(a);
- football.position.addScaledVector(right,state.side*.34*Math.sin(Math.PI*2*t));
+ // A bola cruza claramente da direita para a esquerda, acompanhando o giro.
+ football.position.addScaledVector(right,state.side*.31*transfer);
+ football.position.addScaledVector(forward,.10*wave);
  if(t>=1){
   a.rig.g.position.copy(state.origin);a.angle=state.angle+state.side*Math.PI*2;
   a.rig.g.rotation.set(0,a.angle,0);a.giradinha=null;attachMatchBall(a);
