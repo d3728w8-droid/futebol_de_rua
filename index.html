@@ -3759,48 +3759,6 @@ function matchKeyAction(code){
   default:return null;
  }
 }
-function startMatchGiradinha(a){
- if(match.online||match.owner!==a||a.air||a.stun>0||a.kick>=0||a.chest>=0||a.giradinha)return false;
- const root=a.rig.g.position.clone();
- const ballCenter=root.clone().add(new T.Vector3(Math.sin(a.angle),0,Math.cos(a.angle)).multiplyScalar(.16));
- a.giradinha={clock:0,duration:.72,angle:a.angle,ballPos:ballCenter,rootPos:root.clone(),lastRoot:root.clone(),side:a.giradinhaSide??1};
- a.giradinhaSide=-a.giradinha.side;
- return true;
-}
-function updateMatchGiradinha(a,dt){
- const state=a.giradinha;if(!state)return;
- if(match.online||match.owner!==a||a.air||a.stun>0){a.giradinha=null;return;}
- // Conserva somente o deslocamento real do comando; não desloca o jogador ao redor da bola.
- const movementDelta=a.rig.g.position.clone().sub(state.lastRoot);
- state.rootPos.add(movementDelta);state.ballPos.add(movementDelta);
- state.lastRoot.copy(state.rootPos);
- state.clock+=dt;
- const t=T.MathUtils.clamp(state.clock/state.duration,0,1),turn=T.MathUtils.smoothstep(t,0,1);
- const wave=Math.sin(Math.PI*t);
- a.rig.g.position.copy(state.rootPos);
- a.angle=state.angle+state.side*Math.PI*2*turn;
- a.rig.g.rotation.set(0,a.angle,0);
- // Pernas alternam o gesto enquanto o tronco completa a volta; a bola não orbita.
- a.rig.pel.rotation.y=state.side*.22*wave;
- a.rig.tor.rotation.y=-state.side*.28*wave;
- a.rig.th[0].rotation.x=-.20*wave;
- a.rig.th[1].rotation.x=.16*wave;
- a.rig.th[0].rotation.y=state.side*.62*wave;
- a.rig.th[1].rotation.y=-state.side*.62*wave;
- a.rig.kn[0].rotation.x=.72*Math.max(0,Math.sin(Math.PI*t*2));
- a.rig.kn[1].rotation.x=.72*Math.max(0,-Math.sin(Math.PI*t*2));
- a.rig.sh[0].rotation.z=state.side*.18*wave;
- a.rig.sh[1].rotation.z=-state.side*.18*wave;
- football.position.copy(state.ballPos);football.position.y=groundY+ballRadius;
- ballVelocity.set(0,0,0);
- const roll=carriedBallRoll;roll.owner=a;roll.root.copy(a.rig.g.position);roll.ball.copy(football.position);
- ballShadow.position.set(football.position.x,groundY+.004,football.position.z);
- if(t>=1){
-  a.angle=state.angle;a.rig.g.rotation.set(0,a.angle,0);a.giradinha=null;
-  football.position.copy(state.ballPos);football.position.y=groundY+ballRadius;
-  roll.owner=a;roll.root.copy(a.rig.g.position);roll.ball.copy(football.position);
- }
-}
 function startMatchRainbow(a){
  if(match.owner!==a||a.air||a.interruptedAir||a.stun>0||a.chest>=0||a.kick>=0)return false;
  stopMatchPull(a);cancelMatchCombo(a);a.bodyTackle=null;a.turnAnim=null;a.step=-1;
@@ -3985,8 +3943,8 @@ function matchKeyUp(e){
    if(!e.cancelled){
     if(a.time-(press.startedAt??a.time)>=.35)startMatchRainbow(a);
     else{
-     // Toque curto no quadrado executa somente a giradinha.
-     startMatchGiradinha(a);
+     // Toque curto no quadrado não executa drible.
+     
     }
    }
   }else if(press?.code===e.code)stopMatchPull(a);
@@ -4646,7 +4604,7 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
   a.rig.g.userData.chargePrepared=false;
   if(a.charge&&match.owner===a&&a.kick<0&&a.chest<0&&!a.air&&!a.interruptedAir&&a.combo<0){window.NetTestAvatar.prepareCharge(a.rig,a.time,matchChargePower(a.charge),movement.lengthSq()>.01,fast,a.charge.kind);}
   if(isMatchGuarding(a))window.NetTestAvatar.guard(a.rig,a.time,a.guardImpact||0,movement.lengthSq()>.01,fast,match.owner===a);
-  if(a.giradinha)updateMatchGiradinha(a,dt);if(a.bodyTackle)updateMatchBodyTackle(a,dt);
+  if(a.bodyTackle)updateMatchBodyTackle(a,dt);
   if(a.step>=0)window.NetTestAvatar.stepover(a.rig,a.step);
   if(defensiveBaseHeld(a))window.NetTestAvatar.defensiveBase(a.rig);
   }else{a.rig.g.userData.lastMoving=movement.lengthSq()>.01;a.rig.g.userData.lastFast=fast;}
