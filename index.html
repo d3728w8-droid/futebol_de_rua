@@ -2102,7 +2102,7 @@ function updateMatchVisibility(){
 }
 function animateMatchActor(actor){
  return actor.visualVisible!==false||!!match.online||!!actor.air||!!actor.interruptedAir
-  ||actor.kick>=0||actor.chest>=0||actor.combo>=0||!!actor.bodyTackle||!!actor.minorHit||!!match.pull
+  ||actor.kick>=0||actor.chest>=0||actor.combo>=0||!!actor.bodyTackle||!!actor.elastico||!!actor.minorHit||!!match.pull
   ||actor.rig.g.position.distanceToSquared(football.position)<9;
 }
 
@@ -3759,6 +3759,37 @@ function matchKeyAction(code){
   default:return null;
  }
 }
+function startMatchElastico(a){
+ if(match.online||match.owner!==a||a.air||a.interruptedAir||a.stun>0||a.chest>=0||a.kick>=0||a.step>=0||a.elastico)return false;
+ cancelMatchCombo(a);stopMatchPull(a);a.bodyTackle=null;a.step=-1;clearMatchCharge(a);
+ const rival=match.actors.filter(b=>b!==a&&b.team!==a.team&&b.hp>0).sort((b,c)=>b.rig.g.position.distanceToSquared(a.rig.g.position)-c.rig.g.position.distanceToSquared(a.rig.g.position))[0];
+ const side=rival?Math.sign(rival.rig.g.position.x-a.rig.g.position.x)||1:1;
+ a.elastico={clock:0,duration:.48,angle:a.angle,origin:a.rig.g.position.clone(),side};
+ a.elasticoReady=a.time+2.8;
+ return true;
+}
+function updateMatchElastico(a,dt){
+ const state=a.elastico;if(!state)return;
+ if(match.owner!==a||a.air||a.stun>0){a.angle=state.angle;a.elastico=null;return;}
+ state.clock+=dt;
+ const t=T.MathUtils.clamp(state.clock/state.duration,0,1),wave=Math.sin(Math.PI*t),snap=Math.sin(Math.PI*2*t);
+ const forward=new T.Vector3(Math.sin(state.angle),0,Math.cos(state.angle));
+ const right=new T.Vector3(Math.cos(state.angle),0,-Math.sin(state.angle));
+ a.rig.g.position.copy(state.origin).addScaledVector(right,state.side*.13*wave).addScaledVector(forward,.10*wave);
+ a.angle=state.angle+state.side*.42*snap;
+ const rig=a.rig,leg=wave,whip=state.side*snap;
+ // Pé cruza a frente da bola e volta rapidamente para o lado oposto.
+ rig.th[0].rotation.x-=.34*leg;
+ rig.th[0].rotation.y+=.78*whip;
+ rig.th[0].rotation.z+=state.side*.18*leg;
+ rig.kn[0].rotation.x+=.72*leg;
+ rig.th[1].rotation.x+=.16*leg;
+ rig.th[1].rotation.y-=.28*whip;
+ rig.tor.rotation.z-=state.side*.10*leg;
+ rig.pel.rotation.y+=state.side*.12*whip;
+ rig.g.rotation.set(0,a.angle,0);
+ if(t>=1){a.rig.g.position.copy(state.origin);a.angle=state.angle;a.rig.g.rotation.set(0,state.angle,0);a.elastico=null;}
+}
 function startMatchRainbow(a){
  if(match.owner!==a||a.air||a.interruptedAir||a.stun>0||a.chest>=0||a.kick>=0)return false;
  stopMatchPull(a);cancelMatchCombo(a);a.bodyTackle=null;a.turnAnim=null;a.step=-1;
@@ -3915,7 +3946,7 @@ function matchKeyDown(e){
  if(kind!=='pass'&&defensiveBaseHeld(a))return;
  if(kind==='combat'){
   if(match.owner===a){
-   match[combatPressSlot(a)]={actor:a,code:e.code,rainbowAt:a.time+.35};
+   match[combatPressSlot(a)]={actor:a,code:e.code,rainbowAt:a.time+.35,startedAt:a.time};
    return;
   }
   if(match.online){
@@ -3937,7 +3968,14 @@ function matchKeyUp(e){
  if(!action)return;
  const {actor:a,kind}=action;
  if(kind==='combat'){
-  if(match[combatPressSlot(a)]?.code===e.code)stopMatchPull(a);
+  const slot=combatPressSlot(a),press=match[slot];
+  if(!match.online&&match.owner===a&&press?.actor===a&&press.code===e.code&&press.rainbowAt!==undefined){
+   match[slot]=null;
+   if(!e.cancelled){
+    if(a.time-(press.startedAt??a.time)>=.35)startMatchRainbow(a);
+    else startMatchElastico(a);
+   }
+  }else if(press?.code===e.code)stopMatchPull(a);
   if(a.markCode===e.code){a.markCode=null;a.markFrom=0;}
   return;
  }
@@ -4531,11 +4569,11 @@ function updateMatch(dt){if(!match)return;
 let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldMatchCombat();releaseEnemyToFootball();const bicycle=match.actors.find(a=>a.air?.type==='bicycle');if(bicycle&&bicycle.air.clock<bicycle.air.contact+(2.05-1.04)/2.7)dt*=.4;
  updateMatchCharges();match.bodyContactCooldown=Math.max(0,(match.bodyContactCooldown||0)-dt);match.pickupDelay=Math.max(0,match.pickupDelay-dt);match.selectionDelay=Math.max(0,match.selectionDelay-dt);
  const positionPlans=match.local?null:planMatchPositions();
- for(const a of match.actors){a.scratch.footSweepStart??=new T.Vector3();a.scratch.footSweepStart.copy(a.rig.g.position);const human=isHumanActor(a);a.time+=dt;if(match.cpuMatch&&!human)recoverComputerActorStall(a,dt);a.seekFootball=Math.max(0,(a.seekFootball||0)-dt);a.guardImpact=Math.max(0,(a.guardImpact||0)-dt);a.guardBreak=Math.max(0,(a.guardBreak||0)-dt);a.guardPressure=Math.max(0,(a.guardPressure||0)-dt*.25);a.guardRecovery=a.combo>=0?.25:Math.max(0,(a.guardRecovery||0)-dt);if(a.turnAnim){a.turnAnim.clock+=dt;if(a.turnAnim.clock>=.7)a.turnAnim=null;}a.balanceWindow=Math.max(0,(a.balanceWindow||0)-dt);a.stepCooldown=Math.max(0,(a.stepCooldown||0)-dt);if(a.step>=0){a.step+=dt;if(a.step>=.9||match.owner!==a){a.step=-1;a.rig.th.forEach(b=>b.rotation.y=0);}}a.cooldown=Math.max(0,a.cooldown-dt);a.steal=Math.max(0,a.steal-dt);if(match.cpuMatch&&!human)updateComputerDefence(a);if(match.online)tryDefensiveBaseDisarm(a);recoverPlayerHealth(a,dt);if(a.hp===0){poseMatchKnockdown(a);continue;}a.comboGrace=Math.max(0,(a.comboGrace||0)-dt);if(a.combo<0&&a.comboGrace===0)a.comboNext=0;updateAIFootballPlay(a);tryMatchBicycle(a);let movement=a.scratch.movement.set(0,0,0),fast=false;a.scratch.juggleVelocity.set(0,0,0);
+ for(const a of match.actors){a.scratch.footSweepStart??=new T.Vector3();a.scratch.footSweepStart.copy(a.rig.g.position);const human=isHumanActor(a);a.time+=dt;if(match.cpuMatch&&!human)recoverComputerActorStall(a,dt);a.seekFootball=Math.max(0,(a.seekFootball||0)-dt);a.guardImpact=Math.max(0,(a.guardImpact||0)-dt);a.guardBreak=Math.max(0,(a.guardBreak||0)-dt);a.guardPressure=Math.max(0,(a.guardPressure||0)-dt*.25);a.guardRecovery=a.combo>=0?.25:Math.max(0,(a.guardRecovery||0)-dt);if(a.turnAnim){a.turnAnim.clock+=dt;if(a.turnAnim.clock>=.7)a.turnAnim=null;}a.balanceWindow=Math.max(0,(a.balanceWindow||0)-dt);a.stepCooldown=Math.max(0,(a.stepCooldown||0)-dt);if(a.step>=0){a.step+=dt;if(a.step>=.9||match.owner!==a){a.step=-1;a.rig.th.forEach(b=>b.rotation.y=0);}}a.cooldown=Math.max(0,a.cooldown-dt);a.steal=Math.max(0,a.steal-dt);if(match.cpuMatch&&!human)updateComputerDefence(a);if(match.online)tryDefensiveBaseDisarm(a);recoverPlayerHealth(a,dt);if(a.hp===0){poseMatchKnockdown(a);continue;}a.comboGrace=Math.max(0,(a.comboGrace||0)-dt);if(a.combo<0&&a.comboGrace===0)a.comboNext=0;updateAIFootballPlay(a);tryMatchBicycle(a);if(match.local&&!human&&match.owner===a&&!a.elastico&&a.time>=(a.elasticoReady||0)){const rival=match.actors.filter(b=>b.team!==a.team&&b.hp>0).sort((b,c)=>b.rig.g.position.distanceToSquared(a.rig.g.position)-c.rig.g.position.distanceToSquared(a.rig.g.position))[0];if(rival){const gap=rival.rig.g.position.distanceTo(a.rig.g.position);if(gap>.72&&gap<1.75&&Math.random()<.035)startMatchElastico(a);}}let movement=a.scratch.movement.set(0,0,0),fast=false;a.scratch.juggleVelocity.set(0,0,0);
   const heldRival=human&&a.combo>=0&&heldMatchCombat(a)
    ?nearestOnlineRival(a):null;
   if(!a.air&&a.stun<=0&&(a.kick<0||a.kick>(a.kind==='pass'?.14:.10)+.10)){
-   if(a.bodyTackle){movement.set(0,0,0);fast=false;}
+   if(a.bodyTackle||a.elastico){movement.set(0,0,0);fast=false;}
    else if(human){movement.copy(markingMove(a,matchMovementInput(a)));fast=movement.lengthSq()>.01;
 
    }
@@ -4594,7 +4632,7 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
   a.rig.g.userData.chargePrepared=false;
   if(a.charge&&match.owner===a&&a.kick<0&&a.chest<0&&!a.air&&!a.interruptedAir&&a.combo<0){window.NetTestAvatar.prepareCharge(a.rig,a.time,matchChargePower(a.charge),movement.lengthSq()>.01,fast,a.charge.kind);}
   if(isMatchGuarding(a))window.NetTestAvatar.guard(a.rig,a.time,a.guardImpact||0,movement.lengthSq()>.01,fast,match.owner===a);
-  if(a.bodyTackle)updateMatchBodyTackle(a,dt);
+  if(a.elastico)updateMatchElastico(a,dt);if(a.bodyTackle)updateMatchBodyTackle(a,dt);
   if(a.step>=0)window.NetTestAvatar.stepover(a.rig,a.step);
   if(defensiveBaseHeld(a))window.NetTestAvatar.defensiveBase(a.rig);
   }else{a.rig.g.userData.lastMoving=movement.lengthSq()>.01;a.rig.g.userData.lastFast=fast;}
