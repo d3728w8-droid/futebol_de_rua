@@ -3801,7 +3801,8 @@ function updateMatchElastico(a,dt){
 function startMatchGiradinha(a){
  if(match.online||match.owner!==a||a.air||a.stun>0||a.kick>=0||a.chest>=0||a.giradinha)return false;
  const root=a.rig.g.position.clone();
- a.giradinha={clock:0,duration:.72,angle:a.angle,ballPos:football.position.clone(),rootPos:root.clone(),lastRoot:root.clone(),side:a.giradinhaSide??1};
+ const ballCenter=root.clone().add(new T.Vector3(Math.sin(a.angle),0,Math.cos(a.angle)).multiplyScalar(.16));
+ a.giradinha={clock:0,duration:.72,angle:a.angle,ballPos:ballCenter,rootPos:root.clone(),lastRoot:root.clone(),side:a.giradinhaSide??1};
  a.giradinhaSide=-a.giradinha.side;
  return true;
 }
