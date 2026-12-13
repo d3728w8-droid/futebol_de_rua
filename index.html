@@ -3630,7 +3630,7 @@ function attachMatchBall(a){
 }
 const bodyContactDirection=new T.Vector3();
 function releaseMatchBallOnPlayerContact(carrier,opponent){
- if(!match?.cpuMatch||match.owner!==carrier||match.bodyContactCooldown>0)return false;
+ if(!(match?.cpuMatch||match?.online?.host)||match.owner!==carrier||match.bodyContactCooldown>0)return false;
  const direction=bodyContactDirection.copy(carrier.rig.g.position).sub(opponent.rig.g.position);direction.y=0;
  if(direction.lengthSq()<1e-8)direction.set(Math.sin(carrier.angle),0,Math.cos(carrier.angle));
  direction.normalize();
@@ -4590,7 +4590,7 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
   poseMatchJuggle(a,dt);
  }
  // Resolve body overlap before attaching the carried ball.
- for(let i=0;i<match.actors.length;i++)for(let j=i+1;j<match.actors.length;j++){const a=match.actors[i],b=match.actors[j];if(a.air||b.air||(a.hp===0&&b.hp===0))continue;const d=runtimeScratch.separation.copy(b.rig.g.position).sub(a.rig.g.position);d.y=0;const distance=d.length();if(distance<.58&&distance>.00001){if(match.cpuMatch&&match.bodyContactCooldown<=0&&(match.owner===a||match.owner===b)){releaseMatchBallOnPlayerContact(match.owner,match.owner===a?b:a);}if(a.hp>0)matchMove(a,runtimeScratch.push.copy(d).multiplyScalar(-(.58-distance)/distance*(b.hp===0?1:.5)));if(b.hp>0)matchMove(b,d.multiplyScalar((.58-distance)/distance*(a.hp===0?1:.5)));}}
+ for(let i=0;i<match.actors.length;i++)for(let j=i+1;j<match.actors.length;j++){const a=match.actors[i],b=match.actors[j];if(a.air||b.air||(a.hp===0&&b.hp===0))continue;const d=runtimeScratch.separation.copy(b.rig.g.position).sub(a.rig.g.position);d.y=0;const distance=d.length();if(distance<.58&&distance>.00001){if((match.cpuMatch||match.online?.host)&&match.bodyContactCooldown<=0&&(match.owner===a||match.owner===b)){releaseMatchBallOnPlayerContact(match.owner,match.owner===a?b:a);}if(a.hp>0)matchMove(a,runtimeScratch.push.copy(d).multiplyScalar(-(.58-distance)/distance*(b.hp===0?1:.5)));if(b.hp>0)matchMove(b,d.multiplyScalar((.58-distance)/distance*(a.hp===0?1:.5)));}}
  const previous=runtimeScratch.previousBall.copy(football.position);if(match.owner){if(match.owner.air?.type!=='rainbow'){
   const carrier=match.owner;attachMatchBall(carrier);
   if(match.actors.some(a=>a!==carrier&&defensiveBaseHeld(a)&&Math.hypot(a.rig.g.position.x-football.position.x,a.rig.g.position.z-football.position.z)<1.6)){
