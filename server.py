@@ -326,7 +326,8 @@ async def play(request):
             if p.writer_task is not None:
                 p.writer_task.cancel()
             p.ws = ws
-            p.out.clear()
+            while not p.out.empty():
+                p.out.get_nowait()
             p.send(json.dumps(dict(type="resume", size=resumed_room.size, slot=p.slot)))
             p.wake.set()  # Flush the most recent coalesced state after the resume packet.
         else:
