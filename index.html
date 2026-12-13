@@ -3838,6 +3838,32 @@ function updateMatchGiradinha(a,dt){
   roll.owner=a;roll.root.copy(a.rig.g.position);roll.ball.copy(football.position);
  }
 }
+function startMatchPedalada(a){
+ if(match.online||match.owner!==a||a.air||a.stun>0||a.kick>=0||a.chest>=0)return false;
+ // Um terceiro toque substitui imediatamente o elástico/giradinha pela pedalada.
+ a.elastico=null;a.giradinha=null;a.giradinhaQueued=false;
+ a.pedalada={clock:0,until:a.time+.68,angle:a.angle,side:a.pedaladaSide??1};
+ a.pedaladaSide=-a.pedalada.side;
+ return true;
+}
+function updateMatchPedalada(a,dt){
+ const state=a.pedalada;if(!state)return;
+ if(match.online||match.owner!==a||a.air||a.stun>0||a.kick>=0){a.pedalada=null;return;}
+ state.clock+=dt;
+ if(a.time>=state.until){a.pedalada=null;return;}
+ const phase=state.clock* Math.PI*5.2;
+ const swing=Math.sin(phase),lift=Math.max(0,Math.cos(phase));
+ // Pés alternam cruzando a frente da bola; o corpo não orbita nem é arrastado.
+ a.rig.pel.rotation.y=state.side*.10*swing;
+ a.rig.tor.rotation.y=-state.side*.08*swing;
+ a.rig.th[0].rotation.x=-.16*lift;
+ a.rig.th[1].rotation.x=-.16*Math.max(0,-Math.cos(phase));
+ a.rig.th[0].rotation.y=state.side*.48*Math.max(0,swing);
+ a.rig.th[1].rotation.y=-state.side*.48*Math.max(0,-swing);
+ a.rig.kn[0].rotation.x=.58*lift;
+ a.rig.kn[1].rotation.x=.58*Math.max(0,-Math.cos(phase));
+ attachMatchBall(a);
+}
 function startMatchRainbow(a){
  if(match.owner!==a||a.air||a.interruptedAir||a.stun>0||a.chest>=0||a.kick>=0)return false;
  stopMatchPull(a);cancelMatchCombo(a);a.bodyTackle=null;a.turnAnim=null;a.step=-1;
@@ -4022,13 +4048,15 @@ function matchKeyUp(e){
    if(!e.cancelled){
     if(a.time-(press.startedAt??a.time)>=.35)startMatchRainbow(a);
     else{
-     const now=a.time,last=a.giradinhaTapAt??-10;
-     if(now-last<=.62){
-      a.giradinhaTapAt=-10;
+     const now=a.time,last=a.dribbleTapAt??-10;
+     const count=now-last<=.62?(a.dribbleTapCount??1)+1:1;
+     a.dribbleTapAt=now;a.dribbleTapCount=count;
+     if(count===1){
+      a.pedalada=null;a.giradinhaQueued=false;startMatchElastico(a);
+     }else if(count===2){
       if(a.elastico)a.giradinhaQueued=true;else startMatchGiradinha(a);
      }else{
-      a.giradinhaTapAt=now;
-      startMatchElastico(a);
+      if(startMatchPedalada(a))a.pedalada.until=now+.68;
      }
     }
    }
@@ -4689,7 +4717,7 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
   a.rig.g.userData.chargePrepared=false;
   if(a.charge&&match.owner===a&&a.kick<0&&a.chest<0&&!a.air&&!a.interruptedAir&&a.combo<0){window.NetTestAvatar.prepareCharge(a.rig,a.time,matchChargePower(a.charge),movement.lengthSq()>.01,fast,a.charge.kind);}
   if(isMatchGuarding(a))window.NetTestAvatar.guard(a.rig,a.time,a.guardImpact||0,movement.lengthSq()>.01,fast,match.owner===a);
-  if(a.elastico)updateMatchElastico(a,dt);if(a.giradinha)updateMatchGiradinha(a,dt);if(a.bodyTackle)updateMatchBodyTackle(a,dt);
+  if(a.elastico)updateMatchElastico(a,dt);if(a.giradinha)updateMatchGiradinha(a,dt);if(a.pedalada)updateMatchPedalada(a,dt);if(a.bodyTackle)updateMatchBodyTackle(a,dt);
   if(a.step>=0)window.NetTestAvatar.stepover(a.rig,a.step);
   if(defensiveBaseHeld(a))window.NetTestAvatar.defensiveBase(a.rig);
   }else{a.rig.g.userData.lastMoving=movement.lengthSq()>.01;a.rig.g.userData.lastFast=fast;}
