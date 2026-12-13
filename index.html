@@ -3279,8 +3279,8 @@ function updatePlayerHealthBar(a){
 }
 function poseMatchKnockdown(a){
  const rig=a.rig,t=RECOVERY_SECONDS-a.stun;
- const fall=T.MathUtils.smoothstep(t,0,.38);
- const rise=T.MathUtils.smoothstep(t,.55,RECOVERY_SECONDS);
+ const fall=T.MathUtils.smoothstep(t,0,a.tackleKnockdown?.10:.38);
+ const rise=T.MathUtils.smoothstep(t,a.tackleKnockdown?.82:.55,RECOVERY_SECONDS);
  const tilt=1.48*fall*(1-rise);
  const brace=fall*(1-T.MathUtils.smoothstep(t,1.05,1.45));
  const crouch=Math.sin(Math.PI*rise);
@@ -3298,7 +3298,7 @@ function poseMatchKnockdown(a){
 }
 function recoverPlayerHealth(a,dt){
  a.stun=Math.max(0,a.stun-dt);
- if(a.hp===0&&a.stun<1e-8){a.stun=0;a.hp=PLAYER_MAX_HP;a.healthBarUntil=0;a.rig.pel.rotation.z=0;a.rig.pel.position.y=.93;}
+ if(a.hp===0&&a.stun<1e-8){a.stun=0;a.hp=PLAYER_MAX_HP;a.tackleKnockdown=false;a.healthBarUntil=0;a.rig.pel.rotation.z=0;a.rig.pel.rotation.x=0;a.rig.pel.position.y=.93;}
 }
 const matchSweat=[],sweatPool=[];
 let matchSweatGeometry=null;
@@ -3315,7 +3315,7 @@ function applyMatchDamage(victim,attacker,amount){
  victim.hp=Math.max(0,victim.hp-damage);victim.healthBarUntil=now+2500;
  if(computerVictim)victim.aiHitShieldUntil=now+780;
  if(victim.hp===0){
-  victim.stun=RECOVERY_SECONDS;cancelMatchCombo(victim);stopMatchPull(victim);
+  victim.stun=RECOVERY_SECONDS;victim.tackleKnockdown=tackle;cancelMatchCombo(victim);stopMatchPull(victim);
   victim.bodyTackle=null;victim.step=-1;victim.chest=-1;
  }
  victim.damage=null;victim.minorHit=null;victim.knockback.set(0,0,0);
@@ -4204,7 +4204,7 @@ function applyMatchFightHit(victim,attacker,amount,disarm=false){
  if(victim.step>=0||victim.hp<=0)return false;
  const owned=match.owner===victim||hasMatchChestBall(victim);
  if(match.pull?.actor===victim)stopMatchPull(victim);
- interruptMatchFootballAction(victim);applyMatchDamage(victim,attacker,amount);playGameplaySound('hit',victim.rig.g.position,.8);playGameplaySound('pain',victim.rig.g.position,Math.min(1,.55+amount*.025));
+ interruptMatchFootballAction(victim);applyMatchDamage(victim,attacker,amount);playGameplaySound('hit',victim.rig.g.position,.8);playGameplaySound('pain',victim.rig.g.position,amount==='tackle'?.82:Math.min(1,.55+amount*.025));
  if(!isHumanActor(victim)){victim.aiThreatTarget=attacker;victim.aiThreatUntil=victim.time+2.0;victim.footballPlay=null;victim.carryTarget=null;victim.nextFootballDecision=victim.time+.5;}
  if(owned){
   match.owner=null;clearMatchCharge(victim);victim.chest=-1;victim.armed=false;victim.firstShotUntil=0;
