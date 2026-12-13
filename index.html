@@ -3765,13 +3765,16 @@ function startMatchElastico(a){
  // Mantém o sentido alternado entre elástico normal e invertido.
  const side=a.elasticoNextSide??1;
  a.elasticoNextSide=-side;
- a.elastico={clock:0,duration:.48,angle:a.angle,origin:a.rig.g.position.clone(),side};
+ a.elastico={clock:0,duration:.48,angle:a.angle,origin:a.rig.g.position.clone(),lastRoot:a.rig.g.position.clone(),side};
  a.elasticoReady=a.time+2.8;
  return true;
 }
 function updateMatchElastico(a,dt){
  const state=a.elastico;if(!state)return;
  if(match.owner!==a||a.air||a.stun>0){a.angle=state.angle;a.elastico=null;return;}
+ // Mantém o avanço comandado pelo jogador sem prender o drible ao ponto inicial.
+ const movementDelta=a.rig.g.position.clone().sub(state.lastRoot);
+ state.origin.add(movementDelta);state.lastRoot.copy(a.rig.g.position);
  state.clock+=dt;
  const t=T.MathUtils.clamp(state.clock/state.duration,0,1),wave=Math.sin(Math.PI*t),snap=Math.sin(Math.PI*2*t);
  const forward=new T.Vector3(Math.sin(state.angle),0,Math.cos(state.angle));
