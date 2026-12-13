@@ -3793,7 +3793,38 @@ function updateMatchElastico(a,dt){
  // A bola atravessa mais claramente a frente do jogador, indo de um lado ao outro.
  football.position.addScaledVector(right,state.side*.38*Math.sin(Math.PI*2*t));
  football.position.addScaledVector(forward,.07*wave);
- if(t>=1){a.rig.g.position.copy(state.origin);a.angle=state.angle;a.rig.g.rotation.set(0,state.angle,0);a.elastico=null;}
+ if(t>=1){a.rig.g.position.copy(state.origin);a.angle=state.angle;a.rig.g.rotation.set(0,state.angle,0);a.elastico=null;if(a.giradinhaQueued){a.giradinhaQueued=false;startMatchGiradinha(a);}}
+}
+function startMatchGiradinha(a){
+ if(match.online||match.owner!==a||a.air||a.stun>0||a.kick>=0||a.chest>=0||a.giradinha)return false;
+ a.giradinha={clock:0,duration:.62,angle:a.angle,origin:a.rig.g.position.clone(),side:a.giradinhaSide??1};
+ a.giradinhaSide=-a.giradinha.side;
+ return true;
+}
+function updateMatchGiradinha(a,dt){
+ const state=a.giradinha;if(!state)return;
+ if(match.online||match.owner!==a||a.air||a.stun>0){a.giradinha=null;return;}
+ state.clock+=dt;
+ const t=T.MathUtils.clamp(state.clock/state.duration,0,1),turn=T.MathUtils.smoothstep(t,0,1);
+ const wave=Math.sin(Math.PI*t),forward=new T.Vector3(Math.sin(state.angle),0,Math.cos(state.angle));
+ const right=new T.Vector3(Math.cos(state.angle),0,-Math.sin(state.angle));
+ a.rig.g.position.copy(state.origin).addScaledVector(right,state.side*.16*Math.sin(Math.PI*2*t));
+ a.angle=state.angle+state.side*Math.PI*2*turn;
+ a.rig.g.rotation.set(0,a.angle,0);
+ a.rig.pel.rotation.y=state.side*.16*wave;
+ a.rig.tor.rotation.y=-state.side*.20*wave;
+ a.rig.th[0].rotation.y=state.side*.48*wave;
+ a.rig.th[1].rotation.y=-state.side*.38*wave;
+ a.rig.kn[0].rotation.x=.34*wave;
+ a.rig.kn[1].rotation.x=.24*wave;
+ a.rig.sh[0].rotation.z=state.side*.22*wave;
+ a.rig.sh[1].rotation.z=-state.side*.22*wave;
+ attachMatchBall(a);
+ football.position.addScaledVector(right,state.side*.34*Math.sin(Math.PI*2*t));
+ if(t>=1){
+  a.rig.g.position.copy(state.origin);a.angle=state.angle+state.side*Math.PI*2;
+  a.rig.g.rotation.set(0,a.angle,0);a.giradinha=null;attachMatchBall(a);
+ }
 }
 function startMatchRainbow(a){
  if(match.owner!==a||a.air||a.interruptedAir||a.stun>0||a.chest>=0||a.kick>=0)return false;
@@ -3978,7 +4009,16 @@ function matchKeyUp(e){
    match[slot]=null;
    if(!e.cancelled){
     if(a.time-(press.startedAt??a.time)>=.35)startMatchRainbow(a);
-    else startMatchElastico(a);
+    else{
+     const now=a.time,last=a.giradinhaTapAt??-10;
+     if(now-last<=.62){
+      a.giradinhaTapAt=-10;
+      if(a.elastico)a.giradinhaQueued=true;else startMatchGiradinha(a);
+     }else{
+      a.giradinhaTapAt=now;
+      startMatchElastico(a);
+     }
+    }
    }
   }else if(press?.code===e.code)stopMatchPull(a);
   if(a.markCode===e.code){a.markCode=null;a.markFrom=0;}
@@ -4637,7 +4677,7 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
   a.rig.g.userData.chargePrepared=false;
   if(a.charge&&match.owner===a&&a.kick<0&&a.chest<0&&!a.air&&!a.interruptedAir&&a.combo<0){window.NetTestAvatar.prepareCharge(a.rig,a.time,matchChargePower(a.charge),movement.lengthSq()>.01,fast,a.charge.kind);}
   if(isMatchGuarding(a))window.NetTestAvatar.guard(a.rig,a.time,a.guardImpact||0,movement.lengthSq()>.01,fast,match.owner===a);
-  if(a.elastico)updateMatchElastico(a,dt);if(a.bodyTackle)updateMatchBodyTackle(a,dt);
+  if(a.elastico)updateMatchElastico(a,dt);if(a.giradinha)updateMatchGiradinha(a,dt);if(a.bodyTackle)updateMatchBodyTackle(a,dt);
   if(a.step>=0)window.NetTestAvatar.stepover(a.rig,a.step);
   if(defensiveBaseHeld(a))window.NetTestAvatar.defensiveBase(a.rig);
   }else{a.rig.g.userData.lastMoving=movement.lengthSq()>.01;a.rig.g.userData.lastFast=fast;}
