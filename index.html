@@ -3790,6 +3790,9 @@ function updateMatchElastico(a,dt){
  rig.pel.rotation.y+=state.side*.12*whip;
  rig.g.rotation.set(0,a.angle,0);
  attachMatchBall(a);
+ // A bola atravessa mais claramente a frente do jogador, indo de um lado ao outro.
+ football.position.addScaledVector(right,state.side*.38*Math.sin(Math.PI*2*t));
+ football.position.addScaledVector(forward,.07*wave);
  if(t>=1){a.rig.g.position.copy(state.origin);a.angle=state.angle;a.rig.g.rotation.set(0,state.angle,0);a.elastico=null;}
 }
 function startMatchRainbow(a){
