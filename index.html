@@ -6055,26 +6055,39 @@ function connectMatchServer(kind,size,code='',limits=null,retried=false){
  }
  const ticket=nickname.ticket;
  closeOnlineRoom();
- const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/jogar');
- ws.binaryType='arraybuffer';
+ let ws=null,reconnectTimer=null,reconnectDeadline=0;
  const link={id:'servidor',move:new T.Vector3(),internet:true,channel:{
-  get readyState(){return ws.readyState===1?'open':'closed';},
-  get bufferedAmount(){return ws.bufferedAmount;},send:data=>ws.send(data),close:()=>ws.close()
+  get readyState(){return ws?.readyState===1?'open':'closed';},
+  get bufferedAmount(){return ws?.bufferedAmount||0;},send:data=>{if(ws?.readyState===1)ws.send(data);},close:()=>ws?.close()
  }};
  const session=onlineSession={dedicated:true,host:false,code,size,localSlot:0,held:{},active:false,
   limits:roomLimits(limits),links:new Map([[link.id,link]]),point:new T.Vector3(),rotation:new T.Quaternion()};
- const fail=message=>{if(onlineSession===session){onlineExit(session,message);lobbyChoice('home');setOnlineStatus(message);}};
+ const fail=message=>{clearTimeout(reconnectTimer);if(onlineSession===session){onlineExit(session,message);lobbyChoice('home');setOnlineStatus(message);}};
  $('onlineRoomActions').hidden=true;$('roomRules').hidden=true;$('onlineJoinForm').hidden=true;
  $('roomFormats').disabled=true;$('modePicker').hidden=true;$('quickSearch').hidden=true;
  $('cancelSearch').hidden=false;
  setOnlineStatus('Conectando ao servidor…');
- ws.onopen=()=>{
-  ws.send(JSON.stringify({type:kind,size,code,limits:session.limits,ticket,visual:readLocalPlayerVisual()}));
-  session.maintenanceTimer=setInterval(()=>{if(ws.readyState===1)ws.send(JSON.stringify({type:'ping',sent:performance.now()}));},2000);
+ const connectSocket=()=>{
+  if(onlineSession!==session)return;
+  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/jogar');
+  ws.binaryType='arraybuffer';
+  ws.onopen=()=>{
+   if(onlineSession!==session)return;
+   ws.send(JSON.stringify({type:kind,size,code,limits:session.limits,ticket,visual:readLocalPlayerVisual()}));
+   if(!session.maintenanceTimer)session.maintenanceTimer=setInterval(()=>{if(ws?.readyState===1)ws.send(JSON.stringify({type:'ping',sent:performance.now()}));},2000);
+   if(reconnectDeadline){clearTimeout(reconnectTimer);reconnectTimer=null;reconnectDeadline=0;setOnlineStatus('Conexão recuperada. Continuando a partida…');}
+  };
+  ws.onclose=()=>{
+   if(onlineSession!==session)return;
+   if(!reconnectDeadline)reconnectDeadline=performance.now()+10000;
+   if(performance.now()>=reconnectDeadline){fail('Não foi possível recuperar a conexão. Você pode entrar novamente.');return;}
+   setOnlineStatus('Conexão oscilou. Tentando voltar à partida…');
+   clearTimeout(reconnectTimer);reconnectTimer=setTimeout(connectSocket,1200);
+  };
+  ws.onerror=()=>{};
+  ws.onmessage=handleMessage;
  };
- ws.onclose=()=>fail('A conexão com o servidor terminou. Você pode entrar novamente.');
- ws.onerror=()=>fail('Servidor indisponível. Abra o link publicado do jogo e tente novamente.');
- ws.onmessage=event=>{
+ const handleMessage=event=>{
   if(onlineSession!==session)return;
   if(typeof event.data==='string'){
    const msg=JSON.parse(event.data);
@@ -6108,6 +6121,7 @@ function connectMatchServer(kind,size,code='',limits=null,retried=false){
   }
   receiveOnlineData(session,event,link);
  };
+ connectSocket();
 }
 function lobbyChoice(mode){
  nickname.pendingSearch=null;
