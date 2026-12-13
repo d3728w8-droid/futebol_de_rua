@@ -2518,7 +2518,7 @@ function updateGoalNets(dt){const rate=useLightGraphics()?90:180,steps=Math.max(
 function shootAtGoal(){resetBall();football.position.set(0,.12,-7);ballVelocity.set(0,.8,-9);}
 // Pequenas esferas ao longo dos ossos aproximam cápsulas sem testar a malha visual.
 let juggleProbeStep=0;
-const ballBodyScratch={previous:new T.Vector3(),travel:new T.Vector3(),relativeTravel:new T.Vector3(),sphereStart:new T.Vector3(),sphereDelta:new T.Vector3(),impactCenter:new T.Vector3(),offset:new T.Vector3(),normal:new T.Vector3(),hitNormal:new T.Vector3(),start:new T.Vector3(),end:new T.Vector3()};
+const ballBodyScratch={previous:new T.Vector3(),travel:new T.Vector3(),offset:new T.Vector3(),normal:new T.Vector3(),hitNormal:new T.Vector3(),start:new T.Vector3(),end:new T.Vector3()};
 function buildBallBodyColliders(maxDistance=Infinity){
  if(!match)return;
  for(const a of match.actors){
@@ -2526,7 +2526,7 @@ function buildBallBodyColliders(maxDistance=Infinity){
   a.ballBodyActive=Math.abs(root.x-football.position.x)<=maxDistance&&Math.abs(root.z-football.position.z)<=maxDistance;
   if(!a.ballBodyActive)continue;
   a.rig.g.updateMatrixWorld(true);const m=a.rig,scale=Math.max(m.g.scale.x,m.g.scale.y,m.g.scale.z),spheres=a.ballBody||(a.ballBody=[]);let count=0;
-  const add=(p,r)=>{let sphere=spheres[count++];if(!sphere){sphere={p:new T.Vector3(),previous:new T.Vector3(),r};spheres.push(sphere);}sphere.p.copy(p);sphere.r=r*scale;};
+  const add=(p,r)=>{let sphere=spheres[count++];if(!sphere){sphere={p:new T.Vector3(),r};spheres.push(sphere);}sphere.p.copy(p);sphere.r=r*scale;};
   const chain=(from,to,r,steps)=>{const start=ballBodyScratch.start.setFromMatrixPosition(from.matrixWorld),end=ballBodyScratch.end.setFromMatrixPosition(to.matrixWorld);for(let i=0;i<=steps;i++)add(ballBodyScratch.offset.copy(start).lerp(end,i/steps),r);};
   chain(m.pel,m.chest,.145,3);chain(m.chest,m.neck,.13,2);add(ballBodyScratch.start.setFromMatrixPosition(m.head.matrixWorld),.135);
   // During a buffered low touch, the contact solver owns the receiving leg.
@@ -2541,32 +2541,19 @@ function buildBallBodyColliders(maxDistance=Infinity){
   a.ballBodyCount=count;
  }
 }
-function snapshotOnlineBallBodies(){
- if(!match?.online?.host||match.owner)return;
- buildBallBodyColliders(2.5);
- for(const a of match.actors){
-  if(!a.ballBodyActive)continue;
-  for(let i=0;i<(a.ballBodyCount??0);i++)a.ballBody[i].previous.copy(a.ballBody[i].p);
- }
-}
-function collideBallBodies(previous,baseOnly=false,frameStart=0,frameEnd=1,stepDt=1/60){
+function collideBallBodies(previous,baseOnly=false){
  if(!match||match.owner&&!baseOnly)return false;
- const s=ballBodyScratch,d=s.travel.copy(football.position).sub(previous),movingSweep=!!(match.online?.host&&!baseOnly),lengthSq=d.lengthSq();let earliest=2,hitActor=null,hitSphere=null;
+ const s=ballBodyScratch,d=s.travel.copy(football.position).sub(previous),lengthSq=d.lengthSq();let earliest=2,hitActor=null,hitSphere=null;
  for(const a of match.actors){
   if(a.ballBodyActive===false||baseOnly&&!defensiveBaseHeld(a))continue;
   if(match.ballRelease?.actor===a&&a.time-match.ballRelease.time<(match.ballRelease.grace??.22))continue;
-  const root=a.rig.g.position;
-  if(!movingSweep&&(Math.abs(root.x-football.position.x)>1.25+Math.abs(d.x)||Math.abs(root.z-football.position.z)>1.25+Math.abs(d.z)))continue;
+  const root=a.rig.g.position;if(Math.abs(root.x-football.position.x)>1.25+Math.abs(d.x)||Math.abs(root.z-football.position.z)>1.25+Math.abs(d.z))continue;
   for(let i=0;i<(a.ballBodyCount??a.ballBody?.length??0);i++){
-   const sphere=a.ballBody[i],r=ballRadius+sphere.r;
-   const start=movingSweep?s.sphereStart.copy(sphere.previous).lerp(sphere.p,frameStart):s.sphereStart.copy(sphere.p);
-   const sphereDelta=movingSweep?s.sphereDelta.copy(sphere.p).sub(sphere.previous).multiplyScalar(frameEnd-frameStart):s.sphereDelta.set(0,0,0);
-   const relative=s.relativeTravel.copy(d).sub(sphereDelta),relativeLengthSq=relative.lengthSq();
-   const offset=s.offset.copy(previous).sub(start),c=offset.lengthSq()-r*r;let t;
-   if(c<=0)t=0;else{if(relativeLengthSq<1e-12)continue;const b=offset.dot(relative),disc=b*b-relativeLengthSq*c;if(disc<0)continue;t=(-b-Math.sqrt(disc))/relativeLengthSq;if(t<0||t>1)continue;}
-   s.normal.copy(previous).addScaledVector(d,t).sub(s.impactCenter.copy(start).addScaledVector(sphereDelta,t));if(s.normal.lengthSq()<1e-12)s.normal.copy(ballVelocity).negate();s.normal.normalize();
-   const relativeVelocity=s.relativeTravel.copy(ballVelocity).addScaledVector(s.sphereDelta,-1/Math.max(.001,stepDt));
-   if(relativeVelocity.dot(s.normal)>=-.02)continue;
+   const sphere=a.ballBody[i];
+   const r=ballRadius+sphere.r,offset=s.offset.copy(previous).sub(sphere.p),c=offset.lengthSq()-r*r;let t;
+   if(c<=0)t=0;else{if(lengthSq<1e-12)continue;const b=offset.dot(d),disc=b*b-lengthSq*c;if(disc<0)continue;t=(-b-Math.sqrt(disc))/lengthSq;if(t<0||t>1)continue;}
+   s.normal.copy(previous).addScaledVector(d,t).sub(sphere.p);if(s.normal.lengthSq()<1e-12)s.normal.copy(ballVelocity).negate();s.normal.normalize();
+   if(ballVelocity.dot(s.normal)>=-.02)continue;
    if(t<earliest){earliest=t;hitActor=a;hitSphere=sphere;s.hitNormal.copy(s.normal);}
   }
  }
@@ -2590,7 +2577,7 @@ function updateBall(dt){if(!football||ballPaused)return;const probeStep=++juggle
    ballSpin.x+=(ballVelocity.z/ballRadius-ballSpin.x)*Math.min(1,h*22);ballSpin.z+=(-ballVelocity.x/ballRadius-ballSpin.z)*Math.min(1,h*22);ballSpin.y*=Math.exp(-h*2.1);
   }
   for(const [axis,limit] of [['x',4.20-ballRadius],['z',14.95-ballRadius]])if(Math.abs(football.position[axis])>limit){football.position[axis]=Math.sign(football.position[axis])*limit;if(Math.abs(ballVelocity[axis])>.7)playGameplaySound('fence',football.position,Math.abs(ballVelocity[axis])/8);ballVelocity[axis]*=-.74;ballSpin.multiplyScalar(.8)}
-  tryMatchJuggleTouch(probeStep);collideBallBodies(ballBodyScratch.previous,false,i/steps,(i+1)/steps,h);
+  tryMatchJuggleTouch(probeStep);collideBallBodies(ballBodyScratch.previous);
   // Detecta o gol antes da colisão com a malha traseira da rede poder empurrar a bola.
   if(checkDuelGoal(ballBodyScratch.previous,football.position))break;
   checkComputerGoal(ballBodyScratch.previous,football.position);
@@ -4478,7 +4465,6 @@ function updateComputerMatchClock(dt){
 }
 
 function updateMatch(dt){if(!match)return;
- snapshotOnlineBallBodies();
  if(match.online?.host)updateRoomClock(match.online,performance.now());
  const rules=match.duelRules;
  // O cronômetro das partidas locais é de tempo corrido: continua durante
@@ -6055,39 +6041,26 @@ function connectMatchServer(kind,size,code='',limits=null,retried=false){
  }
  const ticket=nickname.ticket;
  closeOnlineRoom();
- let ws=null,reconnectTimer=null,reconnectDeadline=0;
+ const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/jogar');
+ ws.binaryType='arraybuffer';
  const link={id:'servidor',move:new T.Vector3(),internet:true,channel:{
-  get readyState(){return ws?.readyState===1?'open':'closed';},
-  get bufferedAmount(){return ws?.bufferedAmount||0;},send:data=>{if(ws?.readyState===1)ws.send(data);},close:()=>ws?.close()
+  get readyState(){return ws.readyState===1?'open':'closed';},
+  get bufferedAmount(){return ws.bufferedAmount;},send:data=>ws.send(data),close:()=>ws.close()
  }};
  const session=onlineSession={dedicated:true,host:false,code,size,localSlot:0,held:{},active:false,
   limits:roomLimits(limits),links:new Map([[link.id,link]]),point:new T.Vector3(),rotation:new T.Quaternion()};
- const fail=message=>{clearTimeout(reconnectTimer);if(onlineSession===session){onlineExit(session,message);lobbyChoice('home');setOnlineStatus(message);}};
+ const fail=message=>{if(onlineSession===session){onlineExit(session,message);lobbyChoice('home');setOnlineStatus(message);}};
  $('onlineRoomActions').hidden=true;$('roomRules').hidden=true;$('onlineJoinForm').hidden=true;
  $('roomFormats').disabled=true;$('modePicker').hidden=true;$('quickSearch').hidden=true;
  $('cancelSearch').hidden=false;
  setOnlineStatus('Conectando ao servidor…');
- const connectSocket=()=>{
-  if(onlineSession!==session)return;
-  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/jogar');
-  ws.binaryType='arraybuffer';
-  ws.onopen=()=>{
-   if(onlineSession!==session)return;
-   ws.send(JSON.stringify({type:kind,size,code,limits:session.limits,ticket,visual:readLocalPlayerVisual()}));
-   if(!session.maintenanceTimer)session.maintenanceTimer=setInterval(()=>{if(ws?.readyState===1)ws.send(JSON.stringify({type:'ping',sent:performance.now()}));},2000);
-   if(reconnectDeadline){clearTimeout(reconnectTimer);reconnectTimer=null;reconnectDeadline=0;setOnlineStatus('Conexão recuperada. Continuando a partida…');}
-  };
-  ws.onclose=()=>{
-   if(onlineSession!==session)return;
-   if(!reconnectDeadline)reconnectDeadline=performance.now()+10000;
-   if(performance.now()>=reconnectDeadline){fail('Não foi possível recuperar a conexão. Você pode entrar novamente.');return;}
-   setOnlineStatus('Conexão oscilou. Tentando voltar à partida…');
-   clearTimeout(reconnectTimer);reconnectTimer=setTimeout(connectSocket,1200);
-  };
-  ws.onerror=()=>{};
-  ws.onmessage=handleMessage;
+ ws.onopen=()=>{
+  ws.send(JSON.stringify({type:kind,size,code,limits:session.limits,ticket,visual:readLocalPlayerVisual()}));
+  session.maintenanceTimer=setInterval(()=>{if(ws.readyState===1)ws.send(JSON.stringify({type:'ping',sent:performance.now()}));},2000);
  };
- const handleMessage=event=>{
+ ws.onclose=()=>fail('A conexão com o servidor terminou. Você pode entrar novamente.');
+ ws.onerror=()=>fail('Servidor indisponível. Abra o link publicado do jogo e tente novamente.');
+ ws.onmessage=event=>{
   if(onlineSession!==session)return;
   if(typeof event.data==='string'){
    const msg=JSON.parse(event.data);
@@ -6121,7 +6094,6 @@ function connectMatchServer(kind,size,code='',limits=null,retried=false){
   }
   receiveOnlineData(session,event,link);
  };
- connectSocket();
 }
 function lobbyChoice(mode){
  nickname.pendingSearch=null;
