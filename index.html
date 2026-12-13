@@ -476,7 +476,7 @@
 @media(pointer:coarse) and (orientation:portrait){body.mobilePlaying #rotatePhone{display:flex;position:fixed;inset:0;z-index:60;align-items:center;justify-content:center;text-align:center;background:#142522f5;color:white;font:600 20px system-ui;padding:30px}body.mobilePlaying #mobileControls{display:none}}
 #onlineLobby [hidden]{display:none!important}#modePicker{display:flex;gap:8px}#modePicker button{flex:1}#quickSearch,#cancelSearch{margin-top:10px;width:100%}
 </style>
-<div id="mobileControls" aria-label="Controles de toque"><button id="mobileAction" class="mobileAction" aria-label="Sem a bola, agachar. Com a bola dominada, chutar"><span class="mobileCircleSymbol" aria-hidden="true"></span><i class="shotPowerMeter" aria-hidden="true"></i></button><button id="mobileCombat" class="mobileAction" aria-label="Sem a bola, golpear. Com a bola, segurar para lambreta"><span class="mobileSquareSymbol" aria-hidden="true"></span></button><button id="mobilePass" class="mobileAction" aria-label="Toque para fazer embaixadinhas; segure para levantar mais a bola"><span aria-hidden="true">X</span></button><div id="mobileStickZone" aria-label="Área do analógico"><div id="mobileStick" aria-hidden="true"><div id="mobileKnob"></div></div></div></div>
+<div id="mobileControls" aria-label="Controles de toque"><button id="mobileAction" class="mobileAction" aria-label="Sem a bola, agachar. Com a bola dominada, chutar"><span class="mobileCircleSymbol" aria-hidden="true"></span><i class="shotPowerMeter" aria-hidden="true"></i></button><button id="mobileCombat" class="mobileAction" aria-label="Sem a bola, dar carrinho. Com a bola, segurar para lambreta"><span class="mobileSquareSymbol" aria-hidden="true"></span></button><button id="mobilePass" class="mobileAction" aria-label="Toque para fazer embaixadinhas; segure para levantar mais a bola"><span aria-hidden="true">X</span></button><div id="mobileStickZone" aria-label="Área do analógico"><div id="mobileStick" aria-hidden="true"><div id="mobileKnob"></div></div></div></div>
 <div id="duelTouch" aria-label="Controles do 1x1 local mobile"></div>
 <div id="duelScorePanel" hidden>
  <button id="duelRematch" type="button" hidden>Revanche</button>
@@ -4730,8 +4730,8 @@ function setupDuelTouch(){
  const container=$('duelTouch');
  if(!container.querySelectorAll)return;
  const controls=[
-  [['KeyG','○','Chutar'],['KeyH','×','Passar'],['KeyJ','□','Golpear sem a bola ou segurar com a bola para lambreta']],
-  [['Numpad1','○','Chutar'],['Numpad2','×','Passar'],['Numpad3','□','Golpear sem a bola ou segurar com a bola para lambreta']]
+  [['KeyG','○','Chutar'],['KeyH','×','Passar'],['KeyJ','□','Carrinho sem a bola ou segurar com a bola para lambreta']],
+  [['Numpad1','○','Chutar'],['Numpad2','×','Passar'],['Numpad3','□','Carrinho sem a bola ou segurar com a bola para lambreta']]
  ];
  const classes=['duelShot','duelPass','duelCombat'];
  container.innerHTML=controls.map((buttons,team)=>`<div class="duelPanel" aria-label="${matchTestPlayers[team].name}">
