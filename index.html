@@ -3807,10 +3807,10 @@ function updateMatchGiradinha(a,dt){
  state.clock+=dt;
  const t=T.MathUtils.clamp(state.clock/state.duration,0,1),turn=T.MathUtils.smoothstep(t,0,1);
  const wave=Math.sin(Math.PI*t),transfer=Math.cos(Math.PI*t);
+ a.angle=state.angle+state.side*Math.PI*2*turn;
  const forward=new T.Vector3(Math.sin(a.angle),0,Math.cos(a.angle));
  const right=new T.Vector3(Math.cos(a.angle),0,-Math.sin(a.angle));
  a.rig.g.position.copy(state.origin).addScaledVector(right,state.side*.12*Math.sin(Math.PI*2*t));
- a.angle=state.angle+state.side*Math.PI*2*turn;
  a.rig.g.rotation.set(0,a.angle,0);
  // O corpo gira enquanto as pernas fazem a transferência da bola de um pé ao outro.
  a.rig.pel.rotation.y=state.side*.22*wave;
