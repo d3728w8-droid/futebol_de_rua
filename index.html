@@ -3688,7 +3688,7 @@ function pressMatchCombo(a,disarm=false){
  a.comboStep=a.comboGrace>0?(a.comboNext||0):0;a.combo=MATCH_COMBO_STEPS[a.comboStep].start;a.comboQueue=0;a.comboGrace=0;a.hits.clear();a.strikeAngle=a.angle;a.comboMoveDirection=isHumanActor(a)?matchComboMoveIntent(a):null;a.comboMovementStopped=false;
 }
 function cancelMatchCombo(a){a.combo=-1;a.comboDisarm=false;a.comboStep=0;a.comboNext=0;a.comboQueue=0;a.comboGrace=0;a.comboMoveDirection=null;a.comboMovementStopped=false;a.combatFocus=null;a.hits.clear();}
-function startMatchStepover(a){if(match.online||match.owner!==a||a.air||a.chest>=0||a.kick>=0||a.stun>0||a.step>=0||a.stepCooldown>0)return;cancelMatchCombo(a);a.bodyTackle=null;clearMatchCharge(a);a.step=0;a.stepCooldown=.18;}
+function startMatchStepover(a){if(match.owner!==a||a.air||a.chest>=0||a.kick>=0||a.stun>0||a.step>=0||a.stepCooldown>0)return;cancelMatchCombo(a);a.bodyTackle=null;clearMatchCharge(a);a.step=0;a.stepCooldown=.18;}
 function nearestOnlineRival(a){
  const origin=a.rig.g.position;
  let candidate=null,nearest=Infinity;
@@ -3938,7 +3938,7 @@ function matchKeyUp(e){
  const {actor:a,kind}=action;
  if(kind==='combat'){
   const slot=combatPressSlot(a),press=match[slot];
-  if(!match.online&&match.owner===a&&press?.actor===a&&press.code===e.code&&press.rainbowAt!==undefined){
+  if(match.owner===a&&press?.actor===a&&press.code===e.code&&press.rainbowAt!==undefined){
    match[slot]=null;
    if(!e.cancelled){
     if(a.time-(press.startedAt??a.time)>=.35)startMatchRainbow(a);
