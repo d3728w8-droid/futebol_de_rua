@@ -3927,11 +3927,8 @@ function matchKeyDown(e){
    match[combatPressSlot(a)]={actor:a,code:e.code,rainbowAt:a.time+.35,startedAt:a.time};
    return;
   }
-  if(match.online){
-   a.lastCombatPress=a.time;a.combatFocus=nearestOnlineRival(a);a.bodyTackle=null;a.step=-1;
-   match[combatPressSlot(a)]={actor:a,code:e.code};pressMatchCombo(a,true);return;
-  }
-  // Fora da posse, quadrado é somente agachamento: sem carrinho ou golpe.
+  // Sem a bola dominada, quadrado apenas agacha também no online.
+  // Não inicia golpes, combos ou carrinhos.
   a.markCode=e.code;a.markFrom=0;a.bodyTackle=null;a.step=-1;
   match[combatPressSlot(a)]=null;
   return;
