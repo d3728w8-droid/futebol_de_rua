@@ -3762,9 +3762,10 @@ function matchKeyAction(code){
 function startMatchElastico(a){
  if(match.online||match.owner!==a||a.air||a.interruptedAir||a.stun>0||a.chest>=0||a.kick>=0||a.step>=0||a.elastico)return false;
  cancelMatchCombo(a);stopMatchPull(a);a.bodyTackle=null;a.step=-1;clearMatchCharge(a);
- const rival=match.actors.filter(b=>b!==a&&b.team!==a.team&&b.hp>0).sort((b,c)=>b.rig.g.position.distanceToSquared(a.rig.g.position)-c.rig.g.position.distanceToSquared(a.rig.g.position))[0];
- const side=rival?Math.sign(rival.rig.g.position.x-a.rig.g.position.x)||1:1;
- a.elastico={clock:0,duration:.48,angle:a.angle,origin:a.rig.g.position.clone(),side};
+ // Alterna o sentido a cada execução: elástico normal, depois invertido.
+ const side=a.elasticoNextSide??1;
+ a.elasticoNextSide=-side;
+ a.elastico={clock:0,duration:.56,angle:a.angle,origin:a.rig.g.position.clone(),side};
  a.elasticoReady=a.time+2.8;
  return true;
 }
@@ -3772,23 +3773,44 @@ function updateMatchElastico(a,dt){
  const state=a.elastico;if(!state)return;
  if(match.owner!==a||a.air||a.stun>0){a.angle=state.angle;a.elastico=null;return;}
  state.clock+=dt;
- const t=T.MathUtils.clamp(state.clock/state.duration,0,1),wave=Math.sin(Math.PI*t),snap=Math.sin(Math.PI*2*t);
+ const t=T.MathUtils.clamp(state.clock/state.duration,0,1);
+ const cross=T.MathUtils.smoothstep(t,0,.48),flick=T.MathUtils.smoothstep(t,.42,.82);
+ const wave=Math.sin(Math.PI*t),snap=Math.sin(Math.PI*2*t);
  const forward=new T.Vector3(Math.sin(state.angle),0,Math.cos(state.angle));
  const right=new T.Vector3(Math.cos(state.angle),0,-Math.sin(state.angle));
- a.rig.g.position.copy(state.origin).addScaledVector(right,state.side*.13*wave).addScaledVector(forward,.10*wave);
- a.angle=state.angle+state.side*.42*snap;
- const rig=a.rig,leg=wave,whip=state.side*snap;
- // Pé cruza a frente da bola e volta rapidamente para o lado oposto.
- rig.th[0].rotation.x-=.34*leg;
- rig.th[0].rotation.y+=.78*whip;
- rig.th[0].rotation.z+=state.side*.18*leg;
- rig.kn[0].rotation.x+=.72*leg;
- rig.th[1].rotation.x+=.16*leg;
- rig.th[1].rotation.y-=.28*whip;
- rig.tor.rotation.z-=state.side*.10*leg;
- rig.pel.rotation.y+=state.side*.12*whip;
+ const side=state.side,rig=a.rig;
+ // O corpo acompanha a finta: desloca, inclina e gira antes de sair com a bola.
+ rig.g.position.copy(state.origin)
+  .addScaledVector(right,side*(.19*wave-.035*flick))
+  .addScaledVector(forward,.13*wave+.075*flick);
+ a.angle=state.angle+side*(.28*wave+.38*snap);
  rig.g.rotation.set(0,a.angle,0);
- if(t>=1){a.rig.g.position.copy(state.origin);a.angle=state.angle;a.rig.g.rotation.set(0,state.angle,0);a.elastico=null;}
+ rig.pel.rotation.y+=side*(.20*wave+.16*snap);
+ rig.pel.rotation.z-=side*.16*wave;
+ rig.tor.rotation.y+=side*(.30*wave+.22*snap);
+ rig.tor.rotation.z-=side*.22*wave;
+ // Perna de fora abre para vender a finta; a outra cruza e puxa a bola.
+ rig.th[0].rotation.x-=.38*cross+.20*flick;
+ rig.th[0].rotation.y+=side*(.72*cross-.95*flick);
+ rig.th[0].rotation.z+=side*.30*wave;
+ rig.kn[0].rotation.x+=.78*cross+.62*flick;
+ rig.th[1].rotation.x+=.24*wave-.18*flick;
+ rig.th[1].rotation.y-=side*(.34*cross-.42*flick);
+ rig.kn[1].rotation.x-=.30*wave;
+ // Braços abertos e em contrapeso tornam a mudança de direção legível.
+ rig.sh[0].rotation.x-=.28*wave;
+ rig.sh[1].rotation.x+=.34*wave;
+ rig.sh[0].rotation.z+=side*.42*wave;
+ rig.sh[1].rotation.z-=side*.38*wave;
+ rig.el[0].rotation.x-=.24*wave;
+ rig.el[1].rotation.x+=.30*wave;
+ // Atualiza a bola na mesma trajetória do corpo, sem perder a posse.
+ attachMatchBall(a);
+ if(t>=1){
+  rig.g.position.copy(state.origin).addScaledVector(forward,.075);
+  a.angle=state.angle;rig.g.rotation.set(0,state.angle,0);
+  attachMatchBall(a);a.elastico=null;
+ }
 }
 function startMatchRainbow(a){
  if(match.owner!==a||a.air||a.interruptedAir||a.stun>0||a.chest>=0||a.kick>=0)return false;
