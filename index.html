@@ -2542,7 +2542,7 @@ function buildBallBodyColliders(maxDistance=Infinity){
  }
 }
 function snapshotOnlineBallBodies(){
- if(!match?.online?.host||match.owner)return;
+ if(!match?.online?.host)return;
  buildBallBodyColliders(2.5);
  for(const a of match.actors){
   if(!a.ballBodyActive)continue;
