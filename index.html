@@ -1801,7 +1801,7 @@ window.NetTestAvatar={rainbowContact,prepareRainbow,rainbow:applyRainbow,gaze:ap
 },poke(m,time){const sample=pokeTackleSample(time);setT(m,sample.pose);damp(m,1,1);return sample.advance;
 },turn(m,time,clock,mode,sign,hasBall=false){const sampleTime=.52+Math.min(1,clock/.7)*1.55,sample=runningTurnSample(sampleTime,mode),sampleBase=runningPose(sampleTime-(sample.sharp?.13:.07)*sample.weight),base=hasBall?dribblingPose(time):runningPose(time),mirror=sign*sample.direction;
  for(const key of ['tZ','pY','tX','hipY','shY','hY','aS','lS','knL','knR','thL','thR']){const lateral=['tZ','hipY','shY','hY'].includes(key),delta=(sample.pose[key]||0)-(sampleBase[key]||0);base[key]=(base[key]||0)+delta*(lateral?mirror:1);}setT(m,base);damp(m,1,1,true);m.th[0].rotation.y=sign*.08*sample.weight;m.th[1].rotation.y=sign*.08*sample.weight;
-},stepover(m,time){const u=Math.max(0,Math.min(1,time/.9)),fade=Math.sin(Math.PI*u),phase=u<.5?u*2:(u-.5)*2,arc=Math.sin(Math.PI*phase),side=u<.5?0:1,o={thL:.12,thR:.12,knL:.25,knR:.25,flL:0,flR:0,tX:.10*fade,tZ:(side===0?-.09:.09)*arc,hipY:(side===0?.15:-.15)*arc,shY:(side===0?-.20:.20)*arc,pY:-.025*fade,aS:.3,elL:.35,elR:.35};o[side===0?'thL':'thR']=.65*arc;o[side===0?'knL':'knR']=.85*arc;o[side===0?'anL':'anR']=-.14*arc;setT(m,o);damp(m,1,1);const leg=m.th[side];leg.rotation.z+=(side===0?-1:1)*.43*Math.sin(Math.PI*phase)*Math.cos(Math.PI*phase);leg.rotation.y=(side===0?1:-1)*.50*arc;m.g.rotation.x=0;
+},pedalada(m,time){const u=Math.max(0,Math.min(1,time/.72)),fade=Math.sin(Math.PI*u),segment=u*4,phase=segment-Math.floor(segment),side=Math.min(1,Math.floor(segment)%2),arc=Math.sin(Math.PI*phase),cross=side===0?1:-1,o={thL:.07,thR:.07,knL:.12,knR:.12,anL:0,anR:0,flL:0,flR:0,tX:.045*fade,tZ:cross*.035*arc,hipY:-cross*.055*arc,shY:cross*.045*arc,pY:-.012*fade,aS:.12,elL:.18,elR:.18};o[side===0?'thL':'thR']=.34*arc;o[side===0?'knL':'knR']=.30*arc;o[side===0?'anL':'anR']=-.08*arc;setT(m,o);damp(m,1,1);m.th[0].rotation.y=.62*arc;m.th[1].rotation.y=-.62*arc;m.th[0].rotation.z=-.16*arc;m.th[1].rotation.z=.16*arc;m.g.rotation.x=0;
 } ,pullPose(m,time,receiving,moving,runTime){
  const sample=pullAnimationSample(time,receiving),pose=sample.pose;
  if(moving){const run=runningPose(runTime);for(const key of ['thL','thR','knL','knR','anL','anR','flL','flR','lS','pY'])pose[key]=run[key]??NEU[key];}
@@ -3688,7 +3688,7 @@ function pressMatchCombo(a,disarm=false){
  a.comboStep=a.comboGrace>0?(a.comboNext||0):0;a.combo=MATCH_COMBO_STEPS[a.comboStep].start;a.comboQueue=0;a.comboGrace=0;a.hits.clear();a.strikeAngle=a.angle;a.comboMoveDirection=isHumanActor(a)?matchComboMoveIntent(a):null;a.comboMovementStopped=false;
 }
 function cancelMatchCombo(a){a.combo=-1;a.comboDisarm=false;a.comboStep=0;a.comboNext=0;a.comboQueue=0;a.comboGrace=0;a.comboMoveDirection=null;a.comboMovementStopped=false;a.combatFocus=null;a.hits.clear();}
-function startMatchStepover(a){if(match.owner!==a||a.air||a.chest>=0||a.kick>=0||a.stun>0||a.step>=0||a.stepCooldown>0)return;cancelMatchCombo(a);a.bodyTackle=null;clearMatchCharge(a);a.step=0;a.stepCooldown=1.65;}
+function startMatchStepover(a){if(match.online||match.owner!==a||a.air||a.chest>=0||a.kick>=0||a.stun>0||a.step>=0||a.stepCooldown>0)return;cancelMatchCombo(a);a.bodyTackle=null;clearMatchCharge(a);a.step=0;a.stepCooldown=.18;}
 function nearestOnlineRival(a){
  const origin=a.rig.g.position;
  let candidate=null,nearest=Infinity;
@@ -3943,8 +3943,8 @@ function matchKeyUp(e){
    if(!e.cancelled){
     if(a.time-(press.startedAt??a.time)>=.35)startMatchRainbow(a);
     else{
-     // Toque curto no quadrado não executa drible.
-     
+     // Um toque curto executa uma pedalada.
+     startMatchStepover(a);
     }
    }
   }else if(press?.code===e.code)stopMatchPull(a);
@@ -4541,7 +4541,7 @@ function updateMatch(dt){if(!match)return;
 let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldMatchCombat();releaseEnemyToFootball();const bicycle=match.actors.find(a=>a.air?.type==='bicycle');if(bicycle&&bicycle.air.clock<bicycle.air.contact+(2.05-1.04)/2.7)dt*=.4;
  updateMatchCharges();match.bodyContactCooldown=Math.max(0,(match.bodyContactCooldown||0)-dt);match.pickupDelay=Math.max(0,match.pickupDelay-dt);match.selectionDelay=Math.max(0,match.selectionDelay-dt);
  const positionPlans=match.local?null:planMatchPositions();
- for(const a of match.actors){a.scratch.footSweepStart??=new T.Vector3();a.scratch.footSweepStart.copy(a.rig.g.position);const human=isHumanActor(a);a.time+=dt;if(match.cpuMatch&&!human)recoverComputerActorStall(a,dt);a.seekFootball=Math.max(0,(a.seekFootball||0)-dt);a.guardImpact=Math.max(0,(a.guardImpact||0)-dt);a.guardBreak=Math.max(0,(a.guardBreak||0)-dt);a.guardPressure=Math.max(0,(a.guardPressure||0)-dt*.25);a.guardRecovery=a.combo>=0?.25:Math.max(0,(a.guardRecovery||0)-dt);if(a.turnAnim){a.turnAnim.clock+=dt;if(a.turnAnim.clock>=.7)a.turnAnim=null;}a.balanceWindow=Math.max(0,(a.balanceWindow||0)-dt);a.stepCooldown=Math.max(0,(a.stepCooldown||0)-dt);if(a.step>=0){a.step+=dt;if(a.step>=.9||match.owner!==a){a.step=-1;a.rig.th.forEach(b=>b.rotation.y=0);}}a.cooldown=Math.max(0,a.cooldown-dt);a.steal=Math.max(0,a.steal-dt);if(match.cpuMatch&&!human)updateComputerDefence(a);if(match.online)tryDefensiveBaseDisarm(a);recoverPlayerHealth(a,dt);if(a.hp===0){poseMatchKnockdown(a);continue;}a.comboGrace=Math.max(0,(a.comboGrace||0)-dt);if(a.combo<0&&a.comboGrace===0)a.comboNext=0;updateAIFootballPlay(a);tryMatchBicycle(a);if(match.local&&!human&&match.owner===a&&!a.elastico&&a.time>=(a.elasticoReady||0)){const rival=match.actors.filter(b=>b.team!==a.team&&b.hp>0).sort((b,c)=>b.rig.g.position.distanceToSquared(a.rig.g.position)-c.rig.g.position.distanceToSquared(a.rig.g.position))[0];if(rival){const gap=rival.rig.g.position.distanceTo(a.rig.g.position);if(gap>.72&&gap<1.75&&Math.random()<.035)startMatchElastico(a);}}let movement=a.scratch.movement.set(0,0,0),fast=false;a.scratch.juggleVelocity.set(0,0,0);
+ for(const a of match.actors){a.scratch.footSweepStart??=new T.Vector3();a.scratch.footSweepStart.copy(a.rig.g.position);const human=isHumanActor(a);a.time+=dt;if(match.cpuMatch&&!human)recoverComputerActorStall(a,dt);a.seekFootball=Math.max(0,(a.seekFootball||0)-dt);a.guardImpact=Math.max(0,(a.guardImpact||0)-dt);a.guardBreak=Math.max(0,(a.guardBreak||0)-dt);a.guardPressure=Math.max(0,(a.guardPressure||0)-dt*.25);a.guardRecovery=a.combo>=0?.25:Math.max(0,(a.guardRecovery||0)-dt);if(a.turnAnim){a.turnAnim.clock+=dt;if(a.turnAnim.clock>=.7)a.turnAnim=null;}a.balanceWindow=Math.max(0,(a.balanceWindow||0)-dt);a.stepCooldown=Math.max(0,(a.stepCooldown||0)-dt);if(a.step>=0){a.step+=dt;if(a.step>=.72||match.owner!==a){a.step=-1;a.rig.th.forEach(b=>b.rotation.y=0);}}a.cooldown=Math.max(0,a.cooldown-dt);a.steal=Math.max(0,a.steal-dt);if(match.cpuMatch&&!human)updateComputerDefence(a);if(match.online)tryDefensiveBaseDisarm(a);recoverPlayerHealth(a,dt);if(a.hp===0){poseMatchKnockdown(a);continue;}a.comboGrace=Math.max(0,(a.comboGrace||0)-dt);if(a.combo<0&&a.comboGrace===0)a.comboNext=0;updateAIFootballPlay(a);tryMatchBicycle(a);if(match.local&&!human&&match.owner===a&&!a.elastico&&a.time>=(a.elasticoReady||0)){const rival=match.actors.filter(b=>b.team!==a.team&&b.hp>0).sort((b,c)=>b.rig.g.position.distanceToSquared(a.rig.g.position)-c.rig.g.position.distanceToSquared(a.rig.g.position))[0];if(rival){const gap=rival.rig.g.position.distanceTo(a.rig.g.position);if(gap>.72&&gap<1.75&&Math.random()<.035)startMatchElastico(a);}}let movement=a.scratch.movement.set(0,0,0),fast=false;a.scratch.juggleVelocity.set(0,0,0);
   const heldRival=human&&a.combo>=0&&heldMatchCombat(a)
    ?nearestOnlineRival(a):null;
   if(!a.air&&a.stun<=0&&(a.kick<0||a.kick>(a.kind==='pass'?.14:.10)+.10)){
@@ -4605,7 +4605,7 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
   if(a.charge&&match.owner===a&&a.kick<0&&a.chest<0&&!a.air&&!a.interruptedAir&&a.combo<0){window.NetTestAvatar.prepareCharge(a.rig,a.time,matchChargePower(a.charge),movement.lengthSq()>.01,fast,a.charge.kind);}
   if(isMatchGuarding(a))window.NetTestAvatar.guard(a.rig,a.time,a.guardImpact||0,movement.lengthSq()>.01,fast,match.owner===a);
   if(a.bodyTackle)updateMatchBodyTackle(a,dt);
-  if(a.step>=0)window.NetTestAvatar.stepover(a.rig,a.step);
+  if(a.step>=0)window.NetTestAvatar.pedalada(a.rig,a.step);
   if(defensiveBaseHeld(a))window.NetTestAvatar.defensiveBase(a.rig);
   }else{a.rig.g.userData.lastMoving=movement.lengthSq()>.01;a.rig.g.userData.lastFast=fast;}
   if(a.combo>=0){
