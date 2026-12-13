@@ -324,9 +324,8 @@ async def play(request):
             p = resumed_player
             p.ws = ws
             p.out.clear()
-            if p.start_message:
-                p.send(p.start_message)
-            p.wake.set()  # Flush the most recent coalesced state after the start packet.
+            p.send(json.dumps(dict(type="resume", size=resumed_room.size, slot=p.slot)))
+            p.wake.set()  # Flush the most recent coalesced state after the resume packet.
         else:
             admit(p, first)
         writer = asyncio.create_task(p.writer())
