@@ -3867,12 +3867,11 @@ function canContextualShot(a){
 function beginMatchPassInput(a,code,defend=false){
  a.markCode=null;
  if(match.online){
-  if(match.owner!==a||defend){
-   clearMatchCharge(a);
-   if(!match.owner&&football.position.y>groundY+ballRadius+.12&&matchJuggleReach(a,football.position)){
-    a.markFrom=performance.now()+160;
-    a.juggleStarted=performance.now();a.juggleUntil=a.juggleStarted+160;a.juggleInputCode=code;
-   }
+  // Online mantém as mesmas ações do modo local: X pode iniciar embaixadinhas
+  // com a bola alta ou preparar/carregar o passe antes do primeiro domínio.
+  if(!match.owner&&football.position.y>groundY+ballRadius+.12&&matchJuggleReach(a,football.position)){
+   a.markFrom=performance.now()+160;
+   a.juggleStarted=performance.now();a.juggleUntil=a.juggleStarted+160;a.juggleInputCode=code;
    return;
   }
   beginMatchCharge(a,'pass',code);return;
@@ -3929,7 +3928,7 @@ function matchKeyDown(e){
  }
  stopMatchPull(a);a.bodyTackle=null;a.step=-1;cancelMatchCombo(a);
  if(a.air||a.stun>0||a.chest>=0||a.kick>=0)return;
- if(kind==='pass')beginMatchPassInput(a,e.code,e.defend);else if(match.online&&kind==='shot'&&!canContextualShot(a)){a.markCode=e.code;a.markFrom=performance.now();clearMatchCharge(a);}else beginMatchCharge(a,kind,e.code);
+ if(kind==='pass')beginMatchPassInput(a,e.code,e.defend);else beginMatchCharge(a,kind,e.code);
 }
 function matchKeyUp(e){
  if(match.online&&!match.online.host){onlineLocalAction(match.online,e.code,false,!!e.cancelled);return;}
@@ -5171,7 +5170,7 @@ function onlineLocalAction(session,code,down,cancelled=false){
   session.localActionPose={kind,at:performance.now(),round:session.state.round};
  }
  if(actor&&kind!=='combat'){
-  if(down){if(kind==='pass')beginMatchPassInput(actor,code);else if(kind==='shot'&&!canContextualShot(actor)){actor.markCode=code;actor.markFrom=performance.now();clearMatchCharge(actor);}else beginMatchCharge(actor,kind,code);}
+  if(down){if(kind==='pass')beginMatchPassInput(actor,code);else beginMatchCharge(actor,kind,code);}
   else{if(kind==='pass'||kind==='shot')actor.markCode=null;clearMatchCharge(actor);}
  }
  sendOnline(session,{type:'action',kind,down,cancelled,defend:kind==='pass'&&down&&match.owner!==actor});
