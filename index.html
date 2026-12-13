@@ -3903,6 +3903,10 @@ function matchKeyDown(e){
    match[combatPressSlot(a)]={actor:a,code:e.code,rainbowAt:a.time+.35};
    return;
   }
+  if(match.online){
+   a.lastCombatPress=a.time;a.combatFocus=nearestOnlineRival(a);a.bodyTackle=null;a.step=-1;
+   match[combatPressSlot(a)]={actor:a,code:e.code};pressMatchCombo(a,true);return;
+  }
   a.lastCombatPress=a.time;
   a.combatFocus=nearestOnlineRival(a);
   a.bodyTackle=null;a.step=-1;
