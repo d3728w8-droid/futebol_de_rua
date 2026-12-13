@@ -3759,43 +3759,6 @@ function matchKeyAction(code){
   default:return null;
  }
 }
-function startMatchElastico(a){
- if(match.online||match.owner!==a||a.air||a.interruptedAir||a.stun>0||a.chest>=0||a.kick>=0||a.step>=0||a.elastico)return false;
- cancelMatchCombo(a);stopMatchPull(a);a.bodyTackle=null;a.step=-1;clearMatchCharge(a);
- // Mantém o sentido alternado entre elástico normal e invertido.
- const side=a.elasticoNextSide??1;
- a.elasticoNextSide=-side;
- a.elastico={clock:0,duration:.48,angle:a.angle,side};
- a.elasticoReady=a.time+2.8;
- return true;
-}
-function updateMatchElastico(a,dt){
- const state=a.elastico;if(!state)return;
- if(match.owner!==a||a.air||a.stun>0){a.angle=state.angle;a.elastico=null;return;}
- // Não desloca a raiz do jogador durante o elástico: o movimento normal
- // continua vindo do controle, sem puxar o atleta para trás ou para o lado.
- state.clock+=dt;
- const t=T.MathUtils.clamp(state.clock/state.duration,0,1),wave=Math.sin(Math.PI*t),snap=Math.sin(Math.PI*2*t);
- const forward=new T.Vector3(Math.sin(state.angle),0,Math.cos(state.angle));
- const right=new T.Vector3(Math.cos(state.angle),0,-Math.sin(state.angle));
- a.angle=state.angle+state.side*.42*snap;
- const rig=a.rig,leg=wave,whip=state.side*snap;
- // Movimento original: pé cruza a frente da bola e volta rapidamente para o lado oposto.
- rig.th[0].rotation.x-=.34*leg;
- rig.th[0].rotation.y+=.78*whip;
- rig.th[0].rotation.z+=state.side*.18*leg;
- rig.kn[0].rotation.x+=.72*leg;
- rig.th[1].rotation.x+=.16*leg;
- rig.th[1].rotation.y-=.28*whip;
- rig.tor.rotation.z-=state.side*.10*leg;
- rig.pel.rotation.y+=state.side*.12*whip;
- rig.g.rotation.set(0,a.angle,0);
- attachMatchBall(a);
- // A bola atravessa mais claramente a frente do jogador, indo de um lado ao outro.
- football.position.addScaledVector(right,state.side*.38*Math.sin(Math.PI*2*t));
- football.position.addScaledVector(forward,.07*wave);
- if(t>=1){a.angle=state.angle;a.rig.g.rotation.set(0,state.angle,0);a.elastico=null;if(a.giradinhaQueued){a.giradinhaQueued=false;startMatchGiradinha(a);}}
-}
 function startMatchGiradinha(a){
  if(match.online||match.owner!==a||a.air||a.stun>0||a.kick>=0||a.chest>=0||a.giradinha)return false;
  const root=a.rig.g.position.clone();
@@ -3837,32 +3800,6 @@ function updateMatchGiradinha(a,dt){
   football.position.copy(state.ballPos);football.position.y=groundY+ballRadius;
   roll.owner=a;roll.root.copy(a.rig.g.position);roll.ball.copy(football.position);
  }
-}
-function startMatchPedalada(a){
- if(match.online||match.owner!==a||a.air||a.stun>0||a.kick>=0||a.chest>=0)return false;
- // Um terceiro toque substitui imediatamente o elástico/giradinha pela pedalada.
- a.elastico=null;a.giradinha=null;a.giradinhaQueued=false;
- a.pedalada={clock:0,until:a.time+.68,angle:a.angle,side:a.pedaladaSide??1};
- a.pedaladaSide=-a.pedalada.side;
- return true;
-}
-function updateMatchPedalada(a,dt){
- const state=a.pedalada;if(!state)return;
- if(match.online||match.owner!==a||a.air||a.stun>0||a.kick>=0){a.pedalada=null;return;}
- state.clock+=dt;
- if(a.time>=state.until){a.pedalada=null;return;}
- const phase=state.clock* Math.PI*5.2;
- const swing=Math.sin(phase),lift=Math.max(0,Math.cos(phase));
- // Pés alternam cruzando a frente da bola; o corpo não orbita nem é arrastado.
- a.rig.pel.rotation.y=state.side*.10*swing;
- a.rig.tor.rotation.y=-state.side*.08*swing;
- a.rig.th[0].rotation.x=-.16*lift;
- a.rig.th[1].rotation.x=-.16*Math.max(0,-Math.cos(phase));
- a.rig.th[0].rotation.y=state.side*.48*Math.max(0,swing);
- a.rig.th[1].rotation.y=-state.side*.48*Math.max(0,-swing);
- a.rig.kn[0].rotation.x=.58*lift;
- a.rig.kn[1].rotation.x=.58*Math.max(0,-Math.cos(phase));
- attachMatchBall(a);
 }
 function startMatchRainbow(a){
  if(match.owner!==a||a.air||a.interruptedAir||a.stun>0||a.chest>=0||a.kick>=0)return false;
@@ -4048,16 +3985,8 @@ function matchKeyUp(e){
    if(!e.cancelled){
     if(a.time-(press.startedAt??a.time)>=.35)startMatchRainbow(a);
     else{
-     const now=a.time,last=a.dribbleTapAt??-10;
-     const count=now-last<=.62?(a.dribbleTapCount??1)+1:1;
-     a.dribbleTapAt=now;a.dribbleTapCount=count;
-     if(count===1){
-      a.pedalada=null;a.giradinhaQueued=false;startMatchElastico(a);
-     }else if(count===2){
-      if(a.elastico)a.giradinhaQueued=true;else startMatchGiradinha(a);
-     }else{
-      if(startMatchPedalada(a))a.pedalada.until=now+.68;
-     }
+     // Toque curto no quadrado executa somente a giradinha.
+     startMatchGiradinha(a);
     }
    }
   }else if(press?.code===e.code)stopMatchPull(a);
@@ -4717,7 +4646,7 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
   a.rig.g.userData.chargePrepared=false;
   if(a.charge&&match.owner===a&&a.kick<0&&a.chest<0&&!a.air&&!a.interruptedAir&&a.combo<0){window.NetTestAvatar.prepareCharge(a.rig,a.time,matchChargePower(a.charge),movement.lengthSq()>.01,fast,a.charge.kind);}
   if(isMatchGuarding(a))window.NetTestAvatar.guard(a.rig,a.time,a.guardImpact||0,movement.lengthSq()>.01,fast,match.owner===a);
-  if(a.elastico)updateMatchElastico(a,dt);if(a.giradinha)updateMatchGiradinha(a,dt);if(a.pedalada)updateMatchPedalada(a,dt);if(a.bodyTackle)updateMatchBodyTackle(a,dt);
+  if(a.giradinha)updateMatchGiradinha(a,dt);if(a.bodyTackle)updateMatchBodyTackle(a,dt);
   if(a.step>=0)window.NetTestAvatar.stepover(a.rig,a.step);
   if(defensiveBaseHeld(a))window.NetTestAvatar.defensiveBase(a.rig);
   }else{a.rig.g.userData.lastMoving=movement.lengthSq()>.01;a.rig.g.userData.lastFast=fast;}
