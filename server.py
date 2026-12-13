@@ -32,6 +32,7 @@ class Player:
         self.nickname = ""
         self.nickname_ticket = ""
         self.start_message = None
+        self.writer_task = None
         self.visual = {"appearance": {"skin": "#5b3a1e", "hs": 15, "hc": "#15100a"}, "uniform": {}}
 
     def send(self, data):
@@ -322,6 +323,8 @@ async def play(request):
             if player.nickname_ticket == ticket), None) if resumed_room else None
         if resumed_player is not None:
             p = resumed_player
+            if p.writer_task is not None:
+                p.writer_task.cancel()
             p.ws = ws
             p.out.clear()
             p.send(json.dumps(dict(type="resume", size=resumed_room.size, slot=p.slot)))
@@ -329,6 +332,7 @@ async def play(request):
         else:
             admit(p, first)
         writer = asyncio.create_task(p.writer())
+        p.writer_task = writer
         async for msg in ws:
             if msg.type != WSMsgType.TEXT or not p.room:
                 break
@@ -370,6 +374,8 @@ async def play(request):
         if writer is not None:
             writer.cancel()
             await asyncio.gather(writer,return_exceptions=True)
+            if p.writer_task is writer:
+                p.writer_task = None
     return ws
 
 
