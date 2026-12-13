@@ -1801,7 +1801,7 @@ window.NetTestAvatar={rainbowContact,prepareRainbow,rainbow:applyRainbow,gaze:ap
 },poke(m,time){const sample=pokeTackleSample(time);setT(m,sample.pose);damp(m,1,1);return sample.advance;
 },turn(m,time,clock,mode,sign,hasBall=false){const sampleTime=.52+Math.min(1,clock/.7)*1.55,sample=runningTurnSample(sampleTime,mode),sampleBase=runningPose(sampleTime-(sample.sharp?.13:.07)*sample.weight),base=hasBall?dribblingPose(time):runningPose(time),mirror=sign*sample.direction;
  for(const key of ['tZ','pY','tX','hipY','shY','hY','aS','lS','knL','knR','thL','thR']){const lateral=['tZ','hipY','shY','hY'].includes(key),delta=(sample.pose[key]||0)-(sampleBase[key]||0);base[key]=(base[key]||0)+delta*(lateral?mirror:1);}setT(m,base);damp(m,1,1,true);m.th[0].rotation.y=sign*.08*sample.weight;m.th[1].rotation.y=sign*.08*sample.weight;
-},pedalada(m,time){const u=Math.max(0,Math.min(1,time/.72)),fade=Math.sin(Math.PI*u),segment=u*4,phase=segment-Math.floor(segment),side=Math.min(1,Math.floor(segment)%2),arc=Math.sin(Math.PI*phase),cross=side===0?1:-1,o={thL:.07,thR:.07,knL:.12,knR:.12,anL:0,anR:0,flL:0,flR:0,tX:.045*fade,tZ:cross*.035*arc,hipY:-cross*.055*arc,shY:cross*.045*arc,pY:-.012*fade,aS:.12,elL:.18,elR:.18};o[side===0?'thL':'thR']=.34*arc;o[side===0?'knL':'knR']=.30*arc;o[side===0?'anL':'anR']=-.08*arc;setT(m,o);damp(m,1,1);m.th[0].rotation.y=.62*arc;m.th[1].rotation.y=-.62*arc;m.th[0].rotation.z=-.16*arc;m.th[1].rotation.z=.16*arc;m.g.rotation.x=0;
+},pedalada(m,time){const u=Math.max(0,Math.min(1,time/.72)),fade=Math.sin(Math.PI*u),segment=u*2,phase=segment-Math.floor(segment),left= Math.floor(segment)===0,arc=Math.sin(Math.PI*phase),side=left?1:-1,active=left?'L':'R',other=left?'R':'L',o={thL:.04,thR:.04,knL:.10,knR:.10,anL:0,anR:0,flL:0,flR:0,tX:-.035*arc*fade,tZ:-side*.075*arc,hipY:side*.10*arc,shY:-side*.085*arc,pY:-.018*arc*fade,aS:.15,elL:.22,elR:.22};o['th'+active]=.48*arc;o['kn'+active]=.62*arc;o['an'+active]=-.12*arc;o['th'+other]=-.10*arc;o['kn'+other]=.08;setT(m,o);damp(m,1,1);m.th[0].rotation.y=left?-.34*arc:.12*arc;m.th[1].rotation.y=left?-.12*arc:.34*arc;m.th[0].rotation.z=left?-.48*arc:.10*arc;m.th[1].rotation.z=left?-.10*arc:.48*arc;m.g.rotation.x=0;
 } ,pullPose(m,time,receiving,moving,runTime){
  const sample=pullAnimationSample(time,receiving),pose=sample.pose;
  if(moving){const run=runningPose(runTime);for(const key of ['thL','thR','knL','knR','anL','anR','flL','flR','lS','pY'])pose[key]=run[key]??NEU[key];}
@@ -3602,9 +3602,9 @@ function constrainCarriedBallAtGoal(a){
  return false;
 }
 function attachMatchBall(a){
- const lead=a.rig.g.userData.lastMoving?.10*Math.sin(a.time*20)**2:0,roll=carriedBallRoll,s=carriedGoalBarrierScratch;
+ const lead=a.rig.g.userData.lastMoving?.10*Math.sin(a.time*20)**2:0,roll=carriedBallRoll,s=carriedGoalBarrierScratch,dribbleReach=a.step>=0?.34:.46;
  s.previous.copy(roll.owner===a?roll.ball:football.position);
- football.position.copy(a.rig.g.position);football.position.x+=Math.sin(a.angle)*(.46+lead);football.position.z+=Math.cos(a.angle)*(.46+lead);football.position.y=groundY+ballRadius;
+ football.position.copy(a.rig.g.position);football.position.x+=Math.sin(a.angle)*(dribbleReach+lead);football.position.z+=Math.cos(a.angle)*(dribbleReach+lead);football.position.y=groundY+ballRadius;
  if(constrainCarriedBallAtGoal(a)){
   // Solta a bola na última posição segura e limpa a posse/ações antes de
   // qualquer comando de chute poder ser processado.
