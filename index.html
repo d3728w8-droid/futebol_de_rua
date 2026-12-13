@@ -3797,22 +3797,23 @@ function updateMatchElastico(a,dt){
 }
 function startMatchGiradinha(a){
  if(match.online||match.owner!==a||a.air||a.stun>0||a.kick>=0||a.chest>=0||a.giradinha)return false;
- a.giradinha={clock:0,duration:.62,angle:a.angle,origin:a.rig.g.position.clone(),side:a.giradinhaSide??1};
+ a.giradinha={clock:0,duration:.72,angle:a.angle,ballPos:football.position.clone(),lastRoot:a.rig.g.position.clone(),side:a.giradinhaSide??1};
  a.giradinhaSide=-a.giradinha.side;
  return true;
 }
 function updateMatchGiradinha(a,dt){
  const state=a.giradinha;if(!state)return;
  if(match.online||match.owner!==a||a.air||a.stun>0){a.giradinha=null;return;}
+ // A diferença da posição do jogador preserva o avanço normal enquanto o drible acontece.
+ state.ballPos.add(a.rig.g.position.clone().sub(state.lastRoot));
  state.clock+=dt;
  const t=T.MathUtils.clamp(state.clock/state.duration,0,1),turn=T.MathUtils.smoothstep(t,0,1);
- const wave=Math.sin(Math.PI*t),transfer=Math.cos(Math.PI*t);
+ const wave=Math.sin(Math.PI*t);
  a.angle=state.angle+state.side*Math.PI*2*turn;
  const forward=new T.Vector3(Math.sin(a.angle),0,Math.cos(a.angle));
- const right=new T.Vector3(Math.cos(a.angle),0,-Math.sin(a.angle));
- a.rig.g.position.copy(state.origin).addScaledVector(right,state.side*.12*Math.sin(Math.PI*2*t));
+ // O jogador gira em volta da bola; ela acompanha o deslocamento, mas não faz órbita nem rotação própria.
+ a.rig.g.position.copy(state.ballPos).addScaledVector(forward,-.46);
  a.rig.g.rotation.set(0,a.angle,0);
- // O corpo gira enquanto as pernas fazem a transferência da bola de um pé ao outro.
  a.rig.pel.rotation.y=state.side*.22*wave;
  a.rig.tor.rotation.y=-state.side*.28*wave;
  a.rig.th[0].rotation.x=-.20*wave;
@@ -3823,13 +3824,16 @@ function updateMatchGiradinha(a,dt){
  a.rig.kn[1].rotation.x=.72*Math.max(0,-Math.sin(Math.PI*t*2));
  a.rig.sh[0].rotation.z=state.side*.18*wave;
  a.rig.sh[1].rotation.z=-state.side*.18*wave;
- attachMatchBall(a);
- // A bola cruza claramente da direita para a esquerda, acompanhando o giro.
- football.position.addScaledVector(right,state.side*.31*transfer);
- football.position.addScaledVector(forward,.10*wave);
+ football.position.copy(state.ballPos);football.position.y=groundY+ballRadius;
+ ballVelocity.set(0,0,0);
+ const roll=carriedBallRoll;roll.owner=a;roll.root.copy(a.rig.g.position);roll.ball.copy(football.position);
+ ballShadow.position.set(football.position.x,groundY+.004,football.position.z);
+ state.lastRoot.copy(a.rig.g.position);
  if(t>=1){
-  a.rig.g.position.copy(state.origin);a.angle=state.angle+state.side*Math.PI*2;
-  a.rig.g.rotation.set(0,a.angle,0);a.giradinha=null;attachMatchBall(a);
+  a.angle=state.angle;a.rig.g.position.copy(state.ballPos).addScaledVector(new T.Vector3(Math.sin(state.angle),0,Math.cos(state.angle)),-.46);
+  a.rig.g.rotation.set(0,a.angle,0);a.giradinha=null;
+  football.position.copy(state.ballPos);football.position.y=groundY+ballRadius;
+  roll.owner=a;roll.root.copy(a.rig.g.position);roll.ball.copy(football.position);
  }
 }
 function startMatchRainbow(a){
