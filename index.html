@@ -3765,7 +3765,11 @@ function startMatchElastico(a){
  // Alterna o sentido a cada execução: elástico normal, depois invertido.
  const side=a.elasticoNextSide??1;
  a.elasticoNextSide=-side;
- a.elastico={clock:0,duration:.56,angle:a.angle,origin:a.rig.g.position.clone(),side};
+ const rig=a.rig;
+ const basePose={pel:rig.pel.rotation.clone(),tor:rig.tor.rotation.clone(),
+  th:rig.th.map(x=>x.rotation.clone()),kn:rig.kn.map(x=>x.rotation.clone()),
+  sh:rig.sh.map(x=>x.rotation.clone()),el:rig.el.map(x=>x.rotation.clone())};
+ a.elastico={clock:0,duration:.56,angle:a.angle,origin:rig.g.position.clone(),side,basePose};
  a.elasticoReady=a.time+2.8;
  return true;
 }
@@ -3778,7 +3782,13 @@ function updateMatchElastico(a,dt){
  const wave=Math.sin(Math.PI*t),snap=Math.sin(Math.PI*2*t);
  const forward=new T.Vector3(Math.sin(state.angle),0,Math.cos(state.angle));
  const right=new T.Vector3(Math.cos(state.angle),0,-Math.sin(state.angle));
- const side=state.side,rig=a.rig;
+ const side=state.side,rig=a.rig,base=state.basePose;
+ // Reaplica a pose original a cada quadro para impedir que as rotações se acumulem.
+ rig.pel.rotation.copy(base.pel);rig.tor.rotation.copy(base.tor);
+ rig.th.forEach((x,i)=>x.rotation.copy(base.th[i]));
+ rig.kn.forEach((x,i)=>x.rotation.copy(base.kn[i]));
+ rig.sh.forEach((x,i)=>x.rotation.copy(base.sh[i]));
+ rig.el.forEach((x,i)=>x.rotation.copy(base.el[i]));
  // O corpo acompanha a finta: desloca, inclina e gira antes de sair com a bola.
  rig.g.position.copy(state.origin)
   .addScaledVector(right,side*(.19*wave-.035*flick))
@@ -3809,6 +3819,11 @@ function updateMatchElastico(a,dt){
  if(t>=1){
   rig.g.position.copy(state.origin).addScaledVector(forward,.075);
   a.angle=state.angle;rig.g.rotation.set(0,state.angle,0);
+  rig.pel.rotation.copy(base.pel);rig.tor.rotation.copy(base.tor);
+  rig.th.forEach((x,i)=>x.rotation.copy(base.th[i]));
+  rig.kn.forEach((x,i)=>x.rotation.copy(base.kn[i]));
+  rig.sh.forEach((x,i)=>x.rotation.copy(base.sh[i]));
+  rig.el.forEach((x,i)=>x.rotation.copy(base.el[i]));
   attachMatchBall(a);a.elastico=null;
  }
 }
