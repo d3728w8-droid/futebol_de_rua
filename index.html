@@ -3762,14 +3762,10 @@ function matchKeyAction(code){
 function startMatchElastico(a){
  if(match.online||match.owner!==a||a.air||a.interruptedAir||a.stun>0||a.chest>=0||a.kick>=0||a.step>=0||a.elastico)return false;
  cancelMatchCombo(a);stopMatchPull(a);a.bodyTackle=null;a.step=-1;clearMatchCharge(a);
- // Alterna o sentido a cada execução: elástico normal, depois invertido.
+ // Mantém o sentido alternado entre elástico normal e invertido.
  const side=a.elasticoNextSide??1;
  a.elasticoNextSide=-side;
- const rig=a.rig;
- const basePose={pel:rig.pel.rotation.clone(),tor:rig.tor.rotation.clone(),
-  th:rig.th.map(x=>x.rotation.clone()),kn:rig.kn.map(x=>x.rotation.clone()),
-  sh:rig.sh.map(x=>x.rotation.clone()),el:rig.el.map(x=>x.rotation.clone())};
- a.elastico={clock:0,duration:.56,angle:a.angle,origin:rig.g.position.clone(),side,basePose};
+ a.elastico={clock:0,duration:.48,angle:a.angle,origin:a.rig.g.position.clone(),side};
  a.elasticoReady=a.time+2.8;
  return true;
 }
@@ -3777,55 +3773,24 @@ function updateMatchElastico(a,dt){
  const state=a.elastico;if(!state)return;
  if(match.owner!==a||a.air||a.stun>0){a.angle=state.angle;a.elastico=null;return;}
  state.clock+=dt;
- const t=T.MathUtils.clamp(state.clock/state.duration,0,1);
- const cross=T.MathUtils.smoothstep(t,0,.48),flick=T.MathUtils.smoothstep(t,.42,.82);
- const wave=Math.sin(Math.PI*t),snap=Math.sin(Math.PI*2*t);
+ const t=T.MathUtils.clamp(state.clock/state.duration,0,1),wave=Math.sin(Math.PI*t),snap=Math.sin(Math.PI*2*t);
  const forward=new T.Vector3(Math.sin(state.angle),0,Math.cos(state.angle));
  const right=new T.Vector3(Math.cos(state.angle),0,-Math.sin(state.angle));
- const side=state.side,rig=a.rig,base=state.basePose;
- // Reaplica a pose original a cada quadro para impedir que as rotações se acumulem.
- rig.pel.rotation.copy(base.pel);rig.tor.rotation.copy(base.tor);
- rig.th.forEach((x,i)=>x.rotation.copy(base.th[i]));
- rig.kn.forEach((x,i)=>x.rotation.copy(base.kn[i]));
- rig.sh.forEach((x,i)=>x.rotation.copy(base.sh[i]));
- rig.el.forEach((x,i)=>x.rotation.copy(base.el[i]));
- // O corpo acompanha a finta: desloca, inclina e gira antes de sair com a bola.
- rig.g.position.copy(state.origin)
-  .addScaledVector(right,side*(.19*wave-.035*flick))
-  .addScaledVector(forward,.13*wave+.075*flick);
- a.angle=state.angle+side*(.28*wave+.38*snap);
+ a.rig.g.position.copy(state.origin).addScaledVector(right,state.side*.13*wave).addScaledVector(forward,.10*wave);
+ a.angle=state.angle+state.side*.42*snap;
+ const rig=a.rig,leg=wave,whip=state.side*snap;
+ // Movimento original: pé cruza a frente da bola e volta rapidamente para o lado oposto.
+ rig.th[0].rotation.x-=.34*leg;
+ rig.th[0].rotation.y+=.78*whip;
+ rig.th[0].rotation.z+=state.side*.18*leg;
+ rig.kn[0].rotation.x+=.72*leg;
+ rig.th[1].rotation.x+=.16*leg;
+ rig.th[1].rotation.y-=.28*whip;
+ rig.tor.rotation.z-=state.side*.10*leg;
+ rig.pel.rotation.y+=state.side*.12*whip;
  rig.g.rotation.set(0,a.angle,0);
- rig.pel.rotation.y+=side*(.20*wave+.16*snap);
- rig.pel.rotation.z-=side*.16*wave;
- rig.tor.rotation.y+=side*(.30*wave+.22*snap);
- rig.tor.rotation.z-=side*.22*wave;
- // Perna de fora abre para vender a finta; a outra cruza e puxa a bola.
- rig.th[0].rotation.x-=.38*cross+.20*flick;
- rig.th[0].rotation.y+=side*(.72*cross-.95*flick);
- rig.th[0].rotation.z+=side*.30*wave;
- rig.kn[0].rotation.x+=.78*cross+.62*flick;
- rig.th[1].rotation.x+=.24*wave-.18*flick;
- rig.th[1].rotation.y-=side*(.34*cross-.42*flick);
- rig.kn[1].rotation.x-=.30*wave;
- // Braços abertos e em contrapeso tornam a mudança de direção legível.
- rig.sh[0].rotation.x-=.28*wave;
- rig.sh[1].rotation.x+=.34*wave;
- rig.sh[0].rotation.z+=side*.42*wave;
- rig.sh[1].rotation.z-=side*.38*wave;
- rig.el[0].rotation.x-=.24*wave;
- rig.el[1].rotation.x+=.30*wave;
- // Atualiza a bola na mesma trajetória do corpo, sem perder a posse.
  attachMatchBall(a);
- if(t>=1){
-  rig.g.position.copy(state.origin).addScaledVector(forward,.075);
-  a.angle=state.angle;rig.g.rotation.set(0,state.angle,0);
-  rig.pel.rotation.copy(base.pel);rig.tor.rotation.copy(base.tor);
-  rig.th.forEach((x,i)=>x.rotation.copy(base.th[i]));
-  rig.kn.forEach((x,i)=>x.rotation.copy(base.kn[i]));
-  rig.sh.forEach((x,i)=>x.rotation.copy(base.sh[i]));
-  rig.el.forEach((x,i)=>x.rotation.copy(base.el[i]));
-  attachMatchBall(a);a.elastico=null;
- }
+ if(t>=1){a.rig.g.position.copy(state.origin);a.angle=state.angle;a.rig.g.rotation.set(0,state.angle,0);a.elastico=null;}
 }
 function startMatchRainbow(a){
  if(match.owner!==a||a.air||a.interruptedAir||a.stun>0||a.chest>=0||a.kick>=0)return false;
