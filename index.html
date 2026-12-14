@@ -5379,7 +5379,10 @@ function renderOnlineState(session,dt,move){
   const confirmed=state.moveAck?historyInputs.findIndex(cmd=>cmd.seq===state.moveAck):-1;
   const replay=confirmed>=0;
   if(replay){
-   const start=historyInputs[confirmed].at+state.moveAge;
+   // moveAge é medido no relógio do servidor desde o recebimento do comando.
+   // Convertemos esse instante para o relógio local usando o offset dos snapshots;
+   // somar a idade ao horário de envio antecipava a previsão e causava correções para trás.
+   const start=state.stamp-state.moveAge+(session.clockOffset||0);
    let cursor=Math.max(start,now-500);
    const delta=session.unconfirmedMove.set(0,0,0);
    for(let i=confirmed;i<historyInputs.length;i++){
