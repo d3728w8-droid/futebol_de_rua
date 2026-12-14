@@ -3934,8 +3934,15 @@ function matchKeyDown(e){
   }
   match[combatPressSlot(a)]={actor:a,code:e.code};pressMatchCombo(a,true);return;
  }
- // Sem a bola dominada, bolinha (chute) mantém o agachamento defensivo.
+ // Sem posse: se a bola estiver na janela e ao alcance da bicicleta,
+ // bolinha arma a bicicleta primeiro; caso contrário, mantém o agachamento.
  if(kind==='shot'&&match.owner!==a){
+  if(matchBicycleOpportunity(a)){
+   a.markCode=null;a.bodyTackle=null;a.step=-1;a.armed=true;
+   a.firstShotUntil=a.time+.8;
+   match[combatPressSlot(a)]=null;
+   return;
+  }
   a.markCode=e.code;a.markFrom=0;a.bodyTackle=null;a.step=-1;
   match[combatPressSlot(a)]=null;
   return;
