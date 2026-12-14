@@ -4536,7 +4536,7 @@ function recoverComputerLooseBall(){
 }
 
 function updateComputerDefence(a){
- if(!match?.cpuMatch||isHumanActor(a)||a.hp<=0||a.stun>0||a.air||a.kick>=0||a.combo>=0)return;
+ if(!match?.cpuMatch||isHumanActor(a)||a.hp<=0||a.stun>0||a.air||a.kick>=0)return;
  const level=match.aiDifficulty||'medium',easy=level==='easy',hard=level==='hard';
  const now=performance.now(),rival=match.controlled;
  const dx=rival.rig.g.position.x-a.rig.g.position.x,dz=rival.rig.g.position.z-a.rig.g.position.z;
