@@ -3829,7 +3829,7 @@ function matchJugglePower(a,now=performance.now()){
  return a.juggleInputCode?T.MathUtils.clamp((now-a.juggleStarted-90)/200,0,1):(a.jugglePower||0);
 }
 function isMatchJuggleArc(a){const release=match.ballRelease;return release?.kind==='juggle'&&release.actor===a&&a.time-release.time<release.grace;}
-// O □ sem posse mantém a base agachada; ○ e X podem preparar chute e passe antes do domínio.
+// O ○ sem posse mantém a base agachada; □ volta aos golpes e combos.
 function markingHeld(a){
  return !!a.markCode&&!!keys[a.markCode]&&a.hp>0&&match.owner!==a;
 }
@@ -3927,8 +3927,15 @@ function matchKeyDown(e){
    match[combatPressSlot(a)]={actor:a,code:e.code,rainbowAt:a.time+.35,startedAt:a.time};
    return;
   }
-  // Sem a bola dominada, quadrado apenas agacha também no online.
-  // Não inicia golpes, combos ou carrinhos.
+  // Sem posse, quadrado volta a acionar os golpes/combos.
+  if(match.online){
+   a.lastCombatPress=a.time;a.combatFocus=nearestOnlineRival(a);a.bodyTackle=null;a.step=-1;
+   match[combatPressSlot(a)]={actor:a,code:e.code};pressMatchCombo(a,true);return;
+  }
+  match[combatPressSlot(a)]={actor:a,code:e.code};pressMatchCombo(a,true);return;
+ }
+ // Sem a bola dominada, bolinha (chute) mantém o agachamento defensivo.
+ if(kind==='shot'&&match.owner!==a){
   a.markCode=e.code;a.markFrom=0;a.bodyTackle=null;a.step=-1;
   match[combatPressSlot(a)]=null;
   return;
