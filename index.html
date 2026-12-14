@@ -3833,9 +3833,9 @@ function matchKeyAction(code){
 }
 function startMatchRainbow(a){
  if(match.owner!==a||a.air||a.interruptedAir||a.stun>0||a.chest>=0||a.kick>=0)return false;
- // No contra Rafa, a lambreta só sai depois de o jogador parar de verdade.
- // Bloqueia tanto o comando de movimento quanto o embalo residual do último passo.
- if(match.cpuMatch&&isHumanActor(a)){
+ // Em todos os modos, jogadores humanos só fazem lambreta completamente parados.
+ // Bloqueia o comando de movimento e também o embalo residual do último passo.
+ if(isHumanActor(a)){
   const input=matchMovementInput(a),velocity=a.scratch?.juggleVelocity;
   if(input.lengthSq()>.0004||(velocity&&velocity.lengthSq()>.04))return false;
  }
