@@ -4087,7 +4087,7 @@ function planAICarry(a){
  if(a.footballPlay)return a.footballPlay.target;
  if(a.kick<0&&a.combo<0&&a.cooldown<=0&&a.time>=(a.nextFootballDecision||0)){
   a.nextFootballDecision=a.time+(.78+Math.random()*.34)*(easy?1.32:hard?.82:1)/urgency;
-  const roll=Math.random(),special=a.time>=(a.specialReady||0);
+  const roll=Math.random(),special=!easy&&a.time>=(a.specialReady||0);
   if(!easy&&special&&distance>3.5&&roll<.42*(hard?1.18:1)*urgency&&tryAIRainbow(a,nearest))return null;
   if(special&&distance<11&&distance>2.8&&pressure>1.45&&roll<.18*urgency)startAIFootballPlay(a,'lift');
   else if(special&&distance>2.8&&pressure<2.8&&Math.abs(p.x)<3.25&&roll<.34*urgency)startAIFootballPlay(a,'wall');
@@ -4428,7 +4428,7 @@ function defendMatchGoal(defender,attacker,intercept){
  const lane=s.lane.copy(goal).sub(source);lane.y=0;const length=lane.length();if(length<.01)return goal;
  const onGoalSide=s.delta.copy(position).sub(source).dot(lane)>0,inRange=position.distanceTo(source)<2.4;
  const baseBuffer=carrier&&onGoalSide?(inRange?.92:1.55):2.25;
- const buffer=match.cpuMatch?(match.aiDifficulty==='hard'?Math.max(.55,baseBuffer-.42):match.aiDifficulty==='easy'?baseBuffer+.48:baseBuffer):baseBuffer;
+ const buffer=match.cpuMatch?(match.aiDifficulty==='hard'?Math.max(.55,baseBuffer-.42):match.aiDifficulty==='easy'?baseBuffer+.48:Math.max(.65,baseBuffer-.12)):baseBuffer;
  const mark=s.defend.copy(source).addScaledVector(lane,Math.min(buffer,length)/length);mark.y=groundY;return mark;
 }
 
@@ -4549,12 +4549,12 @@ function updateComputerDefence(a){
  }
  if(match.owner===rival&&football.position.y<groundY+.62){
   const dx=rival.rig.g.position.x-a.rig.g.position.x,dz=rival.rig.g.position.z-a.rig.g.position.z,gap=Math.hypot(dx,dz);
-  if(gap>0.001&&gap<(hard?1.48:easy?.78:1.18)&&now>=(a.aiBaseCooldownUntil||0)){
+  if(gap>0.001&&gap<(hard?1.48:easy?.78:1.30)&&now>=(a.aiBaseCooldownUntil||0)){
    // A base defensiva é um movimento curto, não um estado renovado a cada
    // quadro: isso evita que o NPC fique agachado/parado indefinidamente.
    a.angle=Math.atan2(dx,dz);a.markFrom=0;
    a.aiBaseUntil=now+(hard?250:easy?140:190);
-   a.aiBaseCooldownUntil=now+(hard?620:easy?1450:850);
+   a.aiBaseCooldownUntil=now+(hard?620:easy?1450:760);
   }
  }
  // Também tenta uma embaixadinha quando a bola está descendo ao alcance do pé.
