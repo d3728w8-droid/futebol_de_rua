@@ -961,7 +961,7 @@ function man(fd){
       const bottomX=q*(.100+.088*c),bottomZ=sn*.094;
       const ease=t*t*(3-2*t),fold=.0012*Math.sin(a*7+t*4)*Math.sin(Math.PI*t);
       const x=topX+(bottomX-topX)*ease+q*c*fold,y=topY+(-.282-topY)*t,z=topZ+(bottomZ-topZ)*t+sn*fold;
-      pv.push(x,y,z);puv.push(col/cols,1-t);
+      pv.push(x,y,z);puv.push((side+col/cols)*.5,1-t);
       const w=Math.max(0,Math.min(1,(t-.12)/.66));skinI.push(0,side+1,0,0);skinW.push(1-w,w,0,0);
     }
     for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
@@ -1263,7 +1263,7 @@ function streetTexture(color,accent,pattern,dirt,wear,seed,shorts=false,number=n
  if(Number.isInteger(number)&&number>=0&&number<=99){
   const ink=uniformNumberInk(color),outline=ink==='#111111'?'rgba(255,255,255,.88)':'rgba(0,0,0,.88)';
   x.save();x.globalAlpha=1;x.textAlign='center';x.textBaseline='middle';x.font=shorts?'900 76px sans-serif':'900 116px sans-serif';x.lineWidth=shorts?8:12;x.strokeStyle=outline;x.fillStyle=ink;
-  if(shorts){x.strokeText(String(number),128,258);x.fillText(String(number),128,258)}
+  if(shorts){x.strokeText(String(number),384,365);x.fillText(String(number),384,365)}
   else{[0,512].forEach(px=>{x.strokeText(String(number),px,270);x.fillText(String(number),px,270)})}
   x.restore();
  }
