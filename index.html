@@ -4210,7 +4210,7 @@ function updateMatchRainbow(a,dt){
   if(oldClock<state.contact&&state.clock>=state.contact){
    state.hit=true;match.owner=null;match.lastTouch=a.team;
    match.ballRelease={actor:a,time:a.time,grace:.40};match.pickupDelay=.32;
-   const forwardSpeed=2.78+1.42*state.carrySpeed;
+   const forwardSpeed=2.78;
    ballVelocity.set(0,6.15,forwardSpeed).applyQuaternion(state.yaw);
    ballSpin.set(ballVelocity.z/ballRadius,0,-ballVelocity.x/ballRadius);
    playGameplaySound('touch',football.position,.8);
