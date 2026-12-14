@@ -1784,9 +1784,13 @@ window.NetTestAvatar={rainbowContact,prepareRainbow,rainbow:applyRainbow,gaze:ap
  if(probing)saveJuggleContactProbe(m);
  if(!m.juggleApplied){
   copyJuggleMotion(m.juggleBasePose,m.c);
-  // Remove the wide leg spread from the running pose so the juggling tap
-  // keeps the same compact, natural leg posture as when standing still.
-  Object.assign(m.juggleBasePose,{thL:0,thR:0,knL:0,knR:0,lS:0,flL:1,flR:1});
+  // Keep the lower body in the same compact neutral posture while juggling,
+  // even if the locomotion animation was active on the previous frame.
+  Object.assign(m.juggleBasePose,{
+   thL:NEU.thL,thR:NEU.thR,knL:NEU.knL,knR:NEU.knR,
+   anL:NEU.anL,anR:NEU.anR,flL:NEU.flL,flR:NEU.flR,
+   lS:NEU.lS,pY:NEU.pY
+  });
  }
  resetPoseScratch(m);
  // Contact is at .10 s. Release the instep early, then settle onto both feet.
