@@ -3859,14 +3859,8 @@ function matchKeyAction(code){
 }
 function startMatchRainbow(a){
  if(match.owner!==a||a.air||a.interruptedAir||a.stun>0||a.chest>=0||a.kick>=0)return false;
- // Em todos os modos, jogadores humanos só fazem lambreta completamente parados.
- // Bloqueia o comando de movimento e também o embalo residual do último passo.
- if(isHumanActor(a)){
-  // Corrida (R1/Shift) impede a lambreta enquanto estiver pressionada.
-  if(keys.ShiftLeft||keys.ShiftRight)return false;
-  const input=matchMovementInput(a),velocity=a.scratch?.juggleVelocity;
-  if(input.lengthSq()>.0004||(velocity&&velocity.lengthSq()>.04))return false;
- }
+ // A lambreta pode ser feita em movimento, mas não durante a corrida.
+ if(isHumanActor(a)&&(keys.ShiftLeft||keys.ShiftRight))return false;
  stopMatchPull(a);cancelMatchCombo(a);a.bodyTackle=null;a.turnAnim=null;a.step=-1;
  a.armed=false;a.firstShotUntil=0;clearMatchCharge(a);
  const yaw=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),a.angle);
