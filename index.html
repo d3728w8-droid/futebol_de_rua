@@ -473,9 +473,9 @@
 </div></div><span id="matchScore" hidden></span></div><div id="matchHint" hidden aria-hidden="true"></div><div id="onlineConnectionNotice" hidden role="status" aria-live="polite"></div>
 <style>
 #matchHint{display:none!important}#mobileControls,#rotatePhone{display:none}
-#localMinimap{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:38;width:78px;height:126px;display:block;pointer-events:none;border:1px solid #ffffff55;border-radius:8px;background:rgba(10,20,17,.22);box-shadow:0 2px 9px #0003;opacity:.92}
+#localMinimap{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:38;width:126px;height:78px;display:block;pointer-events:none;border:1px solid #ffffff55;border-radius:8px;background:rgba(10,20,17,.22);box-shadow:0 2px 9px #0003;opacity:.92}
 #localMinimap[hidden]{display:none!important}
-@media(max-height:430px) and (orientation:landscape){#localMinimap{width:64px;height:104px;bottom:8px}}
+@media(max-height:430px) and (orientation:landscape){#localMinimap{width:104px;height:64px;bottom:8px}}
 @media(pointer:coarse){body.mobilePlaying #mobileControls{display:block;position:fixed;inset:0;z-index:40;pointer-events:none;user-select:none;-webkit-user-select:none}
 .mobileAction{--button-accent:#ff6376;--charge-angle:0deg;position:absolute;bottom:max(24px,env(safe-area-inset-bottom));width:84px;height:84px;display:grid;place-items:center;border-radius:50%;border:1px solid #ffffff59;background:radial-gradient(circle at 38% 22%,#39434be8,#141920e8 72%);box-shadow:0 5px 15px #0007,inset 0 1px 1px #fff3,inset 0 -4px 8px #0005;pointer-events:auto;touch-action:none;color:var(--button-accent);font:700 36px/1 system-ui;padding:0;transition:transform .1s,border-color .1s;-webkit-tap-highlight-color:transparent}
 .mobileAction span{pointer-events:none;text-shadow:0 0 10px var(--button-accent)}
@@ -504,7 +504,7 @@
 #onlineLobby [hidden]{display:none!important}#modePicker{display:flex;gap:8px}#modePicker button{flex:1}#quickSearch,#cancelSearch{margin-top:10px;width:100%}
 </style>
 <div id="mobileControls" aria-label="Controles de toque"><button id="mobileAction" class="mobileAction" aria-label="Sem a bola, agachar. Com a bola dominada, chutar"><span class="mobileCircleSymbol" aria-hidden="true"></span><i class="shotPowerMeter" aria-hidden="true"></i></button><button id="mobileCombat" class="mobileAction" aria-label="Sem a bola, agachar. Com a bola, segurar para lambreta"><span class="mobileSquareSymbol" aria-hidden="true"></span></button><button id="mobilePass" class="mobileAction" aria-label="Toque para fazer embaixadinhas; segure para levantar mais a bola"><span aria-hidden="true">X</span></button><div id="mobileStickZone" aria-label="Área do analógico"><div id="mobileStick" aria-hidden="true"><div id="mobileKnob"></div></div></div></div>
-<canvas id="localMinimap" width="156" height="252" aria-label="Minimapa da partida local" hidden></canvas>
+<canvas id="localMinimap" width="252" height="156" aria-label="Minimapa da partida local" hidden></canvas>
 <div id="duelTouch" aria-label="Controles do 1x1 local mobile"></div>
 <div id="duelScorePanel" hidden>
  <button id="duelRematch" type="button" hidden>Revanche</button>
@@ -3432,15 +3432,14 @@ function updateLocalMinimap(){
  if(!visible)return;
  const ctx=localMinimapCtx;
  ctx.setTransform(2,0,0,2,0,0);
- ctx.clearRect(0,0,78,126);
- // Campo estreito visto de cima, desenhado com transparência para não
- // esconder a gameplay que fica atrás do minimapa.
+ ctx.clearRect(0,0,126,78);
+ // Campo horizontal visto de cima, transparente sobre a gameplay.
  ctx.strokeStyle='rgba(245,247,226,.78)';ctx.lineWidth=1.15;
- ctx.strokeRect(8,7,62,112);
- ctx.beginPath();ctx.moveTo(8,63);ctx.lineTo(70,63);ctx.stroke();
- ctx.beginPath();ctx.ellipse(39,63,10,10,0,0,Math.PI*2);ctx.stroke();
- ctx.strokeRect(19,7,40,8);ctx.strokeRect(19,111,40,8);
- const point=(x,z)=>({x:39+T.MathUtils.clamp(x/4.25,-1,1)*29,y:63+T.MathUtils.clamp(z/15,-1,1)*54});
+ ctx.strokeRect(7,8,112,62);
+ ctx.beginPath();ctx.moveTo(63,8);ctx.lineTo(63,70);ctx.stroke();
+ ctx.beginPath();ctx.ellipse(63,39,10,10,0,0,Math.PI*2);ctx.stroke();
+ ctx.strokeRect(7,19,8,40);ctx.strokeRect(111,19,8,40);
+ const point=(x,z)=>({x:63+T.MathUtils.clamp(x/4.25,-1,1)*54,y:39+T.MathUtils.clamp(z/15,-1,1)*29});
  for(const actor of match.actors){
   const p=point(actor.rig.g.position.x,actor.rig.g.position.z);
   ctx.beginPath();ctx.arc(p.x,p.y,3.2,0,Math.PI*2);
