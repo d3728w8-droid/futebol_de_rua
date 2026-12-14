@@ -5356,9 +5356,9 @@ function renderOnlineState(session,dt,move){
   if(sample&&slot===local&&index===0&&!motion){
    const from=sample.a.pose[local],to=sample.b.pose[local];
    p.fromArray(from).lerp(session.blendPoint.fromArray(to),sample.t);
-   // Ao confirmar a parada, a raiz segue diretamente a posição interpolada
-   // pelo servidor. Não carrega o deslocamento da previsão local após soltar.
-   node.position.copy(p);
+   // Ao confirmar a parada, remove o deslocamento da previsão local,
+   // mas aproxima a raiz da posição do servidor sem um salto visual.
+   smoothOnlinePosition(node.position,p,1-Math.exp(-dt*32),dt*7);
    session.actionOffset.set(0,0,0);
    q.fromArray(from,3).normalize().slerp(session.blendRotation.fromArray(to,3).normalize(),sample.t);
    node.quaternion.slerp(q,weight);
