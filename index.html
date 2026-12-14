@@ -488,6 +488,8 @@
 #mobileAction .shotPowerMeter{position:absolute;left:17%;right:17%;bottom:11px;height:4px;border-radius:3px;background:var(--button-accent);transform:scaleX(0);transform-origin:left center;will-change:transform;pointer-events:none;box-shadow:none}
 #mobileAction{right:max(24px,env(safe-area-inset-right))}
 .mobileCircleSymbol{display:block;width:30px;height:30px;border:3px solid currentColor;border-radius:50%;box-shadow:0 0 9px #ff637657,inset 0 0 6px #ff637630}
+#mobileRun{--button-accent:#ffd36a;right:calc(max(24px,env(safe-area-inset-right)) + 8px);bottom:calc(max(24px,env(safe-area-inset-bottom)) + 168px);width:68px;height:34px;border-radius:9px;font-size:15px;letter-spacing:1px;color:var(--button-accent);background:linear-gradient(180deg,#424b54,#171d24);border:1px solid #ffffff70;box-shadow:0 4px 9px #0008,inset 0 2px 2px #ffffff30,inset 0 -3px 4px #0008}
+#mobileRun.held{transform:translateY(2px);background:linear-gradient(180deg,#222a31,#11161b);box-shadow:inset 0 3px 6px #0009}
 #mobileCombat{--button-accent:#e293ff;right:calc(max(24px,env(safe-area-inset-right)) + 8px);bottom:calc(max(24px,env(safe-area-inset-bottom)) + 96px);width:68px;height:68px}
 .mobileSquareSymbol{display:block;width:25px;height:25px;border:3px solid currentColor;border-radius:3px;box-shadow:0 0 9px #e293ff57}
 #mobilePass{--button-accent:#74c7ff;right:calc(max(24px,env(safe-area-inset-right)) + 100px);width:68px;height:68px;bottom:max(32px,env(safe-area-inset-bottom));font-size:29px}
@@ -500,7 +502,7 @@
 @media(pointer:coarse) and (orientation:portrait){body.mobilePlaying #rotatePhone{display:flex;position:fixed;inset:0;z-index:60;align-items:center;justify-content:center;text-align:center;background:#142522f5;color:white;font:600 20px system-ui;padding:30px}body.mobilePlaying #mobileControls{display:none}}
 #onlineLobby [hidden]{display:none!important}#modePicker{display:flex;gap:8px}#modePicker button{flex:1}#quickSearch,#cancelSearch{margin-top:10px;width:100%}
 </style>
-<div id="mobileControls" aria-label="Controles de toque"><button id="mobileAction" class="mobileAction" aria-label="Sem a bola, agachar. Com a bola dominada, chutar"><span class="mobileCircleSymbol" aria-hidden="true"></span><i class="shotPowerMeter" aria-hidden="true"></i></button><button id="mobileCombat" class="mobileAction" aria-label="Sem a bola, agachar. Com a bola, segurar para lambreta"><span class="mobileSquareSymbol" aria-hidden="true"></span></button><button id="mobilePass" class="mobileAction" aria-label="Toque para fazer embaixadinhas; segure para levantar mais a bola"><span aria-hidden="true">X</span></button><div id="mobileStickZone" aria-label="Área do analógico"><div id="mobileStick" aria-hidden="true"><div id="mobileKnob"></div></div></div></div>
+<div id="mobileControls" aria-label="Controles de toque"><button id="mobileAction" class="mobileAction" aria-label="Sem a bola, agachar. Com a bola dominada, chutar"><span class="mobileCircleSymbol" aria-hidden="true"></span><i class="shotPowerMeter" aria-hidden="true"></i></button><button id="mobileRun" class="mobileAction" type="button" aria-label="Segurar para correr">R1</button><button id="mobileCombat" class="mobileAction" aria-label="Sem a bola, agachar. Com a bola, segurar para lambreta"><span class="mobileSquareSymbol" aria-hidden="true"></span></button><button id="mobilePass" class="mobileAction" aria-label="Toque para fazer embaixadinhas; segure para levantar mais a bola"><span aria-hidden="true">X</span></button><div id="mobileStickZone" aria-label="Área do analógico"><div id="mobileStick" aria-hidden="true"><div id="mobileKnob"></div></div></div></div>
 <div id="duelTouch" aria-label="Controles do 1x1 local mobile"></div>
 <div id="duelScorePanel" hidden>
  <button id="duelRematch" type="button" hidden>Revanche</button>
@@ -3589,7 +3591,7 @@ function startMatch(size,training=false,local=false,duelTouch=false,first=0,onli
  }
  if(!local||online)document.body.classList?.add('mobilePlaying');
  if(duelTouch)document.body.classList?.add('duelTouch');
- match={size,training,trainingSlow:training,local,duelTouch,online,cpuMatch,aiDifficulty:cpuMatch?localAIDifficulty:'medium',bodyContactCooldown:0,duelRules:online&&(online.limits.goals||online.limits.minutes)?newGoalRules(first):!training&&!online?newGoalRules(first,true):null,actors,owner:null,controlled:actors[0],charge:null,pickupDelay:0,selectionDelay:0,lastTouch:0,positionPlans:new Map(),punchAims:[],teams:[actors.filter(a=>a.team===0),actors.filter(a=>a.team===1)]};world.add(football);world.add(ballShadow);football.visible=true;ballShadow.visible=true;ballPaused=false;free=false;resetMatchPositions(first);configureMatchGraphics();prepareMatchEffects();matchVisibility.ready=false;updatePlayerShadows();paintDuelScore();if(!training&&!online){$('duelScorePanel').hidden=false;$('duelScore').hidden=false;$('scoreClock').hidden=false;}setStreetCameraSide(0);pitch=.78;distance=22;target.copy(match.controlled.rig.g.position).lerp(football.position,.52);target.y=.45;showMatchScore();$('matchHint').hidden=false;$(duelTouch?'modeDuelTouch':local?'modeLocal':training?'modeTrain':'mode'+size).classList.add('selected');warmMatchResources(sweatPool[0],matchSweatGeometry);
+ match={size,training,local,duelTouch,online,cpuMatch,aiDifficulty:cpuMatch?localAIDifficulty:'medium',bodyContactCooldown:0,duelRules:online&&(online.limits.goals||online.limits.minutes)?newGoalRules(first):!training&&!online?newGoalRules(first,true):null,actors,owner:null,controlled:actors[0],charge:null,pickupDelay:0,selectionDelay:0,lastTouch:0,positionPlans:new Map(),punchAims:[],teams:[actors.filter(a=>a.team===0),actors.filter(a=>a.team===1)]};world.add(football);world.add(ballShadow);football.visible=true;ballShadow.visible=true;ballPaused=false;free=false;resetMatchPositions(first);configureMatchGraphics();prepareMatchEffects();matchVisibility.ready=false;updatePlayerShadows();paintDuelScore();if(!training&&!online){$('duelScorePanel').hidden=false;$('duelScore').hidden=false;$('scoreClock').hidden=false;}setStreetCameraSide(0);pitch=.78;distance=22;target.copy(match.controlled.rig.g.position).lerp(football.position,.52);target.y=.45;showMatchScore();$('matchHint').hidden=false;$(duelTouch?'modeDuelTouch':local?'modeLocal':training?'modeTrain':'mode'+size).classList.add('selected');warmMatchResources(sweatPool[0],matchSweatGeometry);
 }
 function paintDuelScore(){
  const rules=match?.duelRules;
@@ -4687,7 +4689,7 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
    fast=movement.lengthSq()>.01;
    if(human)updateMatchComboMovement(a,movement);
    const aiLevel=match.cpuMatch?(match.aiDifficulty||'medium'):'medium',aiSpeed=aiLevel==='easy'?.88:aiLevel==='hard'?1.12:1;
-   const speed=human?(fast?(a.combo>=0?3.7:4.4):2.3):(fast?(match.owner===a?3.8:4.25)*aiSpeed:2.35*aiSpeed);const beforeMove=a.scratch.beforeMove.copy(a.rig.g.position);matchMove(a,a.scratch.step.copy(movement).multiplyScalar(dt*speed*1.10*(match.training&&match.trainingSlow&&human?.45:1)*(match.owner!==a&&!hasMatchChestBall(a)?MATCH_OFF_BALL_SPEED_MULTIPLIER:1)*matchPullSpeed(a)*(isMatchGuarding(a)?.90:1)*(match.owner===a?.85:1)*(a.step>=0?.65:1)));const traveled=a.rig.g.position.distanceTo(beforeMove);a.scratch.juggleVelocity.copy(a.rig.g.position).sub(beforeMove).setY(0).divideScalar(Math.max(.000001,dt));if(traveled>.0001){
+   const sprinting=human&&!!keys.ShiftLeft;const speed=human?(sprinting?(a.combo>=0?3.7:4.4):2.3):(fast?(match.owner===a?3.8:4.25)*aiSpeed:2.35*aiSpeed);const beforeMove=a.scratch.beforeMove.copy(a.rig.g.position);matchMove(a,a.scratch.step.copy(movement).multiplyScalar(dt*speed*1.10*(match.owner!==a&&!hasMatchChestBall(a)?MATCH_OFF_BALL_SPEED_MULTIPLIER:1)*matchPullSpeed(a)*(isMatchGuarding(a)?.90:1)*(match.owner===a?.85:1)*(a.step>=0?.65:1)));const traveled=a.rig.g.position.distanceTo(beforeMove);a.scratch.juggleVelocity.copy(a.rig.g.position).sub(beforeMove).setY(0).divideScalar(Math.max(.000001,dt));if(traveled>.0001){
     if(match.owner===a){a.soundTouchDistance=(a.soundTouchDistance||0)+traveled;if(a.soundTouchDistance>1.35){a.soundTouchDistance%=1.35;playGameplaySound('touch',football.position,.35);}}}if(a.chest>=.18&&!match.owner){const carried=a.scratch.carried.copy(a.rig.g.position).sub(beforeMove);carried.y=0;football.position.add(carried);}if(movement.lengthSq()>.01&&!heldRival&&!(a.kick>=0&&a.kind==='pass'&&!a.fired)){const desired=Math.atan2(movement.x,movement.z);const turn=Math.atan2(Math.sin(desired-a.angle),Math.cos(desired-a.angle));updateMatchTurn(a,turn,fast,true,0);a.angle+=human?turn*Math.min(1,dt*13):Math.max(-dt*(match.cpuMatch?4.2:3.2),Math.min(dt*(match.cpuMatch?4.2:3.2),turn))}
   }
   if(a.kick>=0){a.kick+=dt;if(!a.fired&&a.kick>=(a.kind==='pass'?.14:.10)){a.fired=true;fireMatchKick(a)}if(a.kick>(a.kind==='pass'?.14:.10)+.32)a.kick=-1;}
@@ -4805,7 +4807,7 @@ function followMatchBall(dt){
 function setupMobileControls(){
  const zone=$('mobileStickZone'),stick=$('mobileStick'),knob=$('mobileKnob');
  if(!zone.addEventListener)return;
- let stickId=null,originX=0,originY=0,stickRange=43,knobFrame=0,knobX=0,knobY=0,tapStartX=0,tapStartY=0,stickDragged=false,slowTapTimer=null;
+ let stickId=null,originX=0,originY=0,stickRange=43,knobFrame=0,knobX=0,knobY=0;
  const held=new Map();
  function resetStick(){
   stickId=null;
@@ -4815,7 +4817,7 @@ function setupMobileControls(){
  }
  const shotMeter=$('mobileAction').querySelector('.shotPowerMeter');
  const resetShotMeter=()=>{shotMeter.style.transform='scaleX(0)';};
- const clear=()=>{resetStick();if(slowTapTimer){clearTimeout(slowTapTimer);slowTapTimer=null;}resetShotMeter();for(const [button,state] of held){keys[state.code]=false;if(state.code==='KeyE'&&match)match.ePress=null;button.classList.remove('held','charging');}held.clear();if(match){
+ const clear=()=>{resetStick();stopRun();resetShotMeter();for(const [button,state] of held){keys[state.code]=false;if(state.code==='KeyE'&&match)match.ePress=null;button.classList.remove('held','charging');}held.clear();if(match){
   const actor=match.online?match.actors[match.online.localSlot]:null;
   stopMatchPull(actor);
   clearMatchCharge(actor);
@@ -4854,20 +4856,17 @@ function setupMobileControls(){
  });
  zone.addEventListener('pointerup',e=>{
   if(e.pointerId!==stickId)return;
-  const isTap=!stickDragged&&Math.hypot(e.clientX-tapStartX,e.clientY-tapStartY)<=10;
-  if(isTap&&match?.training){
-   if(slowTapTimer){clearTimeout(slowTapTimer);slowTapTimer=null;match.trainingSlow=false;}
-   else{
-    match.trainingSlow=true;
-    slowTapTimer=setTimeout(()=>{slowTapTimer=null;},280);
-   }
-  }
   resetStick();
  });
  for(const type of ['pointercancel','lostpointercapture']){
   zone.addEventListener(type,e=>{if(e.pointerId===stickId)resetStick();});
  }
  for(const id of ['modeTrain','mode1','modeLocal','modeDuelTouch'])$(id).addEventListener?.('click',clear);
+ const runButton=$('mobileRun');
+ let runPointer=null;
+ const stopRun=(e)=>{if(runPointer===null||(e&&e.pointerId!==runPointer))return;if(e){e.preventDefault();e.stopPropagation();}runPointer=null;runButton.classList.remove('held');keys.ShiftLeft=false;if(match?.online&&!match.online.host)onlineLocalAction(match.online,'ShiftLeft',false,true);};
+ runButton.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!match||duelPlayPaused()||runPointer!==null)return;runPointer=e.pointerId;runButton.setPointerCapture(e.pointerId);runButton.classList.add('held');keys.ShiftLeft=true;matchKeyDown({code:'ShiftLeft',repeat:false,preventDefault(){}});});
+ runButton.addEventListener('pointerup',stopRun);runButton.addEventListener('pointercancel',e=>stopRun(e));runButton.addEventListener('lostpointercapture',e=>stopRun(e));runButton.addEventListener('contextmenu',e=>e.preventDefault());
  for(const [id,code] of [['mobileAction','Space'],['mobileCombat','KeyE'],['mobilePass','KeyX']]){
   const button=$(id);
   button.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!match||(match.local&&!match.online)||duelPlayPaused()||held.has(button))return;button.setPointerCapture(e.pointerId);button.classList.add('held');keys[code]=true;matchKeyDown({code,repeat:false,preventDefault(){}});
