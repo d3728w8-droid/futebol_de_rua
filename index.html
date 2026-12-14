@@ -1782,7 +1782,12 @@ window.NetTestAvatar={rainbowContact,prepareRainbow,rainbow:applyRainbow,gaze:ap
 },juggle(m,clock,leg,ballPoint,radius,contactTolerance=null){
  const probing=Number.isFinite(contactTolerance);
  if(probing)saveJuggleContactProbe(m);
- if(!m.juggleApplied)copyJuggleMotion(m.juggleBasePose,m.c);
+ if(!m.juggleApplied){
+  copyJuggleMotion(m.juggleBasePose,m.c);
+  // Remove the wide leg spread from the running pose so the juggling tap
+  // keeps the same compact, natural leg posture as when standing still.
+  Object.assign(m.juggleBasePose,{thL:0,thR:0,knL:0,knR:0,lS:0,flL:1,flR:1});
+ }
  resetPoseScratch(m);
  // Contact is at .10 s. Release the instep early, then settle onto both feet.
  const smooth=THREE.MathUtils.smoothstep;
