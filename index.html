@@ -4687,7 +4687,7 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
    fast=movement.lengthSq()>.01;
    if(human)updateMatchComboMovement(a,movement);
    const aiLevel=match.cpuMatch?(match.aiDifficulty||'medium'):'medium',aiSpeed=aiLevel==='easy'?.88:aiLevel==='hard'?1.12:1;
-   const speed=human?(fast?(a.combo>=0?3.7:4.4):2.3):(fast?(match.owner===a?3.8:4.25)*aiSpeed:2.35*aiSpeed);const beforeMove=a.scratch.beforeMove.copy(a.rig.g.position);matchMove(a,a.scratch.step.copy(movement).multiplyScalar(dt*speed*1.10*(match.owner!==a&&!hasMatchChestBall(a)?MATCH_OFF_BALL_SPEED_MULTIPLIER:1)*matchPullSpeed(a)*(isMatchGuarding(a)?.90:1)*(match.owner===a?.85:1)*(a.step>=0?.65:1)));const traveled=a.rig.g.position.distanceTo(beforeMove);a.scratch.juggleVelocity.copy(a.rig.g.position).sub(beforeMove).setY(0).divideScalar(Math.max(.000001,dt));if(traveled>.0001){
+   const speed=human?(fast?(a.combo>=0?3.7:4.4):2.3):(fast?(match.owner===a?3.8:4.25)*aiSpeed:2.35*aiSpeed);const beforeMove=a.scratch.beforeMove.copy(a.rig.g.position);matchMove(a,a.scratch.step.copy(movement).multiplyScalar(dt*speed*1.10*(match.training&&match.trainingSlow&&human?.45:1)*(match.owner!==a&&!hasMatchChestBall(a)?MATCH_OFF_BALL_SPEED_MULTIPLIER:1)*matchPullSpeed(a)*(isMatchGuarding(a)?.90:1)*(match.owner===a?.85:1)*(a.step>=0?.65:1)));const traveled=a.rig.g.position.distanceTo(beforeMove);a.scratch.juggleVelocity.copy(a.rig.g.position).sub(beforeMove).setY(0).divideScalar(Math.max(.000001,dt));if(traveled>.0001){
     if(match.owner===a){a.soundTouchDistance=(a.soundTouchDistance||0)+traveled;if(a.soundTouchDistance>1.35){a.soundTouchDistance%=1.35;playGameplaySound('touch',football.position,.35);}}}if(a.chest>=.18&&!match.owner){const carried=a.scratch.carried.copy(a.rig.g.position).sub(beforeMove);carried.y=0;football.position.add(carried);}if(movement.lengthSq()>.01&&!heldRival&&!(a.kick>=0&&a.kind==='pass'&&!a.fired)){const desired=Math.atan2(movement.x,movement.z);const turn=Math.atan2(Math.sin(desired-a.angle),Math.cos(desired-a.angle));updateMatchTurn(a,turn,fast,true,0);a.angle+=human?turn*Math.min(1,dt*13):Math.max(-dt*(match.cpuMatch?4.2:3.2),Math.min(dt*(match.cpuMatch?4.2:3.2),turn))}
   }
   if(a.kick>=0){a.kick+=dt;if(!a.fired&&a.kick>=(a.kind==='pass'?.14:.10)){a.fired=true;fireMatchKick(a)}if(a.kick>(a.kind==='pass'?.14:.10)+.32)a.kick=-1;}
@@ -4805,7 +4805,7 @@ function followMatchBall(dt){
 function setupMobileControls(){
  const zone=$('mobileStickZone'),stick=$('mobileStick'),knob=$('mobileKnob');
  if(!zone.addEventListener)return;
- let stickId=null,originX=0,originY=0,stickRange=43,knobFrame=0,knobX=0,knobY=0;
+ let stickId=null,originX=0,originY=0,stickRange=43,knobFrame=0,knobX=0,knobY=0,tapStartX=0,tapStartY=0,stickDragged=false;
  const held=new Map();
  function resetStick(){
   stickId=null;
@@ -4826,6 +4826,7 @@ function setupMobileControls(){
   e.preventDefault();
   e.stopPropagation();
   stickId=e.pointerId;
+  tapStartX=e.clientX;tapStartY=e.clientY;stickDragged=false;
   const fixed=stick.getBoundingClientRect();
   originX=fixed.left+fixed.width/2;
   originY=fixed.top+fixed.height/2;
@@ -4844,13 +4845,20 @@ function setupMobileControls(){
   e.stopPropagation();
   if(!match){resetStick();return;}
   const dx=e.clientX-originX,dy=e.clientY-originY,length=Math.hypot(dx,dy);
+  if(Math.hypot(e.clientX-tapStartX,e.clientY-tapStartY)>10)stickDragged=true;
   const scale=length>stickRange?stickRange/length:1;
   knobX=dx*scale;knobY=dy*scale;
   if(!knobFrame)knobFrame=requestAnimationFrame(()=>{knobFrame=0;if(stickId!==null)knob.style.transform='translate('+knobX+'px,'+knobY+'px)';});
   const strength=Math.max(0,(Math.min(1,length/stickRange)-.12)/.88);
   mobileMove.set(length?dx/length*strength:0,length?dy/length*strength:0);
  });
- for(const type of ['pointerup','pointercancel','lostpointercapture']){
+ zone.addEventListener('pointerup',e=>{
+  if(e.pointerId!==stickId)return;
+  const isTap=!stickDragged&&Math.hypot(e.clientX-tapStartX,e.clientY-tapStartY)<=10;
+  if(isTap&&match?.training)match.trainingSlow=!match.trainingSlow;
+  resetStick();
+ });
+ for(const type of ['pointercancel','lostpointercapture']){
   zone.addEventListener(type,e=>{if(e.pointerId===stickId)resetStick();});
  }
  for(const id of ['modeTrain','mode1','modeLocal','modeDuelTouch'])$(id).addEventListener?.('click',clear);
