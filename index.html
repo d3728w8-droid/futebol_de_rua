@@ -4226,9 +4226,9 @@ function receiveMatchFootBall(a){
  if(charge)clearMatchCharge(a);
  if(a.firstShotUntil>a.time&&!match.owner&&a.chest<0){a.firstShotUntil=0;a.armed=false;match.owner=a;startMatchKick(a,'shot',0);if(a.kick>=0){a.kick=.10;a.fired=true;fireMatchKick(a);window.NetTestAvatar.pose(a.rig,a.time,!!a.rig.g.userData.lastMoving,!!a.rig.g.userData.lastFast,a.kick,-1,false);return;}}a.firstShotUntil=0;recoverMatchBall(a);}
 function matchFootSweepDistance(from,to,root,rootStart=null){
- if(!match.online)return runtimeScratch.line.set(from,to).closestPointToPoint(root,true,runtimeScratch.closest).distanceTo(root);
- // Test the ball and player as a pair of moving bodies. Sweeping only the ball
- // against the player's final position misses a player who runs across it.
+ // Compara o deslocamento da bola com o deslocamento do jogador em todos os
+ // modos. Considerar só a posição final do jogador pode perder um contato
+ // quando ele cruza a trajetória da bola correndo no treino livre.
  const startX=from.x-(rootStart?.x??root.x),startZ=from.z-(rootStart?.z??root.z);
  const dx=(to.x-root.x)-startX,dz=(to.z-root.z)-startZ,length=dx*dx+dz*dz;
  const t=length>1e-10?T.MathUtils.clamp(-(startX*dx+startZ*dz)/length,0,1):0;
