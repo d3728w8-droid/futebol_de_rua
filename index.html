@@ -4805,7 +4805,7 @@ function followMatchBall(dt){
 function setupMobileControls(){
  const zone=$('mobileStickZone'),stick=$('mobileStick'),knob=$('mobileKnob');
  if(!zone.addEventListener)return;
- let stickId=null,originX=0,originY=0,stickRange=43,knobFrame=0,knobX=0,knobY=0,tapStartX=0,tapStartY=0,stickDragged=false;
+ let stickId=null,originX=0,originY=0,stickRange=43,knobFrame=0,knobX=0,knobY=0,tapStartX=0,tapStartY=0,stickDragged=false,slowTapTimer=null;
  const held=new Map();
  function resetStick(){
   stickId=null;
@@ -4815,7 +4815,7 @@ function setupMobileControls(){
  }
  const shotMeter=$('mobileAction').querySelector('.shotPowerMeter');
  const resetShotMeter=()=>{shotMeter.style.transform='scaleX(0)';};
- const clear=()=>{resetStick();resetShotMeter();for(const [button,state] of held){keys[state.code]=false;if(state.code==='KeyE'&&match)match.ePress=null;button.classList.remove('held','charging');}held.clear();if(match){
+ const clear=()=>{resetStick();if(slowTapTimer){clearTimeout(slowTapTimer);slowTapTimer=null;}resetShotMeter();for(const [button,state] of held){keys[state.code]=false;if(state.code==='KeyE'&&match)match.ePress=null;button.classList.remove('held','charging');}held.clear();if(match){
   const actor=match.online?match.actors[match.online.localSlot]:null;
   stopMatchPull(actor);
   clearMatchCharge(actor);
@@ -4855,7 +4855,11 @@ function setupMobileControls(){
  zone.addEventListener('pointerup',e=>{
   if(e.pointerId!==stickId)return;
   const isTap=!stickDragged&&Math.hypot(e.clientX-tapStartX,e.clientY-tapStartY)<=10;
-  if(isTap&&match?.training)match.trainingSlow=!match.trainingSlow;
+  if(isTap&&match?.training){
+   if(!match.trainingSlow)match.trainingSlow=true;
+   else if(slowTapTimer){clearTimeout(slowTapTimer);slowTapTimer=null;match.trainingSlow=false;}
+   else slowTapTimer=setTimeout(()=>{slowTapTimer=null;},280);
+  }
   resetStick();
  });
  for(const type of ['pointercancel','lostpointercapture']){
