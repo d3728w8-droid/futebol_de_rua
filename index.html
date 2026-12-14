@@ -3862,6 +3862,8 @@ function startMatchRainbow(a){
  // Em todos os modos, jogadores humanos só fazem lambreta completamente parados.
  // Bloqueia o comando de movimento e também o embalo residual do último passo.
  if(isHumanActor(a)){
+  // Corrida (R1/Shift) impede a lambreta enquanto estiver pressionada.
+  if(keys.ShiftLeft||keys.ShiftRight)return false;
   const input=matchMovementInput(a),velocity=a.scratch?.juggleVelocity;
   if(input.lengthSq()>.0004||(velocity&&velocity.lengthSq()>.04))return false;
  }
