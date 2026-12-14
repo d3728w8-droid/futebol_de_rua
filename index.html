@@ -627,7 +627,7 @@ function backPrint(x,W,H,bg,fg,ln,name,n){
 function torsoCv(t,n,name,skin){
   const W=1024,H=512,TS=LOW?.5:1,[c,x]=cv2(W*TS,H*TS);x.scale(TS,TS);x.fillStyle=t.c1;x.fillRect(0,0,W,H);x.fillStyle=t.c2;
   if(t.p===0){const w=W/14;for(let k=-4;k<=4;k++)x.fillRect(W/2-w/2+k*2*w,0,w,H)}
-  if(t.p===1){const h=H/6;for(let i=1;i<6;i+=2)x.fillRect(0,i*h,W,h)}
+  if(t.p===1){const bandH=H*.085;for(const y of [.13,.34,.55,.76])x.fillRect(0,H*y,W,bandH)}
   if(t.p===2)x.fillRect(W/2,0,W/2,H);
   if(t.p===3){x.beginPath();x.moveTo(300,0);x.lineTo(430,0);x.lineTo(740,H);x.lineTo(610,H);x.fill()}
   x.globalAlpha=.07;x.strokeStyle='#000';x.lineWidth=1;for(let i=-H;i<W;i+=4){x.beginPath();x.moveTo(i,0);x.lineTo(i+H,H);x.stroke()}x.globalAlpha=1;
@@ -642,7 +642,7 @@ function gkTorsoCv(t,n,name){const W=1024,H=512,TS=LOW?.5:1,[c,x]=cv2(W*TS,H*TS)
 function sleeveCv(t){
   const[c,x]=cv2(256,128);x.fillStyle=t.c1;x.fillRect(0,0,256,128);x.fillStyle=t.c2;
   if(t.p===0)for(let i=1;i<8;i+=2)x.fillRect(i*32,0,32,128);
-  if(t.p===1)for(let i=1;i<4;i+=2)x.fillRect(0,i*32,256,32);
+  if(t.p===1){for(const y of [18,52,86])x.fillRect(0,y,256,13);}
   if(t.p===2)x.fillRect(128,0,128,128);
   x.fillRect(0,100,256,28);x.globalAlpha=.07;x.strokeStyle='#000';for(let i=-128;i<256;i+=4){x.beginPath();x.moveTo(i,0);x.lineTo(i+128,128);x.stroke()}return c;
 }
