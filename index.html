@@ -3524,7 +3524,13 @@ function applyOnlinePlayerVisuals(session,visuals){
  for(let slot=0;slot<count;slot++){
   const team=Math.floor(slot/size),index=slot%size;
   const player=index===0?matchTestPlayers[team]:onlineTeamPartners[team];
-  Object.assign(player,list[slot].appearance,list[slot].uniform);
+  // O número é individual por slot, mesmo quando a camisa é compartilhada
+  // entre os companheiros. Se um cliente antigo não enviar número, usa um
+  // número próprio para aquele jogador em vez de deixar o padrão do avatar.
+  const personalNumber=Number.isInteger(list[slot].uniform.number)
+   &&list[slot].uniform.number>=0&&list[slot].uniform.number<=99
+   ?list[slot].uniform.number:10+slot;
+  Object.assign(player,list[slot].appearance,list[slot].uniform,{number:personalNumber});
  }
  // Cada slot precisa criar seu próprio rig com o visual já aplicado.
  if(Array.isArray(matchCache))for(let i=0;i<matchCache.length;i++){
