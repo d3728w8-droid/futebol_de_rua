@@ -1263,7 +1263,7 @@ function streetTexture(color,accent,pattern,dirt,wear,seed,shorts=false,number=n
  if(Number.isInteger(number)&&number>=0&&number<=99){
   const ink=uniformNumberInk(color),outline=ink==='#111111'?'rgba(255,255,255,.88)':'rgba(0,0,0,.88)';
   x.save();x.globalAlpha=1;x.textAlign='center';x.textBaseline='middle';x.font=shorts?'900 76px sans-serif':'900 116px sans-serif';x.lineWidth=shorts?8:12;x.strokeStyle=outline;x.fillStyle=ink;
-  if(shorts){x.strokeText(String(number),384,365);x.fillText(String(number),384,365)}
+  if(shorts){x.strokeText(String(number),320,365);x.fillText(String(number),320,365)}
   else{[0,512].forEach(px=>{x.strokeText(String(number),px,270);x.fillText(String(number),px,270)})}
   x.restore();
  }
