@@ -5354,13 +5354,12 @@ function renderOnlineState(session,dt,move){
    blendNode(node,sample.a.pose[slot],sample.b.pose[slot],index*7,sample.t,sample.extra,sample.b.stamp-sample.a.stamp);return;
   }
   if(sample&&slot===local&&index===0&&!motion){
-   const from=sample.a.pose[local],to=sample.b.pose[local];
-   p.fromArray(from).lerp(session.blendPoint.fromArray(to),sample.t);
-   // Ao confirmar a parada, remove o deslocamento da previsão local,
-   // mas aproxima a raiz da posição do servidor sem um salto visual.
+   // A raiz do jogador local não deve voltar ao relógio atrasado da interpolação
+   // remota quando o servidor confirma a parada. Use o snapshot mais recente.
+   p.fromArray(state.pose[local]);
    smoothOnlinePosition(node.position,p,1-Math.exp(-dt*32),dt*7);
    session.actionOffset.set(0,0,0);
-   q.fromArray(from,3).normalize().slerp(session.blendRotation.fromArray(to,3).normalize(),sample.t);
+   q.fromArray(state.pose[local],3).normalize();
    node.quaternion.slerp(q,weight);
    return;
   }
