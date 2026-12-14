@@ -627,16 +627,27 @@ function backPrint(x,W,H,bg,fg,ln,name,n){
 function torsoCv(t,n,name,skin){
   const W=1024,H=512,TS=LOW?.5:1,[c,x]=cv2(W*TS,H*TS);x.scale(TS,TS);x.fillStyle=t.c1;x.fillRect(0,0,W,H);x.fillStyle=t.c2;
   if(t.p===0){
-   // Listras verticais largas, regulares e contínuas na frente e nas costas.
-   const stripeW=W*.072,step=W/8;
-   for(let i=0;i<8;i++){
+   // Faixas verticais fortes, largas e bem separadas para aparecerem claramente na camisa.
+   const stripeW=W*.105,step=W/6;
+   for(let i=0;i<6;i++){
     const sx=(i+.5)*step-stripeW/2;
-    x.fillRect(sx,0,stripeW,H);
-    x.fillStyle='rgba(255,255,255,.16)';x.fillRect(sx+stripeW*.82,0,Math.max(2,stripeW*.08),H);
-    x.fillStyle=t.c2;
+    x.fillStyle='rgba(0,0,0,.32)';x.fillRect(sx-5,0,stripeW+10,H);
+    x.fillStyle=t.c2;x.fillRect(sx,0,stripeW,H);
+    x.fillStyle='rgba(255,255,255,.34)';x.fillRect(sx+4,0,Math.max(4,stripeW*.10),H);
+    x.fillStyle='rgba(0,0,0,.20)';x.fillRect(sx+stripeW-5,0,5,H);
    }
   }
-  if(t.p===1){const bandH=H*.085;for(const y of [.13,.34,.55,.76])x.fillRect(0,H*y,W,bandH)}
+  if(t.p===1){
+   // Faixas horizontais grossas, com contorno para destacar o contraste.
+   const bandH=H*.115;
+   for(const y of [.07,.27,.47,.67,.87]){
+    const sy=H*y;
+    x.fillStyle='rgba(0,0,0,.32)';x.fillRect(0,sy-4,W,bandH+8);
+    x.fillStyle=t.c2;x.fillRect(0,sy,W,bandH);
+    x.fillStyle='rgba(255,255,255,.34)';x.fillRect(0,sy+4,W,Math.max(4,bandH*.10));
+    x.fillStyle='rgba(0,0,0,.20)';x.fillRect(0,sy+bandH-5,W,5);
+   }
+  }
   if(t.p===2)x.fillRect(W/2,0,W/2,H);
   if(t.p===3){x.beginPath();x.moveTo(300,0);x.lineTo(430,0);x.lineTo(740,H);x.lineTo(610,H);x.fill()}
   x.globalAlpha=.07;x.strokeStyle='#000';x.lineWidth=1;for(let i=-H;i<W;i+=4){x.beginPath();x.moveTo(i,0);x.lineTo(i+H,H);x.stroke()}x.globalAlpha=1;
@@ -651,13 +662,24 @@ function gkTorsoCv(t,n,name){const W=1024,H=512,TS=LOW?.5:1,[c,x]=cv2(W*TS,H*TS)
 function sleeveCv(t){
   const[c,x]=cv2(256,128);x.fillStyle=t.c1;x.fillRect(0,0,256,128);x.fillStyle=t.c2;
   if(t.p===0){
-   // Continuação das listras verticais nas mangas, com largura uniforme.
+   // Faixas verticais largas também nas mangas, mantendo o desenho da camisa.
    for(let i=0;i<4;i++){
-    const sx=16+i*64;x.fillRect(sx,0,30,128);
-    x.fillStyle='rgba(255,255,255,.16)';x.fillRect(sx+24,0,3,128);x.fillStyle=t.c2;
+    const sx=10+i*64;
+    x.fillStyle='rgba(0,0,0,.30)';x.fillRect(sx-3,0,47,128);
+    x.fillStyle=t.c2;x.fillRect(sx,0,41,128);
+    x.fillStyle='rgba(255,255,255,.34)';x.fillRect(sx+4,0,5,128);
+    x.fillStyle='rgba(0,0,0,.20)';x.fillRect(sx+36,0,5,128);
    }
   }
-  if(t.p===1){for(const y of [18,52,86])x.fillRect(0,y,256,13);}
+  if(t.p===1){
+   // Faixas horizontais grossas e destacadas nas mangas.
+   for(const y of [12,49,86]){
+    x.fillStyle='rgba(0,0,0,.30)';x.fillRect(0,y-3,256,21);
+    x.fillStyle=t.c2;x.fillRect(0,y,256,15);
+    x.fillStyle='rgba(255,255,255,.34)';x.fillRect(0,y+2,256,3);
+    x.fillStyle='rgba(0,0,0,.20)';x.fillRect(0,y+12,256,3);
+   }
+  }
   if(t.p===2)x.fillRect(128,0,128,128);
   x.fillRect(0,100,256,28);x.globalAlpha=.07;x.strokeStyle='#000';for(let i=-128;i<256;i+=4){x.beginPath();x.moveTo(i,0);x.lineTo(i+128,128);x.stroke()}return c;
 }
