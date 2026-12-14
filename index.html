@@ -5356,11 +5356,10 @@ function renderOnlineState(session,dt,move){
   if(sample&&slot===local&&index===0&&!motion){
    const from=sample.a.pose[local],to=sample.b.pose[local];
    p.fromArray(from).lerp(session.blendPoint.fromArray(to),sample.t);
-   const offset=session.actionOffset;
-   if(session.lastLocalMotion)offset.copy(node.position).sub(p);
-   offset.multiplyScalar(Math.exp(-dt*8));
-   p.add(offset);
-   smoothOnlinePosition(node.position,p,1-Math.exp(-dt*32),dt*7);
+   // Ao confirmar a parada, a raiz segue diretamente a posição interpolada
+   // pelo servidor. Não carrega o deslocamento da previsão local após soltar.
+   node.position.copy(p);
+   session.actionOffset.set(0,0,0);
    q.fromArray(from,3).normalize().slerp(session.blendRotation.fromArray(to,3).normalize(),sample.t);
    node.quaternion.slerp(q,weight);
    return;
