@@ -6641,7 +6641,7 @@ function setupNickname(){
   ws.onmessage=e=>{
    if(nickname.socket!==ws)return;
    clearTimeout(timeout);const m=JSON.parse(e.data);
-   if(m.error){denied=true;openNicknameGate();status.textContent=m.error;offline.hidden=true;return;}
+   if(m.error){denied=true;openNicknameGate();status.textContent=m.error;offline.hidden=true;submit.disabled=false;input.disabled=false;ws.close();return;}
    accepted=true;resume=nickname.ticket=m.ticket;localSave(m.name);
    try{sessionStorage.setItem('street.ticket',resume);}catch{}
    $('nicknameGate').close();status.textContent='';offline.hidden=true;
