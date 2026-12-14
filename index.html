@@ -3522,7 +3522,8 @@ function restoreLocalPlayerVisuals(){
   ...visual.appearance,
   team:'shirt',top:'tee',bottom:'shorts',footwear:'shoes',
   c1:u.shirtA||u.c1||'#164bd1',c2:u.shirtB||u.c2||'#ffffff',
-  p:Number.isInteger(u.shirtPattern)?u.shirtPattern:4,
+  // readLocalPlayerVisual normaliza o padrão no campo uniform.p.
+  p:Number.isInteger(u.p)?u.p:(Number.isInteger(savedUniform.shirtPattern)?savedUniform.shirtPattern:4),
   boot:savedUniform.shoeColor||u.boot||'#111111',boot2:savedUniform.shoeDetail||u.boot2||'#ffffff',
   sockColor:savedUniform.sockColor||'#ffffff'
  };
