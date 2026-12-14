@@ -1779,7 +1779,7 @@ window.NetTestAvatar={rainbowContact,prepareRainbow,rainbow:applyRainbow,gaze:ap
   ankle.quaternion.copy(lower.getWorldQuaternion(poseQ(m)).invert().multiply(m.g.getWorldQuaternion(poseQ(m))));m.g.updateMatrixWorld(true);
  }
  return m.an[1].localToWorld(poseV(m,0,-.025,m.fd*.17));
-},juggle(m,clock,leg,ballPoint,radius,contactTolerance=null){
+},juggle(m,clock,leg,ballPoint,radius,movementTime=0,moving=false,contactTolerance=null){
  const probing=Number.isFinite(contactTolerance);
  if(probing)saveJuggleContactProbe(m);
  if(!m.juggleApplied){
@@ -1807,6 +1807,11 @@ window.NetTestAvatar={rainbowContact,prepareRainbow,rainbow:applyRainbow,gaze:ap
  pose[supportThigh]+=.18*balance+.10*settle;
  pose[supportKnee]+=.34*balance+.20*settle;
  pose[strikeThigh]+=.12*settle;pose[strikeKnee]+=.24*settle;
+ // A passada curta da perna de apoio acompanha o deslocamento sem interferir no pé que toca a bola.
+ if(moving){const stride=Math.sin(movementTime*8.5),lift=Math.max(0,stride)*.13;
+  pose[supportThigh]+=-stride*.11;pose[supportKnee]+=lift;pose['an'+(leg===0?'R':'L')]-=lift*.32;
+  pose.pY+=Math.abs(stride)*.008;
+ }
  pose.tZ+=side*(.075*balance+.025*settle);
  pose.tX+=.075*balance+.025*settle;
  pose.chestX+=-.10*balance-.035*settle;
@@ -4257,7 +4262,7 @@ function poseMatchJuggle(a,dt){
  j.clock+=dt;
  if(j.clock>=.36){a.juggle=null;return;}
  const point=j.hit?a.rig.g.localToWorld(j.worldPoint.copy(j.point)):j.worldPoint.copy(football.position).setY(Math.min(football.position.y,groundY+.65));
- window.NetTestAvatar.juggle(a.rig,j.clock,j.leg,point,ballRadius);
+ window.NetTestAvatar.juggle(a.rig,j.clock,j.leg,point,ballRadius,a.time,matchMovementInput(a).lengthSq()>.01);
 }
 function tryMatchJuggleTouch(step=++juggleProbeStep){
  if(!match||match.owner||match.pickupDelay>0||ballVelocity.y>=-.08||football.position.y<=groundY+ballRadius+.08||football.position.y>groundY+1.02)return false;
