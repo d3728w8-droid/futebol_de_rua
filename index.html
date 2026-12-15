@@ -4699,7 +4699,7 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
    fast=movement.lengthSq()>.01;
    if(human)updateMatchComboMovement(a,movement);
    const aiLevel=match.cpuMatch?(match.aiDifficulty||'medium'):'medium',aiSpeed=aiLevel==='easy'?.88:aiLevel==='hard'?1.12:1;
-   const sprinting=human&&!!keys.ShiftLeft;const speed=human?(sprinting?(a.combo>=0?3.7:4.4):2.3):(fast?(match.owner===a?3.8:4.25)*aiSpeed:2.35*aiSpeed);const beforeMove=a.scratch.beforeMove.copy(a.rig.g.position);matchMove(a,a.scratch.step.copy(movement).multiplyScalar(dt*speed*1.10*(match.owner!==a&&!hasMatchChestBall(a)?MATCH_OFF_BALL_SPEED_MULTIPLIER:1)*matchPullSpeed(a)*(isMatchGuarding(a)?.90:1)*(match.owner===a?.85:1)*(a.step>=0?.65:1)));const traveled=a.rig.g.position.distanceTo(beforeMove);a.scratch.juggleVelocity.copy(a.rig.g.position).sub(beforeMove).setY(0).divideScalar(Math.max(.000001,dt));if(traveled>.0001){
+   const remoteLink=match.online?.host?[...match.online.links.values()].find(link=>link.slot===a.onlineSlot):null;const remoteHuman=!!remoteLink;const sprinting=(human&&!!keys.ShiftLeft)||(remoteHuman&&!!remoteLink.sprinting);const speed=(human||remoteHuman)?(sprinting?(a.combo>=0?3.7:4.4):2.3):(fast?(match.owner===a?3.8:4.25)*aiSpeed:2.35*aiSpeed);const beforeMove=a.scratch.beforeMove.copy(a.rig.g.position);matchMove(a,a.scratch.step.copy(movement).multiplyScalar(dt*speed*1.10*(match.owner!==a&&!hasMatchChestBall(a)?MATCH_OFF_BALL_SPEED_MULTIPLIER:1)*matchPullSpeed(a)*(isMatchGuarding(a)?.90:1)*(match.owner===a?.85:1)*(a.step>=0?.65:1)));const traveled=a.rig.g.position.distanceTo(beforeMove);a.scratch.juggleVelocity.copy(a.rig.g.position).sub(beforeMove).setY(0).divideScalar(Math.max(.000001,dt));if(traveled>.0001){
     if(match.owner===a){a.soundTouchDistance=(a.soundTouchDistance||0)+traveled;if(a.soundTouchDistance>1.35){a.soundTouchDistance%=1.35;playGameplaySound('touch',football.position,.35);}}}if(a.chest>=.18&&!match.owner){const carried=a.scratch.carried.copy(a.rig.g.position).sub(beforeMove);carried.y=0;football.position.add(carried);}if(movement.lengthSq()>.01&&!heldRival&&!(a.kick>=0&&a.kind==='pass'&&!a.fired)){const desired=Math.atan2(movement.x,movement.z);const turn=Math.atan2(Math.sin(desired-a.angle),Math.cos(desired-a.angle));updateMatchTurn(a,turn,fast,true,0);a.angle+=human?turn*Math.min(1,dt*13):Math.max(-dt*(match.cpuMatch?4.2:3.2),Math.min(dt*(match.cpuMatch?4.2:3.2),turn))}
   }
   if(a.kick>=0){a.kick+=dt;if(!a.fired&&a.kick>=(a.kind==='pass'?.14:.10)){a.fired=true;fireMatchKick(a)}if(a.kick>(a.kind==='pass'?.14:.10)+.32)a.kick=-1;}
@@ -5003,7 +5003,7 @@ function setOnlineStatus(message){
 }
 function clearOnlineRemoteInput(session,link){
  if(!session.host||!match||match.online!==session)return;
- link.move.set(0,0,0);
+ link.move.set(0,0,0);link.sprinting=false;
  for(const kind of Object.keys(remoteActionKeys))keys[onlineRemoteCode(kind,link.slot)]=false;
  const actor=match.actors[link.slot];
  if(actor){stopMatchPull(actor);clearMatchCharge(actor);cancelMatchCombo(actor);}
@@ -5012,7 +5012,7 @@ function sendOnlineInputSync(session,link){
  if(session.host||match?.online!==session)return;
  const move=matchMovementInput(match.actors[session.localSlot]);
  const held=Object.keys(session.held).filter(kind=>keys[session.held[kind]]!==false);
- sendOnline(session,{type:'syncInput',x:move.x,z:move.z,held},link);
+ sendOnline(session,{type:'syncInput',x:move.x,z:move.z,held,sprint:!!keys.ShiftLeft},link);
 }
 function paintOnlineConnection(session){
  if(onlineSession!==session)return;
@@ -5323,7 +5323,7 @@ function clearOnlineControls(){
  const session=match?.online;
  if(!session||session.host)return;
  for(const code of Object.values(session.held))onlineLocalAction(session,code,false,true);
- sendOnline(session,{type:'move',x:0,z:0});
+ session.lastSprint=false;sendOnline(session,{type:'move',x:0,z:0,sprint:false});
 }
 function onlineNodes(a){
  const m=a.rig;
@@ -5752,8 +5752,8 @@ function receiveOnlineData(session,event,link,viaFast=false,viaRelay=false){
   session.history.length=0;session.renderStamp=NaN;sendOnlineInputSync(session,link);markOnlineRecovered(session,link);return;
  }
  if(session.host){
-  const sync=(m.type==='syncInput'||m.type==='resync')&&Number.isFinite(m.x)&&Number.isFinite(m.z)&&Array.isArray(m.held)&&m.held.length<=3&&m.held.every(kind=>Object.hasOwn(remoteActionKeys,kind));
-  const move=m.type==='move'&&Number.isFinite(m.x)&&Number.isFinite(m.z);
+  const sync=(m.type==='syncInput'||m.type==='resync')&&Number.isFinite(m.x)&&Number.isFinite(m.z)&&Array.isArray(m.held)&&m.held.length<=3&&m.held.every(kind=>Object.hasOwn(remoteActionKeys,kind))&&(m.sprint===undefined||typeof m.sprint==='boolean');
+  const move=m.type==='move'&&Number.isFinite(m.x)&&Number.isFinite(m.z)&&(m.sprint===undefined||typeof m.sprint==='boolean');
   const action=m.type==='action'&&Object.hasOwn(remoteActionKeys,m.kind)&&typeof m.down==='boolean';
   if((!sync&&!move&&!action)||(link.awaitingInput&&!sync))return;
   // The same input may arrive on RTC and on the recovery bus. Apply it once,
@@ -5768,7 +5768,7 @@ function receiveOnlineData(session,event,link,viaFast=false,viaRelay=false){
    link.lastMoveSeq=m.inputSeq;link.lastMoveAt=performance.now();
   }
   if(sync){
-   link.move.set(T.MathUtils.clamp(m.x,-1,1),0,T.MathUtils.clamp(m.z,-1,1));if(link.move.lengthSq()>1)link.move.normalize();
+   link.move.set(T.MathUtils.clamp(m.x,-1,1),0,T.MathUtils.clamp(m.z,-1,1));if(link.move.lengthSq()>1)link.move.normalize();link.sprinting=m.sprint===true;
    for(const kind of Object.keys(remoteActionKeys)){
     const code=onlineRemoteCode(kind,link.slot),down=m.held.includes(kind);
     if(!!keys[code]===down)continue;keys[code]=down;
@@ -5785,7 +5785,7 @@ function receiveOnlineData(session,event,link,viaFast=false,viaRelay=false){
    return;
   }
   if(move){
-   link.move.set(T.MathUtils.clamp(m.x,-1,1),0,T.MathUtils.clamp(m.z,-1,1));
+   link.move.set(T.MathUtils.clamp(m.x,-1,1),0,T.MathUtils.clamp(m.z,-1,1));link.sprinting=m.sprint===true;
    if(link.move.lengthSq()>1)link.move.normalize();
    if(performance.now()-session.simAt>=8)advanceOnlineHost(session);
   }else if(action){
@@ -5900,12 +5900,12 @@ function updateOnlineMatch(session,dt){
  requestOnlineRelay(session,now);
  if(session.state&&now-session.stateReceivedAt>350)requestOnlineRefresh(session);
  // Send stop/release inputs immediately; a coarse threshold can leave the host using the last direction briefly.
- const changed=move.distanceToSquared(session.lastMove)>1e-8;
+ const sprint=!!keys.ShiftLeft,changed=move.distanceToSquared(session.lastMove)>1e-8||sprint!==!!session.lastSprint;
  const heartbeat=session.dedicated?90:33;
  if(now>=session.sendAt||(changed&&now>=session.sendAt-heartbeat+8)){
   session.sendAt=now+heartbeat;
-  session.lastMove.copy(move);
-  sendOnline(session,{type:'move',x:move.x,z:move.z});
+  session.lastMove.copy(move);session.lastSprint=sprint;
+  sendOnline(session,{type:'move',x:move.x,z:move.z,sprint});
  }
  // Rendering on modest phones may take more than the local physics step limit.
  const elapsed=session.guestFrameAt==null?dt:(now-session.guestFrameAt)/1000;
