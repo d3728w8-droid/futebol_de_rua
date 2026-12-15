@@ -4824,6 +4824,13 @@ function setupMobileControls(){
   mobileMove.set(0,0);
   if(knobFrame){cancelAnimationFrame(knobFrame);knobFrame=0;}
   knob.style.transform='';
+  // Envia a parada sem esperar o próximo frame do navegador.
+  if(match?.online&&!match.online.host&&match.online.active){
+   const sprint=!!keys.ShiftLeft||!!keys.ShiftRight;
+   match.online.lastMove?.set(0,0,0);
+   match.online.lastSprint=sprint;
+   sendOnline(match.online,{type:'move',x:0,z:0,sprint});
+  }
  }
  const shotMeter=$('mobileAction').querySelector('.shotPowerMeter');
  const resetShotMeter=()=>{shotMeter.style.transform='scaleX(0)';};
@@ -5475,6 +5482,9 @@ function renderOnlineState(session,dt,move){
  else actorLocal.turnAnim=null;
  session.nodes.forEach((nodes,slot)=>nodes.forEach((node,index)=>{
   if(session.dedicated&&slot===local&&index>0&&!snap){
+   // A animação do jogador local é prevista neste cliente; não sobrescreva
+   // os membros com a pose atrasada do snapshot autoritativo.
+   if(localPose)return;
    apply(node,state.pose[slot],index*7);return;
   }
   if(juggleSample&&slot===local&&index>0){
@@ -5485,7 +5495,7 @@ function renderOnlineState(session,dt,move){
   if(sample&&(slot!==local||index>0)){
    blendNode(node,sample.a.pose[slot],sample.b.pose[slot],index*7,sample.t,sample.extra,sample.b.stamp-sample.a.stamp);return;
   }
-  if(sample&&slot===local&&index===0&&!motion){
+  if(sample&&slot===local&&index===0&&(!motion||!move||move.lengthSq()<.0001)){
    // A raiz do jogador local não deve voltar ao relógio atrasado da interpolação
    // remota quando o servidor confirma a parada. Use o snapshot mais recente.
    p.fromArray(state.pose[local]);
