@@ -6586,7 +6586,13 @@ function setupCourtPreview(){
   next.g.visible=true;setRigGameplayDetail(next,mobileGraphics);next.g.updateMatrixWorld(true);
  }
  function saveUniform(){
-  try{sessionStorage.setItem('street.playerUniform',JSON.stringify(uniformState));}catch{}
+  // Mantém a escolha isolada nesta aba e também salva a última preferência
+  // no navegador para recuperá-la em uma nova sessão.
+  try{
+   const saved=JSON.stringify(uniformState);
+   sessionStorage.setItem('street.playerUniform',saved);
+   localStorage.setItem('street.playerUniform',saved);
+  }catch{}
   restoreLocalPlayerVisuals();
   if(Array.isArray(matchCache))for(let i=0;i<matchCache.length;i++){const rig=matchCache[i];if(rig?.g?.parent)rig.g.parent.remove(rig.g);matchCache[i]=null;}
   updateUniformPreview();paintUniformChoices();
