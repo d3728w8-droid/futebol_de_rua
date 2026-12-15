@@ -5406,17 +5406,17 @@ function smoothOnlinePosition(current,target,weight,maxStep){
  if(distance>0)current.lerp(target,Math.min(weight,maxStep/distance));
 }
 function animateOwnPlayer(session,state,actor,move,dt){
- const moving=move.lengthSq()>.01,owns=state.owner===session.localSlot;
+ const moving=move.lengthSq()>.01,fast=state.motion[session.localSlot]===4,owns=state.owner===session.localSlot;
  const direction=moving?Math.atan2(move.x,move.z):actor.angle;
  const turn=Math.atan2(Math.sin(direction-actor.angle),Math.cos(direction-actor.angle));
- updateMatchTurn(actor,turn,moving,moving,dt);
+ updateMatchTurn(actor,turn,fast,moving,dt);
  actor.angle+=turn*Math.min(1,dt*13);
  actor.rig.g.rotation.set(0,actor.angle,0);
  actor.time+=dt;
  const preview=session.localActionPose;
  const phase=preview?(performance.now()-preview.at)/1000:0;
  const avatar=window.NetTestAvatar;
- avatar.pose(actor.rig,actor.time,moving,moving,-1,-1,owns);
+ avatar.pose(actor.rig,actor.time,moving,fast,-1,-1,owns);
  if(defensiveBaseHeld(actor)){session.localActionPose=null;avatar.defensiveBase(actor.rig);return;}
  if(preview?.kind==='combat'){
   const step=MATCH_COMBO_STEPS[0];
@@ -5496,7 +5496,7 @@ function renderOnlineState(session,dt,move){
    return;
   }
   if(slot!==local||index!==0||snap||!motion||!move){apply(node,state.pose[slot],index*7);return;}
-  const speed=(motion===2?3.7:motion===4?4.4:2.3)*1.10*(state.owner===local?.85:MATCH_OFF_BALL_SPEED_MULTIPLIER);
+  const speed=(motion===2?3.7:motion===4?5.2:2.3)*1.10*(state.owner===local?.85:MATCH_OFF_BALL_SPEED_MULTIPLIER);
   const target=p.fromArray(state.pose[local]);
   const actor=match.actors[local];
   const previous=session.previous.copy(node.position);
