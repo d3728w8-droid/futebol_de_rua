@@ -3564,13 +3564,20 @@ function applyOnlinePlayerVisuals(session,visuals){
  for(let slot=0;slot<count;slot++){
   const team=Math.floor(slot/size),index=slot%size;
   const player=index===0?matchTestPlayers[team]:onlineTeamPartners[team];
-  // O número é individual por slot, mesmo quando a camisa é compartilhada
-  // entre os companheiros. Se um cliente antigo não enviar número, usa um
-  // número próprio para aquele jogador em vez de deixar o padrão do avatar.
-  const personalNumber=Number.isInteger(list[slot].uniform.number)
-   &&list[slot].uniform.number>=0&&list[slot].uniform.number<=99
-   ?list[slot].uniform.number:10+slot;
-  Object.assign(player,list[slot].appearance,list[slot].uniform,{number:personalNumber});
+  const appearance=list[slot].appearance,uniform=list[slot].uniform;
+  // Cada atleta recebe um conjunto visual completo. Limpar o objeto antes
+  // evita herdar cabelo, pele, uniforme ou detalhes de uma partida anterior.
+  const personalNumber=Number.isInteger(uniform.number)&&uniform.number>=0&&uniform.number<=99
+   ?uniform.number:10+slot;
+  for(const key of Object.keys(player))delete player[key];
+  Object.assign(player,{
+   name:'',team:'shirt',top:'tee',bottom:'shorts',footwear:'shoes',
+   skin:appearance.skin,hs:appearance.hs,hc:appearance.hc,bd:0,
+   c1:uniform.c1||'#164bd1',c2:uniform.c2||'#ffffff',
+   p:Number.isInteger(uniform.p)?uniform.p:4,
+   boot:uniform.boot||'#111111',boot2:uniform.boot2||'#ffffff',
+   sockColor:uniform.sockColor||'#ffffff',number:personalNumber
+  });
  }
  // Cada slot precisa criar seu próprio rig com o visual já aplicado.
  if(Array.isArray(matchCache))for(let i=0;i<matchCache.length;i++){
