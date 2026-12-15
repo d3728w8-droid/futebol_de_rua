@@ -6546,7 +6546,13 @@ function setupCourtPreview(){
  }
  applyAppearanceToMatchLooks();
  function saveAppearance(){
-  try{sessionStorage.setItem('street.playerAppearance',JSON.stringify(appearanceState));}catch{}
+  // Mantém a aparência isolada nesta aba e também salva a preferência
+  // no navegador para recuperá-la quando o jogador voltar em outra sessão.
+  try{
+   const saved=JSON.stringify(appearanceState);
+   sessionStorage.setItem('street.playerAppearance',saved);
+   localStorage.setItem('street.playerAppearance',saved);
+  }catch{}
   applyAppearanceToMatchLooks();
  }
  function updateAppearancePreview(){
