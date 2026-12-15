@@ -3761,7 +3761,7 @@ function releaseMatchBallOnPlayerContact(carrier,opponent){
 const MATCH_OFF_BALL_SPEED_MULTIPLIER=1.30;
 const MATCH_COMBO_STEPS=[{start:0,end:.48,impact:.31,hand:0,reach:1.25,damage:10},{start:.48,end:.96,impact:.77,hand:1,reach:1.25,damage:10},{start:.96,end:1.50,impact:1.25,hand:0,reach:1.18,damage:12},{start:1.50,end:2.07,impact:1.81,hand:1,reach:1.18,damage:12},{start:2.07,end:2.78,impact:2.40,hand:0,reach:1.15,damage:18}
 ];
-function isHumanActor(a){return a===match.controlled||match.local;}
+function isHumanActor(a){return a===match.controlled||match.local||!!(match.online?.host&&match.online.links.has(a.onlineSlot));}
 function matchMovementInput(a){
  const input=a.scratch.input;
  if(match.online?.host&&(globalThis.simulationOnly||a.onlineSlot!==match.online.localSlot)){
@@ -3874,7 +3874,7 @@ function matchKeyAction(code){
 function startMatchRainbow(a){
  if(match.owner!==a||a.air||a.interruptedAir||a.stun>0||a.chest>=0||a.kick>=0)return false;
  // A lambreta pode ser feita em movimento, mas não durante a corrida.
- if(isHumanActor(a)&&(keys.ShiftLeft||keys.ShiftRight))return false;
+ const remoteLink=match.online?.host?[...match.online.links.values()].find(link=>link.slot===a.onlineSlot):null;const running=(isHumanActor(a)&&(keys.ShiftLeft||keys.ShiftRight))||!!remoteLink?.sprinting;if(running)return false;
  stopMatchPull(a);cancelMatchCombo(a);a.bodyTackle=null;a.turnAnim=null;a.step=-1;
  a.armed=false;a.firstShotUntil=0;clearMatchCharge(a);
  const yaw=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),a.angle);
