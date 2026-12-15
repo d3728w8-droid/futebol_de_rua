@@ -5536,7 +5536,7 @@ function renderOnlineState(session,dt,move){
    // A raiz do jogador local não deve voltar ao relógio atrasado da interpolação
    // remota quando o servidor confirma a parada. Use o snapshot mais recente.
    p.fromArray(state.pose[local]);
-   smoothOnlinePosition(node.position,p,1-Math.exp(-dt*32),dt*7);
+   smoothOnlinePosition(node.position,p,1-Math.exp(-dt*9),dt*2.4);
    session.actionOffset.set(0,0,0);
    q.fromArray(state.pose[local],3).normalize();
    node.quaternion.slerp(q,weight);
