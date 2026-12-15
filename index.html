@@ -3761,7 +3761,7 @@ function releaseMatchBallOnPlayerContact(carrier,opponent){
 const MATCH_OFF_BALL_SPEED_MULTIPLIER=1.30;
 const MATCH_COMBO_STEPS=[{start:0,end:.48,impact:.31,hand:0,reach:1.25,damage:10},{start:.48,end:.96,impact:.77,hand:1,reach:1.25,damage:10},{start:.96,end:1.50,impact:1.25,hand:0,reach:1.18,damage:12},{start:1.50,end:2.07,impact:1.81,hand:1,reach:1.18,damage:12},{start:2.07,end:2.78,impact:2.40,hand:0,reach:1.15,damage:18}
 ];
-function isHumanActor(a){return a===match.controlled||match.local||!!(match.online?.host&&match.online.links.has(a.onlineSlot));}
+function isHumanActor(a){return a===match.controlled||match.local||!!(match.online&&a.onlineSlot===match.online.localSlot)||!!(match.online?.host&&match.online.links.has(a.onlineSlot));}
 function matchMovementInput(a){
  const input=a.scratch.input;
  if(match.online?.host&&(globalThis.simulationOnly||a.onlineSlot!==match.online.localSlot)){
@@ -5298,6 +5298,13 @@ function restoreOnlineView(){
 }
 
 function onlineLocalAction(session,code,down,cancelled=false){
+ if(code==='ShiftLeft'||code==='ShiftRight'){
+  const actor=match?.actors[session.localSlot],move=actor?markingMove(actor,matchMovementInput(actor)):new T.Vector3();
+  const sprint=!!keys.ShiftLeft||!!keys.ShiftRight;
+  session.lastMove.copy(move);session.lastSprint=sprint;
+  sendOnline(session,{type:'move',x:move.x,z:move.z,sprint});
+  return;
+ }
  const kind=onlineActions[code];
  if(!kind)return;
  const held=session.held[kind];
