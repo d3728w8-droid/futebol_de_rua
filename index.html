@@ -5353,7 +5353,9 @@ function sendOnlineState(session,only=null,fresh=false){
   packet.health[slot]=a.hp;
   const canPredict=!a.air&&!a.interruptedAir&&a.chest<0&&a.stun<=0
    &&a.kick<0&&a.step<0&&!a.bodyTackle&&!defensiveBaseHeld(a)&&!rules?.pause&&rules?.winner==null;
-  packet.motion[slot]=canPredict?(a.juggle?3:a.combo>=0?2:1):0;
+  const remoteLink=match.online?.host?[...match.online.links.values()].find(link=>link.slot===a.onlineSlot):null;
+  const sprinting=(isHumanActor(a)&&(keys.ShiftLeft||keys.ShiftRight))||!!remoteLink?.sprinting;
+  packet.motion[slot]=canPredict?(a.juggle?3:a.combo>=0?2:sprinting?4:1):0;
   packet.charge[slot*2]=a.charge?(a.charge.kind==='pass'?2:1):0;
   packet.charge[slot*2+1]=a.charge?Math.round(matchChargePower(a.charge)*600):0;
  }
@@ -5461,7 +5463,7 @@ function renderOnlineState(session,dt,move){
  if(preview&&(motion===3||snap||state.pause||state.winner!=null||preview.round!==state.round||
   performance.now()-preview.at>320))session.localActionPose=null;
  const localPose=session.dedicated&&!(actorLocal.hitPoseUntil>performance.now())&&!juggleSample&&!snap&&!state.pause&&state.winner==null&&
-  (motion===1||!!session.localActionPose&&motion===2&&session.localActionPose.kind==='combat');
+  (motion===1||motion===4||!!session.localActionPose&&motion===2&&session.localActionPose.kind==='combat');
  if(localPose){actorLocal.rig.pel.rotation.z=0;animateOwnPlayer(session,state,actorLocal,move,dt);}
  else actorLocal.turnAnim=null;
  session.nodes.forEach((nodes,slot)=>nodes.forEach((node,index)=>{
@@ -5487,7 +5489,7 @@ function renderOnlineState(session,dt,move){
    return;
   }
   if(slot!==local||index!==0||snap||!motion||!move){apply(node,state.pose[slot],index*7);return;}
-  const speed=(motion===2?3.7:4.4)*1.10*(state.owner===local?.85:MATCH_OFF_BALL_SPEED_MULTIPLIER);
+  const speed=(motion===2?3.7:motion===4?4.4:2.3)*1.10*(state.owner===local?.85:MATCH_OFF_BALL_SPEED_MULTIPLIER);
   const target=p.fromArray(state.pose[local]);
   const actor=match.actors[local];
   const previous=session.previous.copy(node.position);
@@ -5536,13 +5538,13 @@ function renderOnlineState(session,dt,move){
     const opposing=correction.dot(move)/Math.sqrt(move.lengthSq())/distance;
     if(opposing>0)step=Math.min(step,dt*speed*Math.sqrt(move.lengthSq())*.55/opposing);
    }
-   if(session.dedicated&&(motion===1||motion===3))step=Math.min(step,dt*(moving?speed*.16:2.5));
+   if(session.dedicated&&(motion===1||motion===3||motion===4))step=Math.min(step,dt*(moving?speed*.16:2.5));
    desired.addScaledVector(correction,-step/distance);
   }
   matchMove(actor,desired.sub(previous).setY(0));
   node.position.y=T.MathUtils.lerp(node.position.y,target.y,weight);
   if(localPose)return;
-  if(moving&&(motion===1||motion===3)){
+  if(moving&&(motion===1||motion===3||motion===4)){
    session.yawEuler.set(0,Math.atan2(move.x,move.z),0);
    q.setFromEuler(session.yawEuler);
   }else if(motion===2&&sample){
