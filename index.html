@@ -3606,6 +3606,14 @@ function restoreLocalPlayerVisuals(){
  };
  Object.assign(defaultPlayerLook,kit);
  matchTestPlayers.forEach(player=>Object.assign(player,kit));
+ // Não reutilize rigs antigos: eles podem ter sido criados com footwear:'bare'.
+ if(Array.isArray(matchCache)){
+  for(let i=0;i<matchCache.length;i++){
+   const rig=matchCache[i];
+   if(rig?.g?.parent)rig.g.parent.remove(rig.g);
+   matchCache[i]=null;
+  }
+ }
 }
 let localAIDifficulty='medium';
 const matchTestPlayers=[
@@ -6468,9 +6476,11 @@ function openWarmup(){
  if(!lobbyRig){
   const savedLook={};try{Object.assign(savedLook,JSON.parse(localStorage.getItem('street.playerAppearance')||'{}'))}catch{}
   let savedUniform={};try{savedUniform=JSON.parse(sessionStorage.getItem('street.playerUniform')||'{}')||{}}catch{}
+  let savedShoes={};try{savedShoes=JSON.parse(sessionStorage.getItem('street.playerShoes')||localStorage.getItem('street.playerShoes')||'{}')||{}}catch{}
   lobbyRig=window.NetTestAvatar.create(false,{
-   name:'',team:'shirt',top:'tee',bottom:'shorts',skin:savedLook.skin||'#5b3a1e',hs:Number.isInteger(savedLook.hs)?savedLook.hs:15,hc:savedLook.hc||'#050403',bd:0,
-   c1:savedUniform.shirtA||'#164bd1',c2:savedUniform.shirtB||'#ffffff',p:Number.isInteger(savedUniform.shirtPattern)?savedUniform.shirtPattern:0,...savedUniform
+   name:'',team:'shirt',top:'tee',bottom:'shorts',footwear:'shoes',skin:savedLook.skin||'#5b3a1e',hs:Number.isInteger(savedLook.hs)?savedLook.hs:15,hc:savedLook.hc||'#050403',bd:0,
+   c1:savedUniform.shirtA||'#164bd1',c2:savedUniform.shirtB||'#ffffff',p:Number.isInteger(savedUniform.shirtPattern)?savedUniform.shirtPattern:0,
+   boot:savedShoes.shoeColor||savedUniform.shoeColor||'#111111',boot2:savedShoes.shoeDetail||savedUniform.shoeDetail||'#ffffff',...savedUniform
   });
   // Escala de vitrine: o personagem é o destaque do menu, não um atleta em campo.
   lobbyRig.g.scale.multiplyScalar(1.2);
