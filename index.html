@@ -4699,7 +4699,10 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
    fast=movement.lengthSq()>.01;
    if(human)updateMatchComboMovement(a,movement);
    const aiLevel=match.cpuMatch?(match.aiDifficulty||'medium'):'medium',aiSpeed=aiLevel==='easy'?.88:aiLevel==='hard'?1.12:1;
-   const remoteLink=match.online?.host?[...match.online.links.values()].find(link=>link.slot===a.onlineSlot):null;const remoteHuman=!!remoteLink;const sprinting=!!remoteLink?.sprinting||(human&&(!!keys.ShiftLeft||!!keys.ShiftRight));const speed=(human||remoteHuman)?(sprinting?(a.combo>=0?4.6:5.2):2.3):(fast?(match.owner===a?3.8:4.25)*aiSpeed:2.35*aiSpeed);const beforeMove=a.scratch.beforeMove.copy(a.rig.g.position);matchMove(a,a.scratch.step.copy(movement).multiplyScalar(dt*speed*1.10*(match.owner!==a&&!hasMatchChestBall(a)?MATCH_OFF_BALL_SPEED_MULTIPLIER:1)*matchPullSpeed(a)*(isMatchGuarding(a)?.90:1)*(match.owner===a?.85:1)*(a.step>=0?.65:1)));const traveled=a.rig.g.position.distanceTo(beforeMove);a.scratch.juggleVelocity.copy(a.rig.g.position).sub(beforeMove).setY(0).divideScalar(Math.max(.000001,dt));if(traveled>.0001){
+   const remoteLink=match.online?.host?[...match.online.links.values()].find(link=>link.slot===a.onlineSlot):null;const remoteHuman=!!remoteLink;const sprinting=!!remoteLink?.sprinting||(human&&(!!keys.ShiftLeft||!!keys.ShiftRight));
+   // No Online, R1/Shift reproduz a corrida do Treino livre (4.4); a animação rápida depende do sprint, não apenas do movimento.
+   if(human||remoteHuman)fast=sprinting;
+   const speed=(human||remoteHuman)?(sprinting?4.4:2.3):(fast?(match.owner===a?3.8:4.25)*aiSpeed:2.35*aiSpeed);const beforeMove=a.scratch.beforeMove.copy(a.rig.g.position);matchMove(a,a.scratch.step.copy(movement).multiplyScalar(dt*speed*1.10*(match.owner!==a&&!hasMatchChestBall(a)?MATCH_OFF_BALL_SPEED_MULTIPLIER:1)*matchPullSpeed(a)*(isMatchGuarding(a)?.90:1)*(match.owner===a?.85:1)*(a.step>=0?.65:1)));const traveled=a.rig.g.position.distanceTo(beforeMove);a.scratch.juggleVelocity.copy(a.rig.g.position).sub(beforeMove).setY(0).divideScalar(Math.max(.000001,dt));if(traveled>.0001){
     if(match.owner===a){a.soundTouchDistance=(a.soundTouchDistance||0)+traveled;if(a.soundTouchDistance>1.35){a.soundTouchDistance%=1.35;playGameplaySound('touch',football.position,.35);}}}if(a.chest>=.18&&!match.owner){const carried=a.scratch.carried.copy(a.rig.g.position).sub(beforeMove);carried.y=0;football.position.add(carried);}if(movement.lengthSq()>.01&&!heldRival&&!(a.kick>=0&&a.kind==='pass'&&!a.fired)){const desired=Math.atan2(movement.x,movement.z);const turn=Math.atan2(Math.sin(desired-a.angle),Math.cos(desired-a.angle));updateMatchTurn(a,turn,fast,true,0);a.angle+=human?turn*Math.min(1,dt*13):Math.max(-dt*(match.cpuMatch?4.2:3.2),Math.min(dt*(match.cpuMatch?4.2:3.2),turn))}
   }
   if(a.kick>=0){a.kick+=dt;if(!a.fired&&a.kick>=(a.kind==='pass'?.14:.10)){a.fired=true;fireMatchKick(a)}if(a.kick>(a.kind==='pass'?.14:.10)+.32)a.kick=-1;}
@@ -5506,7 +5509,7 @@ function renderOnlineState(session,dt,move){
    return;
   }
   if(slot!==local||index!==0||snap||!motion||!move){apply(node,state.pose[slot],index*7);return;}
-  const speed=(motion===2?3.7:motion===4?5.2:2.3)*1.10*(state.owner===local?.85:MATCH_OFF_BALL_SPEED_MULTIPLIER);
+  const speed=(motion===2?3.7:motion===4?4.4:2.3)*1.10*(state.owner===local?.85:MATCH_OFF_BALL_SPEED_MULTIPLIER);
   const target=p.fromArray(state.pose[local]);
   const actor=match.actors[local];
   const previous=session.previous.copy(node.position);
