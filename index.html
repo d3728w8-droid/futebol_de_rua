@@ -5230,7 +5230,8 @@ function onlineExit(session,message){
  if(onlineSession!==session)return;
  const active=match?.online===session;
  closeOnlineRoom('connection');
- if(active)$('modeLobby').onclick();
+ // Reinicializa o lobby/cena também quando a falha acontece antes de a partida começar.
+ $('modeLobby').onclick();
  $('onlineRoomInfo').hidden=true;$('onlineTeams').hidden=true;$('onlineCopyStatus').textContent='';
  showRoomRules(false);$('roomFormats').disabled=false;drawRoomCourt(Number($('roomFormats').querySelector('input:checked').value));
  const dialog=$('onlineLobby');
