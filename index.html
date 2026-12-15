@@ -5840,7 +5840,7 @@ function receiveOnlineData(session,event,link,viaFast=false,viaRelay=false){
   ||!m.pose.every((values,i)=>finiteArray(values,session.nodes[i].length*7))
   ||!finiteArray(m.ball,7)||!finiteArray(m.ballVelocity,3)||(m.score!==null&&!finiteArray(m.score,2))||!Number.isFinite(m.pause)||!Number.isSafeInteger(m.round)||!Number.isFinite(m.stamp)
   ||(m.owner!==null&&(!Number.isInteger(m.owner)||!match.actors[m.owner]))
-  ||![0,1,2,null].includes(m.winner)||!finiteArray(m.motion,match.actors.length)||!m.motion.every(v=>[0,1,2,3].includes(v)))return;
+  ||![0,1,2,null].includes(m.winner)||!finiteArray(m.motion,match.actors.length)||!m.motion.every(v=>[0,1,2,3,4].includes(v)))return;
  if(viaFast){
   if(performance.now()-(session.reliableStateAt??-Infinity)<4000&&performance.now()-(link.fastAckAt??-Infinity)>=500){
    link.fastAckAt=performance.now();sendOnline(session,{type:'fastStateAck',seq:m.seq},link);
