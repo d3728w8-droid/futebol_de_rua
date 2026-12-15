@@ -114,13 +114,16 @@ class Room:
             async with self.input_lock:
                 pending = list(self.pending_moves.values())
                 self.pending_moves.clear()
-                if not pending or self.proc is None or self.proc.stdin is None:
-                    return
-                for message in pending:
-                    self.proc.stdin.write((json.dumps(message)+'\n').encode())
-                await self.proc.stdin.drain()
+                if pending and self.proc is not None and self.proc.stdin is not None:
+                    for message in pending:
+                        self.proc.stdin.write((json.dumps(message)+'\n').encode())
+                    await self.proc.stdin.drain()
         except (BrokenPipeError, ConnectionResetError, OSError):
             return
+        # A newer movement state may arrive while drain() yields to the event
+        # loop. Make sure that state gets its own flush instead of being stranded.
+        if self.pending_moves and (self.proc is not None and self.proc.stdin is not None):
+            self.move_flush_task = asyncio.create_task(self._flush_moves())
 
     async def input(self, message):
         raw = message.get('text')
