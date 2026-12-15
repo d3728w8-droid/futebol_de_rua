@@ -2666,6 +2666,20 @@ function collideBallBodies(previous,baseOnly=false){
  match.pickupDelay=Math.max(match.pickupDelay,.28);hitActor.cooldown=Math.max(hitActor.cooldown,.28);match.lastTouch=hitActor.team;match.ballRelease=null;
  return true;
 }
+function tryPriorityFootReceive(previous,next){
+ if(!match||match.owner||match.pickupDelay>0)return false;
+ for(const a of match.actors){
+  if(defensiveBaseHeld(a)||a.air||a.cooldown>0||a.kick>=0||a.combo>=0||a.stun>0)continue;
+  if(next.y>=.5||(hasMatchJuggleInput(a)&&next.y>groundY+ballRadius+.035))continue;
+  const root=a.rig.g.position;
+  // Tenta o domínio do pé antes da colisão corporal; se falhar, a física segue normalmente.
+  if(matchFootSweepDistance(previous,next,root,root)<footControlReach()){
+   receiveMatchFootBall(a);
+   return !!match.owner;
+  }
+ }
+ return false;
+}
 function updateBall(dt){if(!football||ballPaused)return;const probeStep=++juggleProbeStep;carriedBallRoll.owner=null;const reach=(ballVelocity.length()+9.81*dt)*dt;
  // Only build detailed colliders where this swept step can reach.
  buildBallBodyColliders(1.65+reach);
@@ -2680,7 +2694,7 @@ function updateBall(dt){if(!football||ballPaused)return;const probeStep=++juggle
    ballSpin.x+=(ballVelocity.z/ballRadius-ballSpin.x)*Math.min(1,h*22);ballSpin.z+=(-ballVelocity.x/ballRadius-ballSpin.z)*Math.min(1,h*22);ballSpin.y*=Math.exp(-h*2.1);
   }
   for(const [axis,limit] of [['x',4.20-ballRadius],['z',14.95-ballRadius]])if(Math.abs(football.position[axis])>limit){football.position[axis]=Math.sign(football.position[axis])*limit;if(Math.abs(ballVelocity[axis])>.7)playGameplaySound('fence',football.position,Math.abs(ballVelocity[axis])/8);ballVelocity[axis]*=-.74;ballSpin.multiplyScalar(.8)}
-  tryMatchJuggleTouch(probeStep);collideBallBodies(ballBodyScratch.previous);
+  tryMatchJuggleTouch(probeStep);if(tryPriorityFootReceive(ballBodyScratch.previous,football.position))break;collideBallBodies(ballBodyScratch.previous);
   // Detecta o gol antes da colisão com a malha traseira da rede poder empurrar a bola.
   if(checkDuelGoal(ballBodyScratch.previous,football.position))break;
   checkComputerGoal(ballBodyScratch.previous,football.position);
