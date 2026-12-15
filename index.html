@@ -3588,6 +3588,12 @@ function applyOnlinePlayerVisuals(session,visuals){
 function restoreLocalPlayerVisuals(){
  const visual=readLocalPlayerVisual(),u=visual.uniform;let savedUniform={};
  try{savedUniform=JSON.parse(sessionStorage.getItem('street.playerUniform')||'{}')||{};}catch{}
+ // Recupera as cores da chuteira também por uma chave própria de segurança.
+ try{
+  const shoes=JSON.parse(sessionStorage.getItem('street.playerShoes')||localStorage.getItem('street.playerShoes')||'null');
+  if(shoes&&onlineColor(shoes.shoeColor))savedUniform.shoeColor=shoes.shoeColor;
+  if(shoes&&onlineColor(shoes.shoeDetail))savedUniform.shoeDetail=shoes.shoeDetail;
+ }catch{}
  const kit={
   ...visual.appearance,
   team:'shirt',top:'tee',bottom:'shorts',footwear:'shoes',
@@ -6524,6 +6530,7 @@ function setupCourtPreview(){
  const appearanceState={hs:15,hc:'#15100a',skin:'#5b3a1e'};
  const uniformState={shirtPattern:0,shirtA:'#164bd1',shirtB:'#ffffff',shoeColor:'#111111',shoeDetail:'#ffffff',sockColor:'#ffffff',number:10};
  try{const saved=JSON.parse(sessionStorage.getItem('street.playerUniform')||'null');if(saved&&typeof saved==='object'){if([0,1,2].includes(saved.shirtPattern))uniformState.shirtPattern=saved.shirtPattern;if(Number.isInteger(saved.number)&&saved.number>=0&&saved.number<=99)uniformState.number=saved.number;if(/^#[0-9a-f]{6}$/i.test(saved.shirtA||''))uniformState.shirtA=saved.shirtA;if(/^#[0-9a-f]{6}$/i.test(saved.shirtB||''))uniformState.shirtB=saved.shirtB;if(/^#[0-9a-f]{6}$/i.test(saved.shoeColor||''))uniformState.shoeColor=saved.shoeColor;if(/^#[0-9a-f]{6}$/i.test(saved.shoeDetail||''))uniformState.shoeDetail=saved.shoeDetail;if(/^#[0-9a-f]{6}$/i.test(saved.sockColor||''))uniformState.sockColor=saved.sockColor;}}catch{}
+ try{const shoes=JSON.parse(sessionStorage.getItem('street.playerShoes')||localStorage.getItem('street.playerShoes')||'null');if(shoes&&/^#[0-9a-f]{6}$/i.test(shoes.shoeColor||''))uniformState.shoeColor=shoes.shoeColor;if(shoes&&/^#[0-9a-f]{6}$/i.test(shoes.shoeDetail||''))uniformState.shoeDetail=shoes.shoeDetail;}catch{}
  try{
   const saved=JSON.parse(localStorage.getItem('street.playerAppearance')||'null');
   if(saved&&[0,2,5,8].includes(saved.hs)&&/^#[0-9a-f]{6}$/i.test(saved.hc||'')&&/^#[0-9a-f]{6}$/i.test(saved.skin||''))Object.assign(appearanceState,saved);
@@ -6598,6 +6605,9 @@ function setupCourtPreview(){
    const saved=JSON.stringify(uniformState);
    sessionStorage.setItem('street.playerUniform',saved);
    localStorage.setItem('street.playerUniform',saved);
+   const shoes=JSON.stringify({shoeColor:uniformState.shoeColor,shoeDetail:uniformState.shoeDetail});
+   sessionStorage.setItem('street.playerShoes',shoes);
+   localStorage.setItem('street.playerShoes',shoes);
   }catch{}
   restoreLocalPlayerVisuals();
   if(Array.isArray(matchCache))for(let i=0;i<matchCache.length;i++){const rig=matchCache[i];if(rig?.g?.parent)rig.g.parent.remove(rig.g);matchCache[i]=null;}
