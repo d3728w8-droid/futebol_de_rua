@@ -2660,7 +2660,8 @@ function collideBallBodies(previous,baseOnly=false){
   }
  }
  if(!hitActor)return false;
- const normal=s.hitNormal,r=ballRadius+hitSphere.r;football.position.copy(hitSphere.p).addScaledVector(normal,r+.002);
+ // Posiciona a bola no ponto exato do contato ao longo do percurso; usar o centro da esfera fazia a bola parecer voltar depois de atravessar o corpo.
+ const normal=s.hitNormal,r=ballRadius+hitSphere.r;football.position.copy(previous).addScaledVector(d,earliest).addScaledVector(normal,r+.002);
  const vn=ballVelocity.dot(normal);if(vn<-.7)playGameplaySound('body',football.position,-vn/8);ballVelocity.addScaledVector(normal,-vn).multiplyScalar(.84).addScaledVector(normal,-vn*.48);ballSpin.multiplyScalar(.65);
  match.pickupDelay=Math.max(match.pickupDelay,.28);hitActor.cooldown=Math.max(hitActor.cooldown,.28);match.lastTouch=hitActor.team;match.ballRelease=null;
  return true;
@@ -3191,7 +3192,30 @@ function updateFootball(dt){
 function contextAction(){if(chestVolley||bicycleState)return;const f=fighters.find(f=>f.rig===testPlayer);if(!f||ownsBall||playerKick>=0||chestControl>=0)return;shotChargeStart=null;startCombat(f,'combo');}
 
 function startCombat(f,action){if(!f)return;if(f.action||f.cooldown>0){f.pending={action,ttl:.4};return;}f.action=action;f.clock=0;f.hits.clear();}
-function moveFighter(f,delta){const count=Math.max(1,Math.ceil(delta.length()/.06));for(let i=0;i<count;i++){const previous=runtimeScratch.playerPrevious.copy(f.rig.g.position);f.rig.g.position.addScaledVector(delta,1/count);resolvePlayerGoals(f.rig.g.position,previous);f.rig.g.position.x=Math.max(-3.7,Math.min(3.7,f.rig.g.position.x));f.rig.g.position.z=Math.max(-14.3,Math.min(14.3,f.rig.g.position.z))}}
+function moveFighter(f,delta){
+ const count=Math.max(1,Math.ceil(delta.length()/.06)),position=f.rig.g.position;
+ for(let i=0;i<count;i++){
+  const previous=runtimeScratch.playerPrevious.copy(position);
+  position.addScaledVector(delta,1/count);
+  resolvePlayerGoals(position,previous);
+  position.x=Math.max(-3.7,Math.min(3.7,position.x));
+  position.z=Math.max(-14.3,Math.min(14.3,position.z));
+  // Resolve o contato a cada pequeno passo, antes que os corpos consigam atravessar um ao outro.
+  if(match?.actors)for(const other of match.actors){
+   if(other===f||f.air||other.air||(f.hp===0&&other.hp===0))continue;
+   const otherPosition=other.rig.g.position;
+   const separation=runtimeScratch.separation.copy(position).sub(otherPosition);separation.y=0;
+   let distance=separation.length();
+   if(distance<.62){
+    if(distance<.00001){separation.copy(previous).sub(otherPosition);separation.y=0;distance=separation.length();}
+    if(distance<.00001){separation.set(f.team===other.team?1:-1,0,0);distance=1;}
+    position.copy(otherPosition).addScaledVector(separation,.62/distance);
+    position.x=Math.max(-3.7,Math.min(3.7,position.x));
+    position.z=Math.max(-14.3,Math.min(14.3,position.z));
+   }
+  }
+ }
+}
 
 
 // Merge parts while preserving vertex reuse and UV seams.
@@ -4769,7 +4793,7 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
   poseMatchJuggle(a,dt);
  }
  // Resolve body overlap before attaching the carried ball.
- for(let i=0;i<match.actors.length;i++)for(let j=i+1;j<match.actors.length;j++){const a=match.actors[i],b=match.actors[j];if(a.air||b.air||(a.hp===0&&b.hp===0))continue;const d=runtimeScratch.separation.copy(b.rig.g.position).sub(a.rig.g.position);d.y=0;const distance=d.length();if(distance<.58&&distance>.00001){if((match.cpuMatch||match.online?.host)&&match.bodyContactCooldown<=0&&(match.owner===a||match.owner===b)){releaseMatchBallOnPlayerContact(match.owner,match.owner===a?b:a);}if(a.hp>0)matchMove(a,runtimeScratch.push.copy(d).multiplyScalar(-(.58-distance)/distance*(b.hp===0?1:.5)));if(b.hp>0)matchMove(b,d.multiplyScalar((.58-distance)/distance*(a.hp===0?1:.5)));}}
+ for(let i=0;i<match.actors.length;i++)for(let j=i+1;j<match.actors.length;j++){const a=match.actors[i],b=match.actors[j];if(a.air||b.air||(a.hp===0&&b.hp===0))continue;const d=runtimeScratch.separation.copy(b.rig.g.position).sub(a.rig.g.position);d.y=0;const distance=d.length();if(distance<.62&&distance>.00001){if((match.cpuMatch||match.online?.host)&&match.bodyContactCooldown<=0&&(match.owner===a||match.owner===b)){releaseMatchBallOnPlayerContact(match.owner,match.owner===a?b:a);}if(a.hp>0)matchMove(a,runtimeScratch.push.copy(d).multiplyScalar(-(.62-distance)/distance*(b.hp===0?1:.5)));if(b.hp>0)matchMove(b,d.multiplyScalar((.62-distance)/distance*(a.hp===0?1:.5)));}}
  const previous=runtimeScratch.previousBall.copy(football.position);if(match.owner){if(match.owner.air?.type!=='rainbow'){
   const carrier=match.owner;attachMatchBall(carrier);
   if(match.actors.some(a=>a!==carrier&&defensiveBaseHeld(a)&&Math.hypot(a.rig.g.position.x-football.position.x,a.rig.g.position.z-football.position.z)<1.6)){
