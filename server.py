@@ -33,6 +33,7 @@ class Player:
         self.nickname_ticket = ""
         self.start_message = None
         self.writer_task = None
+        self.disconnected = False
         self.visual = {"appearance": {"skin": "#5b3a1e", "hs": 15, "hc": "#15100a"}, "uniform": {}}
 
     def send(self, data):
@@ -66,6 +67,9 @@ class Room:
         self.players = []
         self.task = self.proc = None
         self.running = False
+        self.pending_moves = {}
+        self.input_lock = asyncio.Lock()
+        self.move_flush_task = None
 
     def counts(self):
         return [sum(p.team == team for p in self.players) for team in (0, 1)]
@@ -90,14 +94,54 @@ class Room:
         rooms.pop(self.code, None)
         if self.task and self.task != asyncio.current_task():
             self.task.cancel()
+        if self.move_flush_task and not self.move_flush_task.done():
+            self.move_flush_task.cancel()
+        self.pending_moves.clear()
         for p in self.players:
             p.room = None
             p.send(json.dumps(dict(type="error", message=reason)))
         self.players.clear()
 
-    async def input(self, message):
+    async def _write_input(self, message):
         self.proc.stdin.write((json.dumps(message)+'\n').encode())
         await self.proc.stdin.drain()
+
+    async def _flush_moves(self):
+        # Collapse bursts of obsolete movement packets to the newest state per
+        # player. Discrete actions and full input syncs are never coalesced.
+        await asyncio.sleep(1/60)
+        try:
+            async with self.input_lock:
+                pending = list(self.pending_moves.values())
+                self.pending_moves.clear()
+                if not pending or self.proc is None or self.proc.stdin is None:
+                    return
+                for message in pending:
+                    self.proc.stdin.write((json.dumps(message)+'\n').encode())
+                await self.proc.stdin.drain()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            return
+
+    async def input(self, message):
+        raw = message.get('text')
+        if isinstance(raw, str):
+            try:
+                payload = json.loads(raw)
+            except ValueError:
+                payload = None
+            if isinstance(payload, dict) and payload.get('type') == 'move' and isinstance(message.get('slot'), int):
+                self.pending_moves[message['slot']] = message
+                if self.move_flush_task is None or self.move_flush_task.done():
+                    self.move_flush_task = asyncio.create_task(self._flush_moves())
+                return
+
+        async with self.input_lock:
+            slot = message.get('slot')
+            if isinstance(slot, int):
+                pending = self.pending_moves.pop(slot, None)
+                if pending is not None:
+                    await self._write_input(pending)
+            await self._write_input(message)
 
     async def simulate(self):
         try:
@@ -281,18 +325,15 @@ def admit(p, m):
 
 
 async def expire_disconnected_player(p, disconnected_ws):
-    # Keep the simulation and player slot alive briefly for a dropped browser connection.
+    # Keep the authoritative slot reserved after a temporary network drop.
+    # The simulation already neutralizes stale movement; reconnect can reuse
+    # this same slot without interrupting the other players' match.
     await asyncio.sleep(12)
     if p.ws is not disconnected_ws:
         return
     room = p.room
-    if room is not None and p in room.players:
-        room.players.remove(p)
-        p.room = None
-        if room.task or not room.players:
-            room.stop('Um jogador perdeu a conexão. A partida foi encerrada.')
-        else:
-            room.publish()
+    if room is not None and p in room.players and room.running:
+        p.disconnected = True
 
 
 async def play(request):
@@ -323,6 +364,7 @@ async def play(request):
             if player.nickname_ticket == ticket), None) if resumed_room else None
         if resumed_player is not None:
             p = resumed_player
+            p.disconnected = False
             if p.writer_task is not None:
                 p.writer_task.cancel()
             p.ws = ws
