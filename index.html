@@ -736,7 +736,11 @@ body.duelTouch #gameModes button{padding:5px 8px;font-size:12px}
 #onlineLobby [hidden]{display:none!important}#modePicker{display:flex;gap:8px}#modePicker button{flex:1}#quickSearch,#cancelSearch{margin-top:10px;width:100%}
 </style>
 <div id="rotatePhone" role="status">Gire o celular para jogar na horizontal.</div>
-<script>
+<style>
+#gameMiniMap{position:fixed;z-index:18;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:184px;height:112px;display:none;pointer-events:none;opacity:.88;filter:drop-shadow(0 3px 8px #0008)}
+#gameMiniMap[hidden]{display:none!important}
+@media(max-width:650px){#gameMiniMap{width:148px;height:90px;bottom:max(9px,env(safe-area-inset-bottom));opacity:.84}}
+</style><canvas id="gameMiniMap" aria-hidden="true" hidden></canvas><script>
 // A tela cheia é solicitada somente quando o jogador confirma o apelido.
 // A chamada ocorre diretamente no gesto do botão, sem forçar a orientação.
 function enterGameFullscreen(){
@@ -5072,6 +5076,41 @@ function followMatchBall(dt){
 }
 
 
+
+function updateMiniMap(){
+ const canvas=$('gameMiniMap');
+ if(!canvas)return;
+ if(!match||!match.actors?.length){canvas.hidden=true;return;}
+ canvas.hidden=false;
+ const w=Math.max(1,Math.round(canvas.clientWidth)),h=Math.max(1,Math.round(canvas.clientHeight)),dpr=Math.min(2,window.devicePixelRatio||1);
+ if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
+ const ctx=canvas.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ const pad=7,px=pad,py=pad,pw=w-pad*2,ph=h-pad*2,halfW=8.2,halfD=14.2;
+ const X=x=>px+(x+halfW)/(halfW*2)*pw,Z=z=>py+(halfD-z)/(halfD*2)*ph;
+ const line=(x1,y1,x2,y2)=>{ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();};
+ ctx.fillStyle='rgba(13,25,22,.56)';ctx.beginPath();ctx.roundRect(0,0,w,h,9);ctx.fill();
+ ctx.lineWidth=1;ctx.strokeStyle='rgba(246,244,222,.86)';ctx.fillStyle='rgba(171,99,73,.28)';
+ ctx.beginPath();ctx.roundRect(X(-halfW),Z(halfD),pw,ph,3);ctx.fill();ctx.stroke();
+ line(X(-halfW),Z(0),X(halfW),Z(0));
+ ctx.beginPath();ctx.arc(X(0),Z(0),Math.min(pw/(halfW*2),ph/(halfD*2))*2.15,0,Math.PI*2);ctx.stroke();
+ for(const side of [-1,1]){
+  const z1=side===-1?-halfD:halfD-4.1,z2=side===-1?-halfD+4.1:halfD;
+  ctx.strokeRect(X(-3.4),Z(z2),X(3.4)-X(-3.4),Z(z1)-Z(z2));
+  const g1=side===-1?-halfD:halfD-1.35,g2=side===-1?-halfD+1.35:halfD;
+  ctx.strokeRect(X(-1.55),Z(g2),X(1.55)-X(-1.55),Z(g1)-Z(g2));
+ }
+ for(const a of match.actors){
+  const p=a.rig.g.position,r=a===match.controlled||match.online&&a===match.actors[match.online.localSlot]?3.2:2.6;
+  ctx.beginPath();ctx.arc(X(p.x),Z(p.z),r,0,Math.PI*2);
+  ctx.fillStyle=a.team===0?'#f4c96f':'#82d9e6';ctx.fill();
+  ctx.lineWidth=1;ctx.strokeStyle='rgba(8,16,14,.9)';ctx.stroke();
+ }
+ if(football?.visible){
+  ctx.beginPath();ctx.arc(X(football.position.x),Z(football.position.z),2.3,0,Math.PI*2);
+  ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=.8;ctx.strokeStyle='#17201d';ctx.stroke();
+ }
+}
+
 function setupMobileControls(){
  const zone=$('mobileStickZone'),stick=$('mobileStick'),knob=$('mobileKnob');
  if(!zone.addEventListener)return;
@@ -7111,7 +7150,7 @@ function frame(t){requestAnimationFrame(frame);const frameTime=(t-last)/1000||0,
 }else if(match.duelTouch){
  camera.up.set(-1,0,0);camera.position.set(0,distance,0);camera.lookAt(0,0,0);
 }else if(free){const speed=dt*(keys.ShiftLeft?12:5),f=new T.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),r=new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw));if(keys.KeyW||keys.ArrowUp)camera.position.addScaledVector(f,speed);if(keys.KeyS||keys.ArrowDown)camera.position.addScaledVector(f,-speed);if(keys.KeyD||keys.ArrowRight)camera.position.addScaledVector(r,speed);if(keys.KeyA||keys.ArrowLeft)camera.position.addScaledVector(r,-speed);if(keys.Space)camera.position.y+=speed;if(keys.ControlLeft)camera.position.y=Math.max(.4,camera.position.y-speed);camera.lookAt(camera.position.clone().add(new T.Vector3(-Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch))))}else{camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*distance,target.y+Math.sin(pitch)*distance,target.z+Math.cos(yaw)*Math.cos(pitch)*distance);camera.lookAt(target)}updateMatchVisibility();
- renderer.render(scene,camera);
+ updateMiniMap();renderer.render(scene,camera);
  if(!match&&lobbyWarmup.parent&&!$('courtPreview').hidden){
   const canvas=renderer.domElement,scaleX=canvas.width/Math.max(1,innerWidth);
   const appearanceView=$('courtPreview').classList.contains('appearance-screen');
