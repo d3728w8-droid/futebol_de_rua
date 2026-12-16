@@ -6247,6 +6247,7 @@ function beginOnlineMatch(session,light){
  if(session.dedicated){
   closePublicLobbyChatSocket();
   restoreChatFromOnlineLobby();
+  if($('publicLobbyChat').open)$('publicLobbyChat').close();
   $('gameChatButton').hidden=false;
   $('gameChatFeed').hidden=false;
   $('publicLobbyChatMessages').replaceChildren();
