@@ -7627,8 +7627,8 @@ function frame(t){requestAnimationFrame(frame);const frameTime=(t-last)/1000||0,
  updateMiniMap();renderer.render(scene,camera);
  if(!match&&lobbyWarmup.parent&&!$('courtPreview').hidden){
   const canvas=renderer.domElement,scaleX=canvas.width/Math.max(1,innerWidth);
-  const appearanceView=$('courtPreview').classList.contains('appearance-screen');
-  const portrait=appearanceView&&innerWidth<=600&&innerHeight>innerWidth;
+  const customizeView=$('courtPreview').classList.contains('appearance-screen')||$('courtPreview').classList.contains('uniform-screen');
+  const portrait=customizeView&&innerWidth<=600&&innerHeight>innerWidth;
   const vx=portrait?0:Math.floor(innerWidth*.48*scaleX);
   const vy=portrait?Math.floor(canvas.height*.40):0;
   const vw=portrait?canvas.width:Math.max(1,canvas.width-vx);
@@ -7678,3 +7678,70 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js', {scope: './'}).catch(() => {}));
 }
 </script>
+
+<style id="mobile-layout-fixes">
+/* Ajustes de usabilidade em telas pequenas: chat, personalização e hub. */
+@media(max-width:600px){
+ #publicLobbyChat{
+  position:fixed;inset:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom)) 8px;
+  width:auto;height:min(72dvh,560px);max-height:none;margin:auto;overflow:hidden;
+ }
+ #publicLobbyChatInner{height:100%;min-height:0;max-height:none}
+ #publicChatPanel{flex:1 1 auto;min-height:0;overflow:hidden}
+ #publicLobbyChatMessages{flex:1 1 auto;min-height:0}
+ #publicLobbyChatForm{flex:0 0 auto;gap:7px;padding:9px}
+ #publicLobbyChatInput{min-height:48px;font-size:16px;touch-action:manipulation}
+ #publicLobbyChatForm button{min-width:64px;min-height:48px;padding:8px 10px}
+ #publicLobbyChatHead{padding:10px 12px}
+ #publicLobbyChatStatus{padding:6px 12px}
+}
+@media(max-width:600px) and (orientation:portrait){
+ /* A prévia do atleta fica na metade superior; os controles rolam na metade inferior. */
+ #courtPreview.uniform-screen .lobbyContent,
+ #courtPreview.appearance-screen .lobbyContent{
+  left:4vw;right:4vw;top:auto;bottom:max(8px,env(safe-area-inset-bottom));
+  transform:none;width:auto;max-height:46dvh;overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;
+ }
+ #courtPreview.uniform-screen #lobbyUniformMenu{gap:6px;padding:8px}
+ #courtPreview.uniform-screen .uniformCategoryTabs{gap:5px}
+ #courtPreview.uniform-screen .uniformCategoryTabs button{min-height:36px;padding:5px 3px;font-size:10px}
+ #courtPreview.uniform-screen .uniformPatternChoices{gap:5px}
+ #courtPreview.uniform-screen .uniformPatternChoices button{min-height:36px;padding:6px 3px;font-size:10px}
+ #courtPreview.uniform-screen .uniformEditorGroup{gap:7px}
+ #courtPreview.uniform-screen .uniformColorChoices{gap:7px}
+ #courtPreview.uniform-screen .uniformColorChoices button{width:22px;height:22px;min-width:22px}
+ #courtPreview.uniform-screen .appearanceBack,
+ #courtPreview.appearance-screen .appearanceBack{min-height:38px;padding:8px;font-size:12px}
+ #courtPreview.appearance-screen #lobbyAppearanceMenu{gap:5px;padding:8px}
+ #courtPreview.appearance-screen .appearanceGroup>button{min-height:36px;padding:7px 9px;font-size:11px}
+ #courtPreview.appearance-screen .appearanceChoices{gap:4px}
+ #courtPreview.appearance-screen .appearanceChoices button{min-height:34px;padding:6px;font-size:10px}
+ #courtPreview.appearance-screen .appearanceSwatches{gap:7px;margin:4px 2px}
+ #courtPreview.appearance-screen .appearanceSwatches button{width:22px;height:22px}
+ /* O botão novo de campeonato não deve empurrar o menu para fora da área útil. */
+ #courtPreview:not(.appearance-screen):not(.uniform-screen) .lobbyContent{
+  max-height:calc(100dvh - 145px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+  bottom:max(72px,calc(env(safe-area-inset-bottom) + 65px));
+ }
+ #courtPreview:not(.appearance-screen):not(.uniform-screen) .lobbyTitle{font-size:clamp(40px,10vw,56px);margin-bottom:14px}
+ #courtPreview:not(.appearance-screen):not(.uniform-screen) #lobbyPlay,
+ #courtPreview:not(.appearance-screen):not(.uniform-screen) #lobbyMultiplayer,
+ #courtPreview:not(.appearance-screen):not(.uniform-screen) #lobbyChampionship,
+ #courtPreview:not(.appearance-screen):not(.uniform-screen) #lobbyVisual{min-height:42px;margin-top:4px;padding:8px 11px;font-size:13px}
+ #lobbyChampionship span{font-size:16px}
+}
+@media(pointer:coarse) and (max-width:600px){
+ body.controlHubEditing #controlHubPanel strong,
+ body.controlHubEditing #controlHubPanel p,
+ body.controlHubEditing #controlHubPanel .hubActions{width:calc(100vw - 16px)}
+ body.controlHubEditing #controlHubPanel strong{
+  margin-top:max(8px,env(safe-area-inset-top));padding:10px 12px 0;font-size:15px;
+ }
+ body.controlHubEditing #controlHubPanel p{padding:5px 12px 8px;font-size:11px;line-height:1.35}
+ body.controlHubEditing #controlHubPanel .hubActions{gap:5px;padding:0 8px 8px}
+ body.controlHubEditing #controlHubPanel button{
+  flex:1 1 calc(33.333% - 5px);min-width:0;min-height:38px;padding:7px 4px;font-size:11px;
+ }
+}
+</style>
