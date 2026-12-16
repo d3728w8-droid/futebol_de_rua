@@ -737,9 +737,9 @@ body.duelTouch #gameModes button{padding:5px 8px;font-size:12px}
 </style>
 <div id="rotatePhone" role="status">Gire o celular para jogar na horizontal.</div>
 <style>
-#gameMiniMap{position:fixed;z-index:18;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:184px;height:112px;display:block;pointer-events:none;opacity:1;filter:drop-shadow(0 3px 8px #0008)}
+#gameMiniMap{position:fixed;z-index:18;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:184px;height:112px;display:block;pointer-events:none;opacity:.14;filter:drop-shadow(0 1px 3px #0003)}
 #gameMiniMap[hidden]{display:none!important}
-@media(max-width:650px){#gameMiniMap{width:148px;height:90px;bottom:max(9px,env(safe-area-inset-bottom));opacity:1}}
+@media(max-width:650px){#gameMiniMap{width:148px;height:90px;bottom:max(9px,env(safe-area-inset-bottom));opacity:.14}}
 </style><canvas id="gameMiniMap" aria-hidden="true" hidden></canvas><script>
 // A tela cheia é solicitada somente quando o jogador confirma o apelido.
 // A chamada ocorre diretamente no gesto do botão, sem forçar a orientação.
