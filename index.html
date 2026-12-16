@@ -3597,9 +3597,9 @@ function updatePlayerHealthBar(a){
   healthBarAssets??={
    plane:new T.PlaneGeometry(1,1),
    back:new T.MeshBasicMaterial({color:0x242024,depthWrite:false}),
-   yellow:new T.MeshBasicMaterial({color:0xffdf24,depthWrite:false}),
-   orange:new T.MeshBasicMaterial({color:0xff8a1c,depthWrite:false}),
-   red:new T.MeshBasicMaterial({color:0xff3038,depthWrite:false})
+   yellow:new T.MeshBasicMaterial({color:0xffff00,depthWrite:false}),
+   orange:new T.MeshBasicMaterial({color:0xff6500,depthWrite:false}),
+   red:new T.MeshBasicMaterial({color:0xff1010,depthWrite:false})
   };
   const g=new T.Group(),back=new T.Mesh(healthBarAssets.plane,healthBarAssets.back);
   const fill=new T.Mesh(healthBarAssets.plane,healthBarAssets.yellow);
