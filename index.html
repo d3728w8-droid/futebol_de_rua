@@ -6918,7 +6918,7 @@ const nickname={name:'',ticket:'',playerId:'',socket:null,retry:0,offline:false}
 function getStablePlayerId(){
  try{
   let id=localStorage.getItem('street.playerId')||'';
-  if(!/^\\d{9}$/.test(id)){
+  if(!/^\d{9}$/.test(id)){
    const bytes=new Uint32Array(1);
    if(globalThis.crypto?.getRandomValues)crypto.getRandomValues(bytes);
    else bytes[0]=Math.floor(Math.random()*0xffffffff);
