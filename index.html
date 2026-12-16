@@ -5235,7 +5235,8 @@ function setupControlHub(){
  const ids=['mobileAction','mobileRun','mobileCombat','mobilePass','mobileStick'];
  const storageKey='street.mobileControlLayout.v1';
  const wasPlaying=document.body.classList.contains('mobilePlaying');document.body.classList.add('mobilePlaying');
- const defaults=new Map(ids.map(id=>{const el=$(id);const r=el.getBoundingClientRect();return [id,{x:r.left/Math.max(1,innerWidth),y:r.top/Math.max(1,innerHeight)}]}));
+ const positionOf=id=>{const r=$(id).getBoundingClientRect();const cx=id==='mobileStick'?r.left+r.width/2:r.left,cy=id==='mobileStick'?r.top+r.height/2:r.top;return {x:cx/Math.max(1,innerWidth),y:cy/Math.max(1,innerHeight)};};
+ const defaults=new Map(ids.map(id=>[id,positionOf(id)]));
  if(!wasPlaying)document.body.classList.remove('mobilePlaying');
  let before=null,drag=null;
  const read=()=>{try{const value=JSON.parse(localStorage.getItem(storageKey)||'{}');return value&&typeof value==='object'?value:{}}catch{return {}}};
@@ -5246,7 +5247,7 @@ function setupControlHub(){
   if(id==='mobileStick')el.style.transform='translate(-50%,-50%)';
  }
  function apply(layout){for(const id of ids)place(id,layout[id]);}
- function snapshot(){const out={};for(const id of ids){const r=$(id).getBoundingClientRect();out[id]={x:r.left/Math.max(1,innerWidth),y:r.top/Math.max(1,innerHeight)};}return out;}
+ function snapshot(){const out={};for(const id of ids)out[id]=positionOf(id);return out;}
  function close(restore){if(restore&&before)apply(before);document.body.classList.remove('controlHubEditing');panel.hidden=true;drag=null;}
  function begin(){
   before=read();apply(before);document.body.classList.add('controlHubEditing');panel.hidden=false;
@@ -5265,7 +5266,7 @@ function setupControlHub(){
    const w=el.offsetWidth,h=el.offsetHeight;
    const x=Math.max(0,Math.min(innerWidth-w,e.clientX-drag.dx));
    const y=Math.max(0,Math.min(innerHeight-h,e.clientY-drag.dy));
-   place(id,{x:x/Math.max(1,innerWidth),y:y/Math.max(1,innerHeight)});
+   place(id,{x:(x+(id==='mobileStick'?w/2:0))/Math.max(1,innerWidth),y:(y+(id==='mobileStick'?h/2:0))/Math.max(1,innerHeight)});
   },true);
   const finish=e=>{if(drag?.id===id&&drag.pointer===e.pointerId){e.preventDefault();e.stopImmediatePropagation();drag=null;}};
   el.addEventListener('pointerup',finish,true);el.addEventListener('pointercancel',finish,true);el.addEventListener('lostpointercapture',finish,true);
