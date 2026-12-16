@@ -221,6 +221,30 @@
  #courtPreview.appearance-screen .appearanceBack{padding:9px}
 }
 </style>
+<style>
+/* Botão de destaque do campeonato no lobby. */
+#lobbyChampionship{
+ display:flex;align-items:center;justify-content:space-between;gap:18px;
+ width:min(100%,255px);min-height:48px;margin:7px 0 0;padding:11px 15px;
+ color:#211b0d;background:linear-gradient(115deg,#ffe7a3 0%,#e9c77e 48%,#c99b4d 100%);
+ border:1px solid #fff0bd;border-radius:6px;
+ font-size:15px;font-weight:950;letter-spacing:.075em;text-align:left;
+ text-shadow:0 1px 0 #fff8;box-shadow:0 4px 0 #80602e,0 8px 20px #0007,inset 0 1px 0 #fff9;
+ transition:transform .16s ease,filter .16s ease,box-shadow .16s ease;
+}
+#lobbyChampionship span{font-size:19px;line-height:1;text-shadow:none}
+#lobbyChampionship:hover,#lobbyChampionship:focus-visible{
+ color:#171b17;background:linear-gradient(115deg,#fff2c8 0%,#f5d98e 48%,#e2b65f 100%);
+ border-color:#fff5d6;filter:brightness(1.06);
+ transform:translateY(-2px);
+ box-shadow:0 6px 0 #80602e,0 12px 26px #0008,0 0 18px #f4d58b55;
+}
+#lobbyChampionship:active{transform:translateY(2px);box-shadow:0 2px 0 #80602e,0 4px 12px #0006}
+#lobbyChampionship:focus-visible{outline:2px solid #fff4cf;outline-offset:3px}
+@media(max-width:600px) and (orientation:portrait){
+ #lobbyChampionship{min-height:44px;padding:9px 13px;font-size:14px}
+}
+</style>
 <section id="courtPreview" aria-label="Prévia da quadra" hidden>
  <button id="lobbySettings" type="button" aria-label="Configurações do lobby" aria-haspopup="dialog" aria-controls="keyboardGuide"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m10 3-.6 2.5-2 .9L5.2 5 3 7.2l1.4 2.2-.9 2L1 12l.6 3 2.6.2 1.2 1.7-.7 2.5 2.6 1.6 1.9-1.7 2.1.2 1.4 2.2 2.9-.7.2-2.6 1.7-1.2 2.5.7 1.6-2.6-1.7-1.9.2-2.1L22 9.9l-.7-2.9-2.6-.2-1.2-1.7.7-2.5L15.6 1l-1.9 1.7-2.1-.2Z" transform="translate(1 1) scale(.92)"/><circle cx="12" cy="12" r="3.2"/></svg></button>
  <div class="lobbyContent">
