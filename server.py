@@ -90,6 +90,7 @@ class Room:
         self.task = self.proc = None
         self.running = False
         self.championship_scored = False
+        self.forfeit_winner = None
         self.pending_moves = {}
         self.input_lock = asyncio.Lock()
         self.move_flush_task = None
@@ -200,10 +201,16 @@ class Room:
                 if 'bytes' in msg:
                     packet = base64.b64decode(msg['bytes'])
                     # Snapshot autoritativo: magic nos bytes 0..3 e vencedor no byte 7.
-                    if (not self.championship_scored and len(packet) >= 32
-                            and packet[:4] == b'TRV3'):
+                    if len(packet) >= 32 and packet[:4] == b'TRV3':
                         winner = int.from_bytes(packet[7:8], 'little', signed=True)
-                        if winner in (0, 1, 2):
+                        # A W.O. is authoritative: keep publishing the winning
+                        # result even if the simulation continues producing snapshots.
+                        if self.forfeit_winner in (0, 1):
+                            packet = bytearray(packet)
+                            packet[7] = self.forfeit_winner
+                            packet = bytes(packet)
+                            winner = self.forfeit_winner
+                        if not self.championship_scored and winner in (0, 1, 2):
                             self.championship_scored = award_championship_result(players, winner)
                     p.send(packet)
                 else:
@@ -385,6 +392,20 @@ async def expire_disconnected_player(p, disconnected_ws):
     room = p.room
     if room is not None and p in room.players and room.running:
         p.disconnected = True
+        if room.championship_scored or room.forfeit_winner in (0, 1):
+            return
+        # 1x1: one disconnected player forfeits. 2x2: only a fully
+        # disconnected team forfeits; one remaining teammate keeps playing.
+        disconnected_by_team = [
+            [player for player in room.players if player.team == team and player.disconnected]
+            for team in (0, 1)
+        ]
+        required_per_team = room.size
+        for team in (0, 1):
+            if len(disconnected_by_team[team]) >= required_per_team:
+                room.forfeit_winner = 1 - team
+                print(f"Match W.O.: team {team} forfeited; team {1 - team} wins.", flush=True)
+                break
 
 
 async def play(request):
