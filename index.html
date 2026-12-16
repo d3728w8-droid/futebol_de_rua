@@ -246,6 +246,38 @@
 }
 </style>
 <style>
+
+/* Correção: opções de aparência mantêm suas cores próprias; só os controles de navegação ficam dourados. */
+#lobbyAppearanceMenu .appearanceChoices button,
+#courtPreview.appearance-screen .appearanceChoices button{
+ color:#fff8e8;
+ background:#ffffff12;
+ border:1px solid #ffffff24;
+ border-radius:4px;
+ box-shadow:none;
+ text-shadow:none;
+}
+#lobbyAppearanceMenu .appearanceChoices button:hover,
+#lobbyAppearanceMenu .appearanceChoices button:focus-visible,
+#courtPreview.appearance-screen .appearanceChoices button:hover,
+#courtPreview.appearance-screen .appearanceChoices button:focus-visible{
+ color:#fff8e8;
+ background:#ffffff22;
+ border-color:#e9c77e99;
+ box-shadow:0 0 0 1px #e9c77e33;
+ filter:none;
+}
+#lobbyAppearanceMenu .appearanceSwatches button,
+#courtPreview.appearance-screen .appearanceSwatches button{
+ background:var(--swatch);
+ border:2px solid #ffffff9c;
+ border-radius:50%;
+ box-shadow:0 1px 4px #0008;
+}
+#lobbyAppearanceMenu .appearanceSwatches button:hover,
+#courtPreview.appearance-screen .appearanceSwatches button:hover{
+ background:var(--swatch);
+}
 /* Identidade dourada compartilhada pelos botões dos menus do lobby. */
 #lobbyPlay,#lobbyMultiplayer,#lobbyChampionship,#lobbyVisual,
 #lobbyVisualMenu button,#lobbyAppearanceMenu button,
