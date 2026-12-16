@@ -5749,7 +5749,7 @@ function onlineExit(session,message){
  $('onlineRoomInfo').hidden=true;$('onlineTeams').hidden=true;$('onlineCopyStatus').textContent='';
  showRoomRules(false);$('roomFormats').disabled=false;drawRoomCourt(Number($('roomFormats').querySelector('input:checked').value));
  const dialog=$('onlineLobby');
- if(!dialog.open){attachChatToOnlineLobby();dialog.showModal();if($('publicLobbyChat').open){$('publicLobbyChat').close();$('publicLobbyChat').show();if(!$('publicChatPanel').hidden)connectPublicLobbyChat();else connectPrivateChatSocket();}}
+ if(!dialog.open){attachChatToOnlineLobby();dialog.showModal();if($('publicLobbyChat').open){chatReopenAfterModal=true;$('publicLobbyChat').close();}}
  setOnlineStatus(message);
 }
 // Compact snapshots preserve millimetre positions and higher precision rotations.
@@ -6883,7 +6883,7 @@ function setupOnlineLobby(){
   $('onlineRoomInfo').hidden=true;$('onlineTeams').hidden=true;$('onlineLobbyTitle').textContent='Multiplayer';$('onlineCopyStatus').textContent='';
   setOnlineStatus('Crie uma sala e envie o código aos outros jogadores.');
   previewFormat();lobbyChoice('home');attachChatToOnlineLobby();dialog.showModal();
-  if($('publicLobbyChat').open){$('publicLobbyChat').close();$('publicLobbyChat').show();if(!$('publicChatPanel').hidden)connectPublicLobbyChat();else connectPrivateChatSocket();}
+  if($('publicLobbyChat').open){chatReopenAfterModal=true;$('publicLobbyChat').close();}
  };
  $('pickQuick').onclick=()=>lobbyChoice('quick');
  $('pickPrivate').onclick=()=>lobbyChoice('private');
@@ -7411,7 +7411,7 @@ function connectPublicLobbyChat(){
  ws.onclose=()=>{if(publicLobbyChatSocket!==ws)return;publicLobbyChatSocket=null;$('publicLobbyChatSend').disabled=true;$('publicLobbyChatStatus').textContent='Conexão pública encerrada.'};
  ws.onerror=()=>{if(publicLobbyChatSocket===ws)$('publicLobbyChatStatus').textContent='Não foi possível conectar ao chat público.'};
 }
-let chatOriginalParent=null,chatOriginalNextSibling=null;
+let chatOriginalParent=null,chatOriginalNextSibling=null,chatReopenAfterModal=false;
 function attachChatToOnlineLobby(){
  const chat=$('publicLobbyChat'),online=$('onlineLobby');
  if(chat.parentElement===online)return;
@@ -7453,7 +7453,15 @@ $('privateChatMessageForm').onsubmit=e=>{
  if(!value||!privateChatTarget||!privateChatSocket||privateChatSocket.readyState!==WebSocket.OPEN)return;
  privateChatSocket.send(JSON.stringify({type:'send',playerId:privateChatTarget.id,text:value}));input.value='';input.focus();
 };
-$('publicLobbyChat').addEventListener('close',closePublicLobbyChatSocket);
+$('publicLobbyChat').addEventListener('close',()=>{
+ closePublicLobbyChatSocket();
+ if(chatReopenAfterModal){
+  chatReopenAfterModal=false;
+  const chat=$('publicLobbyChat');
+  try{chat.show()}catch(e){chat.setAttribute('open','')}
+  if(!$('publicChatPanel').hidden)connectPublicLobbyChat();else connectPrivateChatSocket();
+ }
+});
 function openNicknameGate(){
  const gate=$('nicknameGate');
  if(!gate.open)gate.showModal();
