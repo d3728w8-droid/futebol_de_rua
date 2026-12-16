@@ -245,6 +245,74 @@
  #lobbyChampionship{min-height:44px;padding:9px 13px;font-size:14px}
 }
 </style>
+<style>
+/* Identidade dourada compartilhada pelos botões dos menus do lobby. */
+#lobbyPlay,#lobbyMultiplayer,#lobbyChampionship,#lobbyVisual,
+#lobbyVisualMenu button,#lobbyAppearanceMenu button,
+#onlineLobby button,
+#courtPreview.uniform-screen .uniformCategoryTabs button,
+#courtPreview.uniform-screen .uniformPatternChoices button,
+#courtPreview.uniform-screen .appearanceBack,
+#courtPreview.appearance-screen .appearanceGroup>button,
+#courtPreview.appearance-screen .appearanceChoices button,
+#courtPreview.appearance-screen .appearanceBack{
+ color:#241d0e;
+ background:linear-gradient(115deg,#ffe7a3 0%,#e9c77e 52%,#c99b4d 100%);
+ border:1px solid #fff0bd;
+ border-radius:6px;
+ font-weight:850;
+ box-shadow:0 3px 0 #80602e,0 5px 12px #0005,inset 0 1px 0 #fff9;
+ transition:transform .16s ease,filter .16s ease,box-shadow .16s ease;
+}
+#lobbyPlay:hover,#lobbyMultiplayer:hover,#lobbyVisual:hover,
+#lobbyVisualMenu button:hover,#lobbyAppearanceMenu button:hover,
+#onlineLobby button:hover,
+#courtPreview.uniform-screen .uniformCategoryTabs button:hover,
+#courtPreview.uniform-screen .uniformPatternChoices button:hover,
+#courtPreview.uniform-screen .appearanceBack:hover,
+#courtPreview.appearance-screen .appearanceGroup>button:hover,
+#courtPreview.appearance-screen .appearanceChoices button:hover,
+#courtPreview.appearance-screen .appearanceBack:hover,
+#lobbyPlay:focus-visible,#lobbyMultiplayer:focus-visible,
+#lobbyVisual:focus-visible,#lobbyVisualMenu button:focus-visible,
+#lobbyAppearanceMenu button:focus-visible,#onlineLobby button:focus-visible,
+#courtPreview.uniform-screen button:focus-visible,
+#courtPreview.appearance-screen button:focus-visible{
+ color:#171b17;
+ background:linear-gradient(115deg,#fff2c8 0%,#f5d98e 52%,#e2b65f 100%);
+ border-color:#fff5d6;
+ filter:brightness(1.05);
+ transform:translateY(-1px);
+ box-shadow:0 5px 0 #80602e,0 9px 18px #0007,0 0 14px #f4d58b44;
+}
+#lobbyPlay:active,#lobbyMultiplayer:active,#lobbyVisual:active,
+#lobbyVisualMenu button:active,#lobbyAppearanceMenu button:active,
+#onlineLobby button:active,
+#courtPreview.uniform-screen button:active,
+#courtPreview.appearance-screen button:active{
+ transform:translateY(2px);
+ box-shadow:0 1px 0 #80602e,0 3px 8px #0005;
+}
+#lobbyVisualMenu button,#lobbyAppearanceMenu button,
+#onlineLobby button{min-height:40px}
+#lobbyVisualMenu svg{filter:drop-shadow(0 1px 1px #fff5)}
+/* Mantém as amostras de cores como círculos, sem aplicar o acabamento de botão. */
+.appearanceSwatches button,
+#courtPreview.uniform-screen .uniformColorChoices button{
+ background:var(--swatch);
+ border:2px solid #ffffff9c;
+ border-radius:50%;
+ box-shadow:0 1px 4px #0008;
+ transform:none;
+ filter:none;
+}
+.appearanceSwatches button:hover,
+#courtPreview.uniform-screen .uniformColorChoices button:hover{
+ background:var(--swatch);
+ transform:scale(1.08);
+ filter:none;
+}
+</style>
 <section id="courtPreview" aria-label="Prévia da quadra" hidden>
  <button id="lobbySettings" type="button" aria-label="Configurações do lobby" aria-haspopup="dialog" aria-controls="keyboardGuide"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m10 3-.6 2.5-2 .9L5.2 5 3 7.2l1.4 2.2-.9 2L1 12l.6 3 2.6.2 1.2 1.7-.7 2.5 2.6 1.6 1.9-1.7 2.1.2 1.4 2.2 2.9-.7.2-2.6 1.7-1.2 2.5.7 1.6-2.6-1.7-1.9.2-2.1L22 9.9l-.7-2.9-2.6-.2-1.2-1.7.7-2.5L15.6 1l-1.9 1.7-2.1-.2Z" transform="translate(1 1) scale(.92)"/><circle cx="12" cy="12" r="3.2"/></svg></button>
  <div class="lobbyContent">
