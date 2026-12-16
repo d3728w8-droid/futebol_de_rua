@@ -8,6 +8,14 @@
 #gameModes #modeTrain,#gameModes #mode1,#gameModes #modeLocal,#gameModes #modeDuelTouch{display:none}
 #gameModes #gameSettings{display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;background:#182825ed;color:#fff8e8}
 #gameSettings svg{width:23px;height:23px}
+#gameChatButton{display:grid;place-items:center;width:44px;height:44px;margin:0;padding:9px;background:#182825ed;color:#fff8e8;border:1px solid #ffffff35;border-radius:9px}
+#gameChatButton svg{width:23px;height:23px}
+#gameChatButton[hidden]{display:none!important}
+#gameChatButton:hover,#gameChatButton:focus-visible{background:#293832;border-color:#e9c77e;color:#ffe1a1}
+#gameChatFeed{position:fixed;z-index:46;top:max(68px,calc(env(safe-area-inset-top) + 58px));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;width:min(90vw,520px);max-height:30vh;overflow:hidden;pointer-events:none;text-align:center}
+#gameChatFeed[hidden]{display:none}
+.gameChatFeedMessage{max-width:100%;padding:2px 5px;color:#fff8e8;font:700 13px/1.35 system-ui,sans-serif;text-shadow:0 2px 5px #000,0 0 9px #000;overflow-wrap:anywhere;animation:gameChatMessageLife 3s ease-out forwards}
+@keyframes gameChatMessageLife{0%{opacity:0;transform:translateY(9px)}10%,72%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-10px)}}
 #gameSettingsMenu{position:absolute;left:0;top:calc(100% + 8px);width:156px;padding:6px;border-radius:10px;background:#182825f5;border:1px solid #ffffff40}
 #gameSettingsMenu[hidden]{display:none}
 #gameModes:has(#gameSettingsMenu:not([hidden])){z-index:47}
@@ -640,7 +648,7 @@
  <p>Quando a bola estiver alta e ao alcance, X ainda pode fazer embaixadinhas. No online, os comandos continuam como estavam.</p>
  <div class="keyboardGuideActions"><button id="openControlHub" type="button">Abrir Hub de controles</button> <button id="closeKeyboardGuide" type="button" autofocus>Fechar</button></div>
 </dialog>
-<div id="gameModes" role="group" aria-label="Modo de jogo"><button id="modeTrain">Treino</button><button id="mode1">1x1</button><button id="modeLocal" title="Caio: WASD para mover, G para chutar, H para passar e J para agachar/lambreta. Rafa: setas para mover. No teclado numérico, 1 chuta, 2 passa e 3 agacha/lambreta.">1x1 local</button><button id="modeDuelTouch">1x1 local mobile</button><button id="gameSettings" type="button" aria-label="Configurações" aria-controls="gameSettingsMenu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m10 3-.6 2.5-2 .9L5.2 5 3 7.2l1.4 2.2-.9 2L1 12l.6 3 2.6.2 1.2 1.7-.7 2.5 2.6 1.6 1.9-1.7 2.1.2 1.4 2.2 2.9-.7.2-2.6 1.7-1.2 2.5.7 1.6-2.6-1.7-1.9.2-2.1L22 9.9l-.7-2.9-2.6-.2-1.2-1.7.7-2.5L15.6 1l-1.9 1.7-2.1-.2Z" transform="translate(1 1) scale(.92)"/><circle cx="12" cy="12" r="3.2"/></svg></button><div id="gameSettingsMenu" hidden><button id="openControlHubGear" type="button">Hub de controles</button><button id="modeLobby" type="button" hidden>Lobby</button>
+<div id="gameModes" role="group" aria-label="Modo de jogo"><button id="modeTrain">Treino</button><button id="mode1">1x1</button><button id="modeLocal" title="Caio: WASD para mover, G para chutar, H para passar e J para agachar/lambreta. Rafa: setas para mover. No teclado numérico, 1 chuta, 2 passa e 3 agacha/lambreta.">1x1 local</button><button id="modeDuelTouch">1x1 local mobile</button><button id="gameChatButton" type="button" aria-label="Abrir chat da partida" title="Chat da partida" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/></svg></button><button id="gameSettings" type="button" aria-label="Configurações" aria-controls="gameSettingsMenu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m10 3-.6 2.5-2 .9L5.2 5 3 7.2l1.4 2.2-.9 2L1 12l.6 3 2.6.2 1.2 1.7-.7 2.5 2.6 1.6 1.9-1.7 2.1.2 1.4 2.2 2.9-.7.2-2.6 1.7-1.2 2.5.7 1.6-2.6-1.7-1.9.2-2.1L22 9.9l-.7-2.9-2.6-.2-1.2-1.7.7-2.5L15.6 1l-1.9 1.7-2.1-.2Z" transform="translate(1 1) scale(.92)"/><circle cx="12" cy="12" r="3.2"/></svg></button><div id="gameSettingsMenu" hidden><button id="openControlHubGear" type="button">Hub de controles</button><button id="modeLobby" type="button" hidden>Lobby</button>
 <div id="gameSoundControls">
 <button id="gameSoundToggle" aria-controls="gameSoundPanel" aria-expanded="false">Som: ligado</button>
 <div id="gameSoundPanel" role="group" aria-label="Volume do jogo" hidden>
@@ -2307,6 +2315,7 @@ window.NetTestAvatar={rainbowContact,prepareRainbow,rainbow:applyRainbow,gaze:ap
   </section>
  </div>
 </dialog>
+<div id="gameChatFeed" aria-live="polite" aria-relevant="additions" hidden></div>
 <div id="privateChatNotification" role="status" aria-live="polite" hidden></div>
 
 
@@ -5726,6 +5735,9 @@ function stopOnlineClock(session){
 function closeOnlineRoom(reason='leave'){
  const session=onlineSession;
  onlineSession=null;
+ $('gameChatButton').hidden=true;
+ $('gameChatFeed').hidden=true;
+ $('gameChatFeed').replaceChildren();
  if(!session)return;
  stopOnlineClock(session);clearTimeout(session.timeout);clearTimeout(session.startTimer);
  signalOnline(session,{type:'bye',reason});
@@ -6231,6 +6243,15 @@ function renderOnlineBall(session,state,dt,snap,sample=null){
 function beginOnlineMatch(session,light){
  clearTimeout(session.timeout);
  session.active=true;session.initializing=true;
+ if(session.dedicated){
+  closePublicLobbyChatSocket();
+  restoreChatFromOnlineLobby();
+  $('gameChatButton').hidden=false;
+  $('gameChatFeed').hidden=false;
+  $('publicLobbyChatMessages').replaceChildren();
+  $('publicLobbyChatStatus').textContent='Chat da partida online.';
+  $('publicLobbyChatSend').disabled=false;
+ }
  session.round=0;
  session.renderRound=-1;
  session.sendAt=0;
@@ -6835,6 +6856,11 @@ function connectMatchServer(kind,size,code='',limits=null,retried=false){
     }else fail(msg.message);
     return;
    }
+   if(msg.type==='game_chat'){
+    appendPublicLobbyChatMessage(msg);
+    showGameChatFeedMessage(msg);
+    return;
+   }
    if(msg.type==='clock'){session.endsAt=msg.endsAt;return;}
    if(msg.type==='start'){
     session.names=msg.names;
@@ -7341,6 +7367,14 @@ function appendChatMessage(listId,message){
  while(list.children.length>150)list.firstElementChild.remove();
 }
 function appendPublicLobbyChatMessage(message){appendChatMessage('publicLobbyChatMessages',message)}
+function showGameChatFeedMessage(message){
+ const feed=$('gameChatFeed'),line=document.createElement('div');
+ line.className='gameChatFeedMessage';
+ line.textContent=(message.name||'Jogador')+': '+(message.text||'');
+ feed.append(line);
+ setTimeout(()=>line.remove(),3000);
+ while(feed.children.length>8)feed.firstElementChild.remove();
+}
 function appendPrivateChatMessage(message){appendChatMessage('privateChatMessages',message)}
 function showPrivateChatNotification(message){
  const toast=$('privateChatNotification');
@@ -7458,10 +7492,30 @@ function openPublicLobbyChat(){
 })();
 $('lobbyChatButton').disabled=false;
 $('lobbyChatButton').onclick=openPublicLobbyChat;
-$('publicLobbyChatClose').onclick=()=>{$('publicLobbyChat').close()};
+$('gameChatButton').onclick=()=>{
+ const dialog=$('publicLobbyChat');
+ $('privateChatPanel').hidden=true;$('publicChatPanel').hidden=false;
+ $('publicLobbyChatTitle').textContent='Chat da partida';
+ $('publicLobbyChatStatus').textContent='Mensagens visíveis para todos os jogadores desta partida.';
+ if(!dialog.open){try{dialog.show()}catch(e){dialog.setAttribute('open','')}}
+ $('publicLobbyChatInput').focus();
+};
+$('publicLobbyChatClose').onclick=()=>{
+ $('publicLobbyChat').close();
+ if(!onlineSession?.active)$('publicLobbyChatTitle').textContent='Conversas';
+};
 $('publicLobbyChatForm').onsubmit=e=>{
- e.preventDefault();const input=$('publicLobbyChatInput'),value=input.value.trim(),ws=publicLobbyChatSocket;
- if(!value||!ws||ws.readyState!==WebSocket.OPEN)return;
+ e.preventDefault();
+ const input=$('publicLobbyChatInput'),value=input.value.trim(),session=onlineSession;
+ if(!value)return;
+ if(session?.dedicated&&session.active){
+  const link=session.links.get('servidor');
+  if(!link||link.channel.readyState!=='open')return;
+  link.channel.send(JSON.stringify({type:'chat',text:value}));
+  input.value='';input.focus();return;
+ }
+ const ws=publicLobbyChatSocket;
+ if(!ws||ws.readyState!==WebSocket.OPEN)return;
  ws.send(JSON.stringify({type:'chat',text:value}));input.value='';input.focus();
 };
 $('privateChatLookupForm').onsubmit=e=>{
