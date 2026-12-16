@@ -2134,8 +2134,8 @@ const courtTiles=texture(512,(ctx,size)=>{
   ctx.fillStyle='rgba(239,174,133,.20)';ctx.fillRect(x+3,y+3,tileW-6,1);ctx.fillRect(x+3,y+3,1,tileH-6);
  }
  for(let i=0;i<9000;i++){
-  const shade=Math.random()>.5?'rgba(70,42,31,.055)':'rgba(255,213,180,.045)';
-  ctx.fillStyle=shade;ctx.fillRect(Math.random()*size,Math.random()*size,1+Math.random()*2,1+Math.random()*2);
+  const shade=rand()>.5?'rgba(70,42,31,.055)':'rgba(255,213,180,.045)';
+  ctx.fillStyle=shade;ctx.fillRect(rand()*size,rand()*size,1+rand()*2,1+rand()*2);
  }
 });
 courtTiles.repeat.set(1,2.55);
