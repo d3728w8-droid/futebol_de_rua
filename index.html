@@ -2268,6 +2268,8 @@ window.NetTestAvatar={rainbowContact,prepareRainbow,rainbow:applyRainbow,gaze:ap
 #privateChatLookupForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px}
 #privateChatLookupForm input,#privateChatMessageInput{min-width:0;min-height:40px;padding:9px 11px;color:#fff8e8;background:#0e1916;border:1px solid #ffffff35;border-radius:7px;font:inherit;font-size:13px}
 #privateChatLookupForm button,#privateChatMessageForm button{padding:8px 13px;color:#171b17;background:#e9c77e;border:0;border-radius:7px;font-weight:800}
+#privateChatPanel,#publicChatPanel{display:flex;flex-direction:column;min-height:0}
+#publicChatPanel{min-height:380px}
 #privateChatConversation{border-top:1px solid #ffffff22}
 #privateChatMessages{display:flex;flex-direction:column;gap:8px;min-height:180px;max-height:300px;overflow-y:auto;padding:12px;background:#0e1916}
 #privateChatMessageForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px}
@@ -7370,7 +7372,10 @@ function connectPrivateChatSocket(){
    if(privateChatTarget&&privateChatTarget.id===m.from)appendPrivateChatMessage(m);
    showPrivateChatNotification(m);return;
   }
-  if(m.type==='sent')return;
+  if(m.type==='private_sent'){
+   if(privateChatTarget&&privateChatTarget.id===m.to)appendPrivateChatMessage(m);
+   return;
+  }
   if(m.type==='error')$('privateChatStatus').textContent=m.message||'Não foi possível concluir a ação.';
  };
  ws.onclose=()=>{
