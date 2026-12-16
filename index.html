@@ -3597,8 +3597,9 @@ function updatePlayerHealthBar(a){
   healthBarAssets??={
    plane:new T.PlaneGeometry(1,1),
    back:new T.MeshBasicMaterial({color:0x242024,depthWrite:false}),
-   yellow:new T.MeshBasicMaterial({color:0xffce30,depthWrite:false}),
-   red:new T.MeshBasicMaterial({color:0xf34343,depthWrite:false})
+   yellow:new T.MeshBasicMaterial({color:0xffdf24,depthWrite:false}),
+   orange:new T.MeshBasicMaterial({color:0xff8a1c,depthWrite:false}),
+   red:new T.MeshBasicMaterial({color:0xff3038,depthWrite:false})
   };
   const g=new T.Group(),back=new T.Mesh(healthBarAssets.plane,healthBarAssets.back);
   const fill=new T.Mesh(healthBarAssets.plane,healthBarAssets.yellow);
@@ -3608,7 +3609,7 @@ function updatePlayerHealthBar(a){
  const {g,fill}=a.healthBar,ratio=a.hp/PLAYER_MAX_HP;
  g.visible=true;a.rig.head.getWorldPosition(g.position);g.position.y+=.27;
  g.quaternion.copy(camera.quaternion);
- fill.material=a.hp<=10?healthBarAssets.red:healthBarAssets.yellow;
+ fill.material=a.hp<=10?healthBarAssets.red:a.hp<=20?healthBarAssets.orange:healthBarAssets.yellow;
  fill.visible=ratio>0;fill.scale.x=.50*ratio;fill.position.x=(ratio-1)*.25;
 }
 function poseMatchKnockdown(a){
