@@ -5738,6 +5738,7 @@ function closeOnlineRoom(reason='leave'){
  $('gameChatButton').hidden=true;
  $('gameChatFeed').hidden=true;
  $('gameChatFeed').replaceChildren();
+ if(session?.dedicated)$('publicLobbyChatMessages').replaceChildren();
  $('publicLobbyChatTitle').textContent='Conversas';
  if(!session)return;
  stopOnlineClock(session);clearTimeout(session.timeout);clearTimeout(session.startTimer);
@@ -7366,7 +7367,7 @@ function appendChatMessage(listId,message){
  name.style.color=nicknameColors[nicknameHash%nicknameColors.length];
  const body=document.createElement('p');body.textContent=message.text||'';
  item.append(name,body);list.append(item);list.scrollTop=list.scrollHeight;
- while(list.children.length>150)list.firstElementChild.remove();
+ if(!(listId==='publicLobbyChatMessages'&&onlineSession?.dedicated&&onlineSession.active))while(list.children.length>150)list.firstElementChild.remove();
 }
 function appendPublicLobbyChatMessage(message){appendChatMessage('publicLobbyChatMessages',message)}
 function showGameChatFeedMessage(message){
