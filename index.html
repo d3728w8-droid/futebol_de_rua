@@ -7305,7 +7305,52 @@ if(globalThis.simulationOnly){
 }
 else requestAnimationFrame(frame);
 }catch(e){if(globalThis.simulationOnly)throw e;$('error').hidden=false;$('error').textContent='Não foi possível iniciar o cenário 3D: '+e.message}
-</script></html>
+</script>
+<style>
+/* Acabamento dourado na engrenagem e em todas as ações do menu dela. */
+#gameModes #gameSettings{
+ color:#211b0d;
+ background:linear-gradient(115deg,#ffe7a3 0%,#e9c77e 48%,#c99b4d 100%);
+ border:1px solid #fff0bd;
+ box-shadow:0 3px 0 #80602e,0 6px 16px #0006,inset 0 1px 0 #fff9;
+}
+#gameModes #gameSettings:hover,#gameModes #gameSettings:focus-visible{
+ color:#171b17;
+ background:linear-gradient(115deg,#fff2c8 0%,#f5d98e 48%,#e2b65f 100%);
+ border-color:#fff5d6;
+ filter:brightness(1.06);
+}
+#gameSettingsMenu>button,
+#gameSettingsMenu #gameSoundToggle,
+#gameSoundPanel button{
+ color:#211b0d;
+ background:linear-gradient(115deg,#ffe7a3 0%,#e9c77e 48%,#c99b4d 100%);
+ border:1px solid #fff0bd;
+ border-radius:6px;
+ font-weight:850;
+ text-shadow:0 1px 0 #fff8;
+ box-shadow:0 2px 0 #80602e,inset 0 1px 0 #fff9;
+}
+#gameSettingsMenu>button:hover,
+#gameSettingsMenu>button:focus-visible,
+#gameSettingsMenu #gameSoundToggle:hover,
+#gameSettingsMenu #gameSoundToggle:focus-visible,
+#gameSoundPanel button:not(:disabled):hover,
+#gameSoundPanel button:not(:disabled):focus-visible{
+ color:#171b17;
+ background:linear-gradient(115deg,#fff2c8 0%,#f5d98e 48%,#e2b65f 100%);
+ border-color:#fff5d6;
+ filter:brightness(1.06);
+}
+#gameSettingsMenu>button:active,
+#gameSettingsMenu #gameSoundToggle:active,
+#gameSoundPanel button:not(:disabled):active{
+ transform:translateY(1px);
+ box-shadow:0 1px 0 #80602e,inset 0 1px 0 #fff9;
+}
+#gameSoundPanel button:disabled{opacity:.45}
+</style>
+</html>
 
 <script>
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
