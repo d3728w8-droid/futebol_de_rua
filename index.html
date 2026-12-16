@@ -2246,12 +2246,12 @@ window.NetTestAvatar={rainbowContact,prepareRainbow,rainbow:applyRainbow,gaze:ap
 #lobbyChatButton:not(:disabled):hover{filter:brightness(1.12);transform:translateY(-1px)}
 #publicLobbyChat{position:fixed;inset:70px 16px auto auto;margin:0;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 86px);padding:0;color:#fff8e8;background:#142521;border:1px solid #e9c77e;border-radius:13px;box-shadow:0 18px 55px #000b;z-index:1000}
 #publicLobbyChat::backdrop{background:transparent}
-#publicLobbyChatInner{display:flex;flex-direction:column;min-height:380px;max-height:min(680px,calc(100dvh - 28px))}
+#publicLobbyChatInner{display:flex;flex-direction:column;height:min(380px,calc(100dvh - 100px));min-height:260px;max-height:calc(100dvh - 100px)}
 #publicLobbyChatHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid #ffffff22;cursor:grab;touch-action:none;user-select:none}#publicLobbyChatHead:active{cursor:grabbing}#publicLobbyChatHead button{cursor:pointer;touch-action:manipulation}
 #publicLobbyChatHead h2{margin:0;color:#ffe1a1;font-size:19px}
 #publicLobbyChatClose{min-height:34px;padding:5px 12px}
 #publicLobbyChatStatus{padding:7px 15px;color:#b9d2c6;font-size:11px;border-bottom:1px solid #ffffff12}
-#publicLobbyChatMessages{display:flex;flex:1;flex-direction:column;gap:9px;min-height:220px;overflow-y:auto;padding:14px;background:#0e1916}
+#publicLobbyChatMessages{display:flex;flex:1 1 0;flex-direction:column;gap:9px;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px;background:#0e1916}
 .publicLobbyChatMessage{max-width:90%;overflow-wrap:anywhere;padding:8px 11px;border:1px solid #ffffff18;border-radius:10px;background:#20342d}
 .publicLobbyChatMessage.mine{align-self:flex-end;background:#4a432e;border-color:#e9c77e55}
 .publicLobbyChatMessage b{display:block;margin-bottom:3px;color:#ffe1a1;font-size:11px}
