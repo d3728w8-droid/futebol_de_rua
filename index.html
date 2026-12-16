@@ -5624,8 +5624,13 @@ function onlineLocalAction(session,code,down,cancelled=false){
  }
  const actor=match?.actors[session.localSlot];
  // The server animates the kicking foot and releases the ball on contact.
- if(kind==='combat'&&down&&session.dedicated&&actor?.hp>0&&!markingHeld(actor)&&match.owner!==actor&&!cancelled&&session.state?.motion[session.localSlot]===1&&!duelPlayPaused()){
-  session.localActionPose={kind,at:performance.now(),round:session.state.round};
+ if(kind==='combat'&&session.dedicated&&!cancelled&&actor?.hp>0&&!markingHeld(actor)&&!duelPlayPaused()){
+  if(down&&match.owner!==actor&&session.state?.motion[session.localSlot]===1){
+   session.localActionPose={kind,at:performance.now(),round:session.state.round};
+  }else if(!down&&match.owner===actor&&session.state?.owner===session.localSlot&&session.state.motion[session.localSlot]===1){
+   // Antecipação apenas visual: a ação real continua sendo validada pelo servidor.
+   session.localActionPose={kind:'stepover',at:performance.now(),round:session.state.round};
+  }
  }
  if(actor&&kind!=='combat'){
   if(down){if(kind==='pass')beginMatchPassInput(actor,code);else beginMatchCharge(actor,kind,code);}
@@ -5725,7 +5730,9 @@ function animateOwnPlayer(session,state,actor,move,dt){
  const avatar=window.NetTestAvatar;
  avatar.pose(actor.rig,actor.time,moving,fast,-1,-1,owns);
  if(defensiveBaseHeld(actor)){session.localActionPose=null;avatar.defensiveBase(actor.rig);return;}
- if(preview?.kind==='combat'){
+ if(preview?.kind==='stepover'){
+  avatar.pedalada(actor.rig,phase);
+ }else if(preview?.kind==='combat'){
   const step=MATCH_COMBO_STEPS[0];
   avatar.combat(actor.rig,'combo',Math.min(step.end,phase*1.30),moving,0,actor.time,moving);
  }else{
@@ -5775,7 +5782,8 @@ function renderOnlineState(session,dt,move){
  }
  const preview=session.localActionPose;
  if(preview&&(motion===3||snap||state.pause||state.winner!=null||preview.round!==state.round||
-  performance.now()-preview.at>320))session.localActionPose=null;
+  preview.kind==='stepover'&&(state.owner!==local||motion!==1||performance.now()-preview.at>.92)||
+  preview.kind!=='stepover'&&performance.now()-preview.at>320))session.localActionPose=null;
  const localPose=session.dedicated&&!(actorLocal.hitPoseUntil>performance.now())&&!juggleSample&&!snap&&!state.pause&&state.winner==null&&
   (motion===1||motion===4||!!session.localActionPose&&motion===2&&session.localActionPose.kind==='combat');
  if(localPose){actorLocal.rig.pel.rotation.z=0;animateOwnPlayer(session,state,actorLocal,move,dt);}
