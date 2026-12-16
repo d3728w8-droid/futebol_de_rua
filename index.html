@@ -227,6 +227,7 @@
   <h1 class="lobbyTitle">Futebol <span>de Rua</span></h1>
   <button id="lobbyPlay" type="button" aria-expanded="false" aria-controls="lobbyLocalMenu">Jogar local <span aria-hidden="true">→</span></button>
   <button id="lobbyMultiplayer" type="button" aria-haspopup="dialog" aria-controls="onlineLobby">Multiplayer <span aria-hidden="true">→</span></button>
+  <button id="lobbyChampionship" type="button">🏆 CAMPEONATO <span aria-hidden="true">→</span></button>
   <button id="lobbyVisual" type="button" aria-label="Abrir opções visuais" aria-expanded="false" aria-controls="lobbyVisualMenu"><span>VISUAL</span><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h5l4 22h22l5-16H12"/><path d="M16 36h19"/><circle cx="17" cy="41" r="2.5" fill="currentColor"/><circle cx="34" cy="41" r="2.5" fill="currentColor"/><path d="M18 19h18M20 25h14"/></svg></button>
   <div id="lobbyVisualMenu" role="group" aria-label="Personalização visual" hidden>
    <button id="lobbyAppearance" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 21v-1.5a7 7 0 0 1 14 0V21"/></svg> APARÊNCIA</button>
@@ -373,7 +374,37 @@
   <button id="courtNight" type="button" aria-pressed="true">Noite</button>
  </div>
 </section>
+<dialog id="championshipDialog" aria-labelledby="championshipTitle">
+ <div id="championshipHead"><h2 id="championshipTitle">🏆 CAMPEONATO · TOP 10</h2><button id="championshipClose" type="button">Voltar</button></div>
+ <div id="championshipRanking">
+  <p class="championshipMuted">Os jogadores entram na classificação depois de disputarem uma partida online.</p>
+  <div id="championshipTable" aria-live="polite"></div>
+  <div id="championshipMine" class="championshipMuted"></div>
+ </div>
+ <section id="championshipProfile" hidden aria-live="polite">
+  <button id="championshipProfileBack" type="button">← Voltar ao TOP 10</button>
+  <h3 id="championshipProfileName"></h3>
+  <p id="championshipProfileId" class="championshipMuted"></p>
+  <div id="championshipStats"></div>
+  <p id="championshipVisualNote" class="championshipMuted">A identidade visual completa será exibida nesta área.</p>
+ </section>
+ <div id="championshipFoot"><span id="championshipStatus" role="status"></span><button id="championshipRefresh" type="button">Atualizar</button></div>
+</dialog>
 <style>
+#championshipDialog{width:min(620px,94vw);max-height:88vh;overflow:auto;background:#142521;color:#fff8e8;border:1px solid #72918a;border-radius:14px;padding:18px}
+#championshipHead,#championshipFoot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#championshipTable{display:grid;gap:6px;margin:14px 0}
+.championshipRow{display:grid;grid-template-columns:38px 1fr auto;align-items:center;gap:10px;width:100%;text-align:left;padding:10px;border:1px solid #ffffff20;border-radius:8px;background:#20352e;color:inherit}
+.championshipRow:disabled{opacity:.55}
+.championshipRank{color:#e8c66a;font-weight:800}
+#championshipProfile{border:1px solid #d6bd704d;border-radius:10px;padding:14px;margin-top:12px}
+#championshipProfile[hidden]{display:none}
+#championshipStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.championshipStat{background:#20352e;border-radius:8px;padding:9px;text-align:center}
+.championshipStat b{display:block;font-size:1.25rem}
+.championshipMuted{color:#b8c8bd;font-size:.88rem}
+#championshipStatus{min-height:1.3em;color:#d6dfd8}
+@media(max-width:480px){#championshipStats{grid-template-columns:repeat(2,minmax(0,1fr))}.championshipRow{padding:8px;gap:7px}}
 #nicknameGate{background:#142521;color:#fff8e8;border:1px solid #72918a;border-radius:14px;padding:22px;width:min(340px,92vw)}
 #nicknameGate::backdrop{background:#07110dc9}
 #nicknameForm{display:grid;gap:12px}#nicknameForm label{font-size:1.2rem;font-weight:700}
@@ -6732,7 +6763,59 @@ function setupCourtPreview(){
  $('modeLobby').onclick=show;
  show();
 }
-const nickname={name:'',ticket:'',socket:null,retry:0,offline:false};
+const nickname={name:'',ticket:'',playerId:'',socket:null,retry:0,offline:false};
+function getStablePlayerId(){
+ try{
+  let id=localStorage.getItem('street.playerId')||'';
+  if(!/^[0-9a-f-]{36}$/i.test(id)){
+   const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+   const hex=[...bytes].map(v=>v.toString(16).padStart(2,'0')).join('');
+   id=hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
+   localStorage.setItem('street.playerId',id);
+  }
+  return id;
+ }catch{return '00000000-0000-4000-8000-'+Math.random().toString(16).slice(2,14).padEnd(12,'0').slice(0,12);}
+}
+nickname.playerId=getStablePlayerId();
+const championshipDialog=$('championshipDialog');
+function showChampionshipProfile(player){
+ $('championshipRanking').hidden=true;$('championshipProfile').hidden=false;
+ $('championshipProfileName').textContent=player.name||'Jogador';
+ $('championshipProfileId').textContent='ID: '+player.id;
+ $('championshipStats').replaceChildren();
+ for(const [label,value] of [['Pontos',player.points],['Vitórias',player.wins],['Derrotas',player.losses],['Empates',player.draws]]){
+  const item=document.createElement('div');item.className='championshipStat';
+  const strong=document.createElement('b');strong.textContent=String(value??0);
+  const caption=document.createElement('span');caption.textContent=label;
+  item.append(strong,caption);$('championshipStats').append(item);
+ }
+ $('championshipVisualNote').textContent='A aparência e o uniforme deste jogador serão mostrados aqui na etapa de identidade visual.';
+}
+async function refreshChampionship(){
+ const status=$('championshipStatus'),table=$('championshipTable');
+ status.textContent='Atualizando classificação…';
+ try{
+  const response=await fetch('/campeonato?id='+encodeURIComponent(nickname.playerId),{cache:'no-store'});
+  if(!response.ok)throw Error('Servidor indisponível.');
+  const data=await response.json();table.replaceChildren();
+  for(let i=0;i<10;i++){
+   const player=data.top10[i],row=document.createElement('button');row.type='button';row.className='championshipRow';
+   const rank=document.createElement('span');rank.className='championshipRank';rank.textContent=(i+1)+'º';
+   const name=document.createElement('span');name.textContent=player?.name||'Vaga disponível';
+   const points=document.createElement('b');points.textContent=player?player.points+' pts':'—';
+   row.append(rank,name,points);row.disabled=!player;
+   if(player)row.addEventListener('click',()=>showChampionshipProfile(player));
+   table.append(row);
+  }
+  const me=data.me;
+  $('championshipMine').textContent=me?'Seu ID: '+me.id+' · Seus pontos: '+me.points+' · '+(data.needed===null?'A classificação ainda está sendo formada.':data.needed===0?'Você está no TOP 10.':'Faltam '+data.needed+' pontos para ultrapassar o 10º colocado.'):'Seu ID: '+nickname.playerId+' · Seus pontos: 0 · Você ainda não disputou uma partida online.';
+  status.textContent='Classificação atualizada.';
+ }catch(error){status.textContent='Não foi possível carregar o campeonato. Entre no jogo online e tente novamente.';}
+}
+$('lobbyChampionship').onclick=()=>{ $('championshipRanking').hidden=false;$('championshipProfile').hidden=true;championshipDialog.showModal();refreshChampionship(); };
+$('championshipClose').onclick=()=>championshipDialog.close();
+$('championshipRefresh').onclick=refreshChampionship;
+$('championshipProfileBack').onclick=()=>{ $('championshipProfile').hidden=true;$('championshipRanking').hidden=false; };
 function openNicknameGate(){
  const gate=$('nicknameGate');
  if(!gate.open)gate.showModal();
@@ -6752,7 +6835,7 @@ function setupNickname(){
   nickname.socket=ws;
   let accepted=false,denied=false;
   const timeout=setTimeout(()=>{if(!accepted)ws.close();},12000);
-  ws.onopen=()=>ws.send(JSON.stringify({name,ticket:resume}));
+  ws.onopen=()=>ws.send(JSON.stringify({name,ticket:resume,playerId:nickname.playerId,visual:readLocalPlayerVisual()}));
   ws.onmessage=e=>{
    if(nickname.socket!==ws)return;
    clearTimeout(timeout);const m=JSON.parse(e.data);
