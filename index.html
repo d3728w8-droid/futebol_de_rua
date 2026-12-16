@@ -638,7 +638,7 @@
  <p>No modo local contra o Rafa: sem a bola, segure □ para apenas agachar. Com a bola dominada, □ faz a lambreta.</p>
  <p>Bolinha prepara/carrega o chute e X prepara/carrega o passe antes de a bola chegar aos pés; a ação acontece no primeiro contato. Com a bola dominada, bolinha chuta e X passa.</p>
  <p>Quando a bola estiver alta e ao alcance, X ainda pode fazer embaixadinhas. No online, os comandos continuam como estavam.</p>
- <div class="keyboardGuideActions"><button id="closeKeyboardGuide" type="button" autofocus>Fechar</button></div>
+ <div class="keyboardGuideActions"><button id="openControlHub" type="button">Abrir Hub de controles</button> <button id="closeKeyboardGuide" type="button" autofocus>Fechar</button></div>
 </dialog>
 <div id="gameModes" role="group" aria-label="Modo de jogo"><button id="modeTrain">Treino</button><button id="mode1">1x1</button><button id="modeLocal" title="Caio: WASD para mover, G para chutar, H para passar e J para agachar/lambreta. Rafa: setas para mover. No teclado numérico, 1 chuta, 2 passa e 3 agacha/lambreta.">1x1 local</button><button id="modeDuelTouch">1x1 local mobile</button><button id="gameSettings" type="button" aria-label="Configurações" aria-controls="gameSettingsMenu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m10 3-.6 2.5-2 .9L5.2 5 3 7.2l1.4 2.2-.9 2L1 12l.6 3 2.6.2 1.2 1.7-.7 2.5 2.6 1.6 1.9-1.7 2.1.2 1.4 2.2 2.9-.7.2-2.6 1.7-1.2 2.5.7 1.6-2.6-1.7-1.9.2-2.1L22 9.9l-.7-2.9-2.6-.2-1.2-1.7.7-2.5L15.6 1l-1.9 1.7-2.1-.2Z" transform="translate(1 1) scale(.92)"/><circle cx="12" cy="12" r="3.2"/></svg></button><div id="gameSettingsMenu" hidden><button id="modeLobby" type="button" hidden>Lobby</button>
 <div id="gameSoundControls">
@@ -677,6 +677,18 @@
 #mobilePass{--button-accent:#74c7ff;right:calc(max(24px,env(safe-area-inset-right)) + 100px);width:68px;height:68px;bottom:max(32px,env(safe-area-inset-bottom));font-size:29px}
 #mobileStickZone{position:absolute;inset:0 50% 0 0;pointer-events:auto;touch-action:none}
 #mobileStick{position:absolute;left:clamp(76px,12vw,110px);bottom:clamp(76px,10vh,110px);transform:translate(-50%,50%);width:90px;height:90px;border-radius:50%;border:2px solid #ffffff60;background:#14262280;pointer-events:none;display:grid;place-items:center}
+body.controlHubEditing #mobileControls{display:block!important;pointer-events:auto!important;z-index:75;background:#08110a55}
+body.controlHubEditing #mobileControls .mobileAction,body.controlHubEditing #mobileStick{pointer-events:auto!important;touch-action:none;outline:2px dashed #ffe1a1;outline-offset:4px}
+body.controlHubEditing #mobileStickZone{pointer-events:none!important}
+body.controlHubEditing #mobileControls .mobileAction{z-index:2}
+#controlHubPanel{position:fixed;z-index:90;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);width:min(420px,calc(100vw - 20px));padding:12px;border:1px solid #e9c77e;border-radius:12px;background:#142521f5;color:#fff8e8;box-shadow:0 8px 30px #0009;font:13px system-ui}
+#controlHubPanel[hidden]{display:none}
+#controlHubPanel strong{display:block;color:#ffe1a1;font-size:15px}
+#controlHubPanel p{margin:4px 0 9px;color:#d6e0d8;font-size:12px}
+#controlHubPanel .hubActions{display:flex;gap:7px;flex-wrap:wrap}
+#controlHubPanel button{flex:1;min-width:95px;padding:9px;background:#ffffff14}
+#controlHubSave{background:#e9c77e!important;color:#17211e!important;font-weight:800}
+
 #mobileStick[hidden]{display:none}
 #mobileKnob{width:40px;height:40px;border-radius:50%;background:#dfeddfb8;border:2px solid #fff8;pointer-events:none;box-shadow:0 3px 12px #0004}
 #gameModes{top:max(8px,env(safe-area-inset-top));padding:4px;z-index:45}#gameModes button{padding:7px 11px}
@@ -686,6 +698,11 @@
 </style>
 <div id="mobileControls" aria-label="Controles de toque"><button id="mobileAction" class="mobileAction" aria-label="Sem a bola, agachar. Com a bola dominada, chutar"><span class="mobileCircleSymbol" aria-hidden="true"></span><i class="shotPowerMeter" aria-hidden="true"></i></button><button id="mobileRun" class="mobileAction" type="button" aria-label="Segurar para correr">R1</button><button id="mobileCombat" class="mobileAction" aria-label="Sem a bola, agachar. Com a bola, segurar para lambreta"><span class="mobileSquareSymbol" aria-hidden="true"></span></button><button id="mobilePass" class="mobileAction" aria-label="Toque para fazer embaixadinhas; segure para levantar mais a bola"><span aria-hidden="true">X</span></button><div id="mobileStickZone" aria-label="Área do analógico"><div id="mobileStick" aria-hidden="true"><div id="mobileKnob"></div></div></div></div>
 <div id="duelTouch" aria-label="Controles do 1x1 local mobile"></div>
+<div id="controlHubPanel" hidden role="region" aria-label="Hub de controles">
+ <strong>HUB DE CONTROLES</strong>
+ <p>Arraste os botões e o analógico para a posição desejada. Depois toque em Salvar.</p>
+ <div class="hubActions"><button id="controlHubSave" type="button">Salvar</button><button id="controlHubReset" type="button">Restaurar padrão</button><button id="controlHubCancel" type="button">Cancelar</button></div>
+</div>
 <div id="duelScorePanel" hidden>
  <button id="duelRematch" type="button" hidden>Revanche</button>
  <output id="duelScore" aria-live="polite" aria-atomic="true" hidden>
@@ -5213,6 +5230,51 @@ function setupMobileControls(){
   }
  };
 }
+function setupControlHub(){
+ const panel=$('controlHubPanel'),open=$('openControlHub'),save=$('controlHubSave'),reset=$('controlHubReset'),cancel=$('controlHubCancel');
+ const ids=['mobileAction','mobileRun','mobileCombat','mobilePass','mobileStick'];
+ const storageKey='street.mobileControlLayout.v1';
+ const defaults=new Map(ids.map(id=>{const el=$(id);const r=el.getBoundingClientRect();return [id,{x:r.left/Math.max(1,innerWidth),y:r.top/Math.max(1,innerHeight)}]}));
+ let before=null,drag=null;
+ const read=()=>{try{const value=JSON.parse(localStorage.getItem(storageKey)||'{}');return value&&typeof value==='object'?value:{}}catch{return {}}};
+ function place(id,pos){
+  const el=$(id);if(!el||!pos||!Number.isFinite(pos.x)||!Number.isFinite(pos.y))return;
+  const x=Math.max(0,Math.min(1,pos.x)),y=Math.max(0,Math.min(1,pos.y));
+  el.style.left=(x*100)+'%';el.style.top=(y*100)+'%';el.style.right='auto';el.style.bottom='auto';
+  if(id==='mobileStick')el.style.transform='translate(-50%,-50%)';
+ }
+ function apply(layout){for(const id of ids)place(id,layout[id]);}
+ function snapshot(){const out={};for(const id of ids){const r=$(id).getBoundingClientRect();out[id]={x:r.left/Math.max(1,innerWidth),y:r.top/Math.max(1,innerHeight)};}return out;}
+ function close(restore){if(restore&&before)apply(before);document.body.classList.remove('controlHubEditing');panel.hidden=true;drag=null;}
+ function begin(){
+  before=read();apply(before);document.body.classList.add('controlHubEditing');panel.hidden=false;
+ }
+ for(const id of ids){
+  const el=$(id);if(!el)continue;
+  el.addEventListener('pointerdown',e=>{
+   if(!document.body.classList.contains('controlHubEditing'))return;
+   e.preventDefault();e.stopImmediatePropagation();
+   const r=el.getBoundingClientRect();drag={id,pointer:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top};
+   try{el.setPointerCapture(e.pointerId)}catch{}
+  },true);
+  el.addEventListener('pointermove',e=>{
+   if(!drag||drag.id!==id||drag.pointer!==e.pointerId)return;
+   e.preventDefault();e.stopImmediatePropagation();
+   const w=el.offsetWidth,h=el.offsetHeight;
+   const x=Math.max(0,Math.min(innerWidth-w,e.clientX-drag.dx));
+   const y=Math.max(0,Math.min(innerHeight-h,e.clientY-drag.dy));
+   place(id,{x:x/Math.max(1,innerWidth),y:y/Math.max(1,innerHeight)});
+  },true);
+  const finish=e=>{if(drag?.id===id&&drag.pointer===e.pointerId){e.preventDefault();e.stopImmediatePropagation();drag=null;}};
+  el.addEventListener('pointerup',finish,true);el.addEventListener('pointercancel',finish,true);el.addEventListener('lostpointercapture',finish,true);
+ }
+ open?.addEventListener('click',()=>{if(match){$('keyboardGuide').close();}begin();});
+ save?.addEventListener('click',()=>{try{localStorage.setItem(storageKey,JSON.stringify(snapshot()));}catch{}close(false);});
+ reset?.addEventListener('click',()=>{const layout={};for(const [id,pos] of defaults)layout[id]=pos;apply(layout);});
+ cancel?.addEventListener('click',()=>close(true));
+ addEventListener('resize',()=>{if(!document.body.classList.contains('controlHubEditing'))apply(read());});
+ apply(read());
+}
 function setupDuelTouch(){
  const container=$('duelTouch');
  if(!container.querySelectorAll)return;
@@ -5286,6 +5348,7 @@ function setupDuelTouch(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
 }
 const updateMobileActionRings=setupMobileControls();
+setupControlHub();
 setupDuelTouch();
 setupGameplayAudio();
 setupGameSettings();
