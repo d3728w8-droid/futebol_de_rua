@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent
 rooms = {}
 # Apelidos ficam reservados por ticket, nunca por uma variável local do navegador.
 nickname_by_ticket = {}
-public_lobby_chat_connections = set()
+public_lobby_chat_connections = {}
 nickname_by_key = {}
 championship_players = {}  # Pontuação e ranking vivem apenas nesta temporada do processo.
 NICKNAME_GRACE_SECONDS = 30
@@ -520,7 +520,7 @@ async def public_lobby_chat(request):
         if identity.get("game_ws") is not None and not identity["game_ws"].closed:
             await ws.send_json({"type": "error", "message": "O chat público fica disponível apenas no lobby."})
             return ws
-        public_lobby_chat_connections.add((ws, identity))
+        public_lobby_chat_connections[ws] = identity
         await ws.send_json({"type": "ready"})
         async for msg in ws:
             if msg.type != WSMsgType.TEXT:
@@ -531,6 +531,9 @@ async def public_lobby_chat(request):
                 data = json.loads(msg.data)
             except ValueError:
                 continue
+            if identity.get("ws") is None or identity["ws"].closed or (identity.get("game_ws") is not None and not identity["game_ws"].closed):
+                await ws.send_json({"type": "error", "message": "O chat público fica disponível apenas no lobby."})
+                break
             if not isinstance(data, dict) or data.get("type") != "chat":
                 continue
             message = data.get("text")
@@ -541,7 +544,7 @@ async def public_lobby_chat(request):
                 continue
             payload = json.dumps({"type": "chat", "name": identity["name"], "text": message})
             # Os clientes do chat usam conexões próprias; o conjunto é mantido abaixo.
-            for chat_ws, chat_identity in list(public_lobby_chat_connections):
+            for chat_ws, chat_identity in list(public_lobby_chat_connections.items()):
                 if chat_identity.get("ws") is not None and not chat_identity["ws"].closed:
                     active_game = chat_identity.get("game_ws")
                     if active_game is None or active_game.closed:
@@ -551,7 +554,7 @@ async def public_lobby_chat(request):
         if not ws.closed:
             await ws.send_json({"type": "error", "message": "Não foi possível entrar no chat."})
     finally:
-        public_lobby_chat_connections.discard((ws, identity))
+        public_lobby_chat_connections.pop(ws, None)
     return ws
 
 
