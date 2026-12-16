@@ -2282,10 +2282,6 @@ window.NetTestAvatar={rainbowContact,prepareRainbow,rainbow:applyRainbow,gaze:ap
 <dialog id="publicLobbyChat" aria-labelledby="publicLobbyChatTitle">
  <div id="publicLobbyChatInner">
   <div id="publicLobbyChatHead"><h2 id="publicLobbyChatTitle">Conversas</h2><button id="publicLobbyChatClose" type="button" aria-label="Fechar chat">Fechar ✕</button></div>
-  <nav id="lobbyChatTabs" aria-label="Escolha o tipo de chat">
-   <button type="button" data-chat-tab="public" aria-selected="true">CHAT PÚBLICO</button>
-   <button type="button" data-chat-tab="private" aria-selected="false">CHAT PARTICULAR <span id="privateChatUnread" hidden>0</span></button>
-  </nav>
   <section id="privateChatPanel" hidden>
    <div id="privateChatStatus" role="status">Conectando ao chat particular…</div>
    <form id="privateChatLookupForm">
@@ -7388,12 +7384,10 @@ function connectPrivateChatSocket(){
  };
  ws.onerror=()=>{if(privateChatSocket===ws)$('privateChatStatus').textContent='Falha na conexão particular. Tentando reconectar…'};
 }
-function selectLobbyChatTab(tab){
- const isPrivate=tab==='private';
- $('privateChatPanel').hidden=!isPrivate;$('publicChatPanel').hidden=isPrivate;
- document.querySelectorAll('[data-chat-tab]').forEach(button=>button.setAttribute('aria-selected',String(button.dataset.chatTab===tab)));
- if(isPrivate){connectPrivateChatSocket();$('privateChatPlayerId').focus()}
- else connectPublicLobbyChat();
+function selectLobbyChatTab(){
+ $('privateChatPanel').hidden=true;
+ $('publicChatPanel').hidden=false;
+ connectPublicLobbyChat();
 }
 function connectPublicLobbyChat(){
  if(publicLobbyChatSocket?.readyState===WebSocket.OPEN||publicLobbyChatSocket?.readyState===WebSocket.CONNECTING)return;
@@ -7434,7 +7428,6 @@ function openPublicLobbyChat(){
 }
 $('lobbyChatButton').disabled=false;
 $('lobbyChatButton').onclick=openPublicLobbyChat;
-$('lobbyChatTabs').addEventListener('click',e=>{const button=e.target.closest('[data-chat-tab]');if(button)selectLobbyChatTab(button.dataset.chatTab)});
 $('publicLobbyChatClose').onclick=()=>{$('publicLobbyChat').close()};
 $('publicLobbyChatForm').onsubmit=e=>{
  e.preventDefault();const input=$('publicLobbyChatInput'),value=input.value.trim(),ws=publicLobbyChatSocket;
