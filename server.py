@@ -17,6 +17,25 @@ nickname_by_ticket = {}
 nickname_by_key = {}
 championship_players = {}  # Pontuação e ranking vivem apenas nesta temporada do processo.
 NICKNAME_GRACE_SECONDS = 30
+
+
+def award_championship_result(players, winner):
+    player_ids = [p.player_id for p in players]
+    if (len(set(player_ids)) != len(player_ids)
+            or any(not player_id or player_id not in championship_players for player_id in player_ids)):
+        print("Championship result skipped: missing or duplicate player ID.", flush=True)
+        return
+    for player in players:
+        profile = championship_players[player.player_id]
+        profile["played"] = True
+        if winner == 2:
+            profile["points"] += 1
+            profile["draws"] += 1
+        elif player.team == winner:
+            profile["points"] += 3
+            profile["wins"] += 1
+        else:
+            profile["losses"] += 1
 DEFAULT = dict(goals=0, minutes=5, goalType="small")
 
 
@@ -69,6 +88,7 @@ class Room:
         self.players = []
         self.task = self.proc = None
         self.running = False
+        self.championship_scored = False
         self.pending_moves = {}
         self.input_lock = asyncio.Lock()
         self.move_flush_task = None
@@ -176,7 +196,18 @@ class Room:
             while line := await self.proc.stdout.readline():
                 msg = json.loads(line)
                 p = players[msg['slot']]
-                p.send(base64.b64decode(msg['bytes']) if 'bytes' in msg else msg['text'])
+                if 'bytes' in msg:
+                    packet = base64.b64decode(msg['bytes'])
+                    # Snapshot autoritativo: magic nos bytes 0..3 e vencedor no byte 7.
+                    if (not self.championship_scored and len(packet) >= 32
+                            and packet[:4] == b'TRV3'):
+                        winner = int.from_bytes(packet[7:8], 'little', signed=True)
+                        if winner in (0, 1, 2):
+                            self.championship_scored = True
+                            award_championship_result(players, winner)
+                    p.send(packet)
+                else:
+                    p.send(msg['text'])
         except (RuntimeError, ValueError, OSError, asyncio.TimeoutError) as exc:
             print('Match interrupted:', exc, flush=True)
         finally:
