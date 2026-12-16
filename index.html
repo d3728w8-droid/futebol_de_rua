@@ -470,6 +470,7 @@
  <div id="championshipHead"><h2 id="championshipTitle">🏆 CAMPEONATO · TOP 10</h2><button id="championshipClose" type="button">Voltar</button></div>
  <div id="championshipRanking">
   <p class="championshipMuted">Os jogadores entram na classificação depois de disputarem uma partida online.</p>
+  <div id="championshipTableHead" aria-hidden="true"><span>POSIÇÃO</span><span>JOGADOR</span><span>PONTOS</span></div>
   <div id="championshipTable" aria-live="polite"></div>
   <div id="championshipMine" class="championshipMuted"></div>
  </div>
@@ -483,12 +484,35 @@
  <div id="championshipFoot"><span id="championshipStatus" role="status"></span><button id="championshipRefresh" type="button">Atualizar</button></div>
 </dialog>
 <style>
-#championshipDialog{width:min(620px,94vw);max-height:88vh;overflow:auto;background:#142521;color:#fff8e8;border:1px solid #72918a;border-radius:14px;padding:18px}
+#championshipDialog{width:min(660px,94vw);max-height:88vh;overflow:auto;background:radial-gradient(ellipse at 50% 0%,#29483b 0%,#172b25 48%,#12201c 100%);color:#fff8e8;border:1px solid #d7b96d99;border-radius:16px;padding:clamp(14px,3vw,22px);box-shadow:0 22px 70px #000b}
 #championshipHead,#championshipFoot{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#championshipTable{display:grid;gap:6px;margin:14px 0}
-.championshipRow{display:grid;grid-template-columns:38px 1fr auto;align-items:center;gap:10px;width:100%;text-align:left;padding:10px;border:1px solid #ffffff20;border-radius:8px;background:#20352e;color:inherit}
-.championshipRow:disabled{opacity:.55}
-.championshipRank{color:#e8c66a;font-weight:800}
+#championshipHead{padding-bottom:13px;border-bottom:1px solid #e9c77e55}
+#championshipTitle{margin:0;color:#ffe3a0;font-size:clamp(18px,4vw,25px);font-weight:950;letter-spacing:.025em;text-shadow:0 2px 12px #0008}
+#championshipHead button,#championshipFoot button,#championshipProfileBack{border:1px solid #e9c77e88;background:linear-gradient(180deg,#f4d994,#d5ad58);color:#20251d;font-weight:850;box-shadow:0 3px 0 #8d6a32}
+#championshipHead button:active,#championshipFoot button:active,#championshipProfileBack:active{transform:translateY(2px);box-shadow:0 1px 0 #8d6a32}
+#championshipRanking>.championshipMuted{margin:13px 2px;color:#c9d7cb}
+#championshipTableHead,.championshipRow{display:grid;grid-template-columns:76px minmax(0,1fr) 86px;align-items:center;gap:10px}
+#championshipTableHead{padding:0 14px 7px;color:#c3d1c6;font-size:10px;font-weight:900;letter-spacing:.13em}
+#championshipTableHead span:last-child{text-align:right}
+#championshipTable{display:grid;gap:7px;margin:0 0 14px}
+.championshipRow{position:relative;isolation:isolate;min-width:0;width:100%;text-align:left;padding:10px 14px;border:1px solid #ffffff20;border-radius:9px;background:linear-gradient(105deg,#294238,#20352e 58%,#1b3029);color:inherit;transition:transform .16s ease,border-color .16s ease,filter .16s ease;box-shadow:inset 0 1px #ffffff0b,0 3px 9px #0002}
+.championshipRow:not(:disabled):hover,.championshipRow:not(:disabled):focus-visible{transform:translateY(-2px);border-color:#f2d58c;background:linear-gradient(105deg,#3b5747,#2b4438 58%,#233b31);outline:none;box-shadow:0 5px 16px #0005,0 0 0 1px #e9c77e55}
+.championshipRank{display:inline-flex;align-items:center;justify-content:center;min-width:42px;min-height:30px;border-radius:7px;background:#ffffff0d;color:#e8c66a;font-size:15px;font-weight:950;font-variant-numeric:tabular-nums}
+.championshipRow>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:800;letter-spacing:.02em}
+.championshipRow>b{justify-self:end;min-width:66px;padding:6px 8px;border:1px solid #e9c77e55;border-radius:7px;background:#101b18aa;color:#ffe1a1;text-align:center;font-size:12px;font-weight:950;font-variant-numeric:tabular-nums}
+.championshipRow:nth-child(1){border-color:#e9c77eaa;background:linear-gradient(105deg,#66512b,#3d432f 62%,#24382e);box-shadow:inset 0 1px #fff4,0 5px 15px #0003}
+.championshipRow:nth-child(1) .championshipRank{background:linear-gradient(145deg,#ffe9a8,#c99b42);color:#392b12;box-shadow:0 2px 7px #0004}
+.championshipRow:nth-child(2){border-color:#c9d5d2a0}
+.championshipRow:nth-child(2) .championshipRank{background:linear-gradient(145deg,#f2f5f3,#879b9a);color:#1c2b28}
+.championshipRow:nth-child(3){border-color:#bd875d99}
+.championshipRow:nth-child(3) .championshipRank{background:linear-gradient(145deg,#e8b18b,#9b6245);color:#301b12}
+.championshipRow:disabled{opacity:.48;cursor:default;background:linear-gradient(105deg,#1a2b25,#182720);border-style:dashed;box-shadow:none}
+.championshipRow:disabled .championshipRank{background:#ffffff08;color:#82958a}
+.championshipRow:disabled>b{border-color:#ffffff16;background:#ffffff06;color:#84958a}
+#championshipMine{padding:12px 14px;border:1px solid #e9c77e66;border-radius:9px;background:linear-gradient(100deg,#3b4933,#24392f);color:#ffe4a6;font-weight:750;line-height:1.5}
+#championshipFoot{margin-top:12px;padding-top:12px;border-top:1px solid #e9c77e44}
+#championshipFoot button{min-width:104px}
+#championshipStatus{min-height:1.3em;color:#d6dfd8;font-size:12px}
 #championshipProfile{border:1px solid #d6bd704d;border-radius:10px;padding:14px;margin-top:12px}
 #championshipProfile[hidden]{display:none}
 #championshipStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
@@ -499,7 +523,7 @@
 .championshipVisualSwatch{display:flex;align-items:center;gap:7px;min-width:0;background:#20352e;border-radius:8px;padding:7px;font-size:.8rem}
 .championshipColorChip{width:22px;height:22px;flex:0 0 22px;border:1px solid #ffffff70;border-radius:50%}
 #championshipStatus{min-height:1.3em;color:#d6dfd8}
-@media(max-width:480px){#championshipStats{grid-template-columns:repeat(2,minmax(0,1fr))}.championshipRow{padding:8px;gap:7px}}
+@media(max-width:480px){#championshipStats{grid-template-columns:repeat(2,minmax(0,1fr))}#championshipTableHead,.championshipRow{grid-template-columns:48px minmax(0,1fr) 70px;gap:7px}#championshipTableHead{padding:0 9px 7px;font-size:9px}.championshipRow{padding:8px 9px}.championshipRow>span:nth-child(2){font-size:12px}.championshipRow>b{min-width:58px;padding:5px 5px;font-size:11px}#championshipMine{font-size:12px;padding:10px}}
 #nicknameGate{background:#142521;color:#fff8e8;border:1px solid #72918a;border-radius:14px;padding:22px;width:min(340px,92vw)}
 #nicknameGate::backdrop{background:#07110dc9}
 #nicknameForm{display:grid;gap:12px}#nicknameForm label{font-size:1.2rem;font-weight:700}
