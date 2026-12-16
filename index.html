@@ -386,7 +386,7 @@
   <h3 id="championshipProfileName"></h3>
   <p id="championshipProfileId" class="championshipMuted"></p>
   <div id="championshipStats"></div>
-  <p id="championshipVisualNote" class="championshipMuted">A identidade visual completa será exibida nesta área.</p>
+  <div id="championshipVisualNote" class="championshipMuted"></div>
  </section>
  <div id="championshipFoot"><span id="championshipStatus" role="status"></span><button id="championshipRefresh" type="button">Atualizar</button></div>
 </dialog>
@@ -403,6 +403,9 @@
 .championshipStat{background:#20352e;border-radius:8px;padding:9px;text-align:center}
 .championshipStat b{display:block;font-size:1.25rem}
 .championshipMuted{color:#b8c8bd;font-size:.88rem}
+.championshipVisualGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.championshipVisualSwatch{display:flex;align-items:center;gap:7px;min-width:0;background:#20352e;border-radius:8px;padding:7px;font-size:.8rem}
+.championshipColorChip{width:22px;height:22px;flex:0 0 22px;border:1px solid #ffffff70;border-radius:50%}
 #championshipStatus{min-height:1.3em;color:#d6dfd8}
 @media(max-width:480px){#championshipStats{grid-template-columns:repeat(2,minmax(0,1fr))}.championshipRow{padding:8px;gap:7px}}
 #nicknameGate{background:#142521;color:#fff8e8;border:1px solid #72918a;border-radius:14px;padding:22px;width:min(340px,92vw)}
@@ -6779,8 +6782,8 @@ function getStablePlayerId(){
 }
 nickname.playerId=getStablePlayerId();
 const championshipDialog=$('championshipDialog');
-function showChampionshipProfile(player){
- $('championshipRanking').hidden=true;$('championshipProfile').hidden=false;
+let championshipRefreshTimer=null,championshipProfileId=null;
+function renderChampionshipProfile(player){
  $('championshipProfileName').textContent=player.name||'Jogador';
  $('championshipProfileId').textContent='ID: '+player.id;
  $('championshipStats').replaceChildren();
@@ -6790,7 +6793,35 @@ function showChampionshipProfile(player){
   const caption=document.createElement('span');caption.textContent=label;
   item.append(strong,caption);$('championshipStats').append(item);
  }
- $('championshipVisualNote').textContent='A aparência e o uniforme deste jogador serão mostrados aqui na etapa de identidade visual.';
+ const visual=player.visual||{},appearance=visual.appearance||{},uniform=visual.uniform||{};
+ const area=$('championshipVisualNote');area.replaceChildren();
+ const heading=document.createElement('p');heading.className='championshipMuted';heading.textContent='IDENTIDADE VISUAL';area.append(heading);
+ const grid=document.createElement('div');grid.className='championshipVisualGrid';
+ const swatches=[
+  ['Pele',appearance.skin],['Cabelo',appearance.hc],['Camisa',uniform.c1],
+  ['Detalhe do uniforme',uniform.c2],['Meias',uniform.sockColor],['Chuteiras',uniform.boot]
+ ];
+ for(const [label,color] of swatches){
+  if(!color)continue;
+  const item=document.createElement('div');item.className='championshipVisualSwatch';
+  const chip=document.createElement('span');chip.className='championshipColorChip';chip.style.backgroundColor=color;
+  const caption=document.createElement('span');caption.textContent=label;
+  item.append(chip,caption);grid.append(item);
+ }
+ area.append(grid);
+ const details=document.createElement('p');details.className='championshipMuted';
+ const hair={0:'Baixinho',2:'Moicano',5:'Topete',8:'Cacheado'};
+ const parts=[];
+ if(hair[appearance.hs])parts.push('Cabelo: '+hair[appearance.hs]);
+ if(Number.isInteger(uniform.number))parts.push('Número: '+uniform.number);
+ if(Number.isInteger(uniform.p))parts.push('Estampa da camisa: '+uniform.p);
+ details.textContent=parts.length?parts.join(' · '):'';
+ if(parts.length)area.append(details);
+}
+function showChampionshipProfile(player){
+ championshipProfileId=player.id;
+ $('championshipRanking').hidden=true;$('championshipProfile').hidden=false;
+ renderChampionshipProfile(player);
 }
 async function refreshChampionship(){
  const status=$('championshipStatus'),table=$('championshipTable');
@@ -6810,13 +6841,25 @@ async function refreshChampionship(){
   }
   const me=data.me;
   $('championshipMine').textContent=me?'Seu ID: '+me.id+' · Seus pontos: '+me.points+' · '+(data.needed===null?'A classificação ainda está sendo formada.':data.needed===0?'Você está no TOP 10.':'Faltam '+data.needed+' pontos para ultrapassar o 10º colocado.'):'Seu ID: '+nickname.playerId+' · Seus pontos: 0 · Você ainda não disputou uma partida online.';
+  if(!$('championshipProfile').hidden&&championshipProfileId){
+   const current=data.top10.find(player=>player.id===championshipProfileId);
+   if(current)renderChampionshipProfile(current);
+  }
   status.textContent='Classificação atualizada.';
  }catch(error){status.textContent='Não foi possível carregar o campeonato. Entre no jogo online e tente novamente.';}
 }
-$('lobbyChampionship').onclick=()=>{ $('championshipRanking').hidden=false;$('championshipProfile').hidden=true;championshipDialog.showModal();refreshChampionship(); };
+function stopChampionshipAutoRefresh(){
+ if(championshipRefreshTimer!==null){clearInterval(championshipRefreshTimer);championshipRefreshTimer=null;}
+}
+$('lobbyChampionship').onclick=()=>{
+ $('championshipRanking').hidden=false;$('championshipProfile').hidden=true;championshipProfileId=null;
+ championshipDialog.showModal();refreshChampionship();stopChampionshipAutoRefresh();
+ championshipRefreshTimer=setInterval(()=>{if(championshipDialog.open)refreshChampionship();else stopChampionshipAutoRefresh();},5000);
+};
 $('championshipClose').onclick=()=>championshipDialog.close();
+championshipDialog.addEventListener('close',stopChampionshipAutoRefresh);
 $('championshipRefresh').onclick=refreshChampionship;
-$('championshipProfileBack').onclick=()=>{ $('championshipProfile').hidden=true;$('championshipRanking').hidden=false; };
+$('championshipProfileBack').onclick=()=>{championshipProfileId=null;$('championshipProfile').hidden=true;$('championshipRanking').hidden=false;};
 function openNicknameGate(){
  const gate=$('nicknameGate');
  if(!gate.open)gate.showModal();
