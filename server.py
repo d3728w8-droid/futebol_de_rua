@@ -24,7 +24,7 @@ def award_championship_result(players, winner):
     if (len(set(player_ids)) != len(player_ids)
             or any(not player_id or player_id not in championship_players for player_id in player_ids)):
         print("Championship result skipped: missing or duplicate player ID.", flush=True)
-        return
+        return False
     for player in players:
         profile = championship_players[player.player_id]
         profile["played"] = True
@@ -36,6 +36,7 @@ def award_championship_result(players, winner):
             profile["wins"] += 1
         else:
             profile["losses"] += 1
+    return True
 DEFAULT = dict(goals=0, minutes=5, goalType="small")
 
 
@@ -203,8 +204,7 @@ class Room:
                             and packet[:4] == b'TRV3'):
                         winner = int.from_bytes(packet[7:8], 'little', signed=True)
                         if winner in (0, 1, 2):
-                            self.championship_scored = True
-                            award_championship_result(players, winner)
+                            self.championship_scored = award_championship_result(players, winner)
                     p.send(packet)
                 else:
                     p.send(msg['text'])
@@ -414,6 +414,13 @@ async def play(request):
             if room.running and any(player.nickname_ticket == ticket for player in room.players)), None)
         resumed_player = next((player for player in resumed_room.players
             if player.nickname_ticket == ticket), None) if resumed_room else None
+        # One permanent ID can occupy only one active online slot, even with different nicknames/tabs.
+        duplicate_id = any(
+            player.player_id == p.player_id and player.nickname_ticket != ticket
+            for room in rooms.values() for player in room.players
+        )
+        if duplicate_id:
+            raise ValueError("Este ID já está participando de outra partida online. Use apenas uma aba por jogador.")
         if resumed_player is not None:
             p = resumed_player
             p.disconnected = False
@@ -477,7 +484,8 @@ async def play(request):
 async def championship(request):
     player_id = request.query.get("id", "")
     eligible = [p for p in championship_players.values() if p.get("played")]
-    eligible.sort(key=lambda p: (p.get("points", 0), p.get("wins", 0), p.get("name", "").casefold()), reverse=True)
+    eligible.sort(key=lambda p: p.get("name", "").casefold())
+    eligible.sort(key=lambda p: (p.get("points", 0), p.get("wins", 0)), reverse=True)
     top10 = eligible[:10]
     me = championship_players.get(player_id)
     threshold = top10[9]["points"] if len(top10) == 10 else None
