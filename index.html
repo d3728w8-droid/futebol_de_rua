@@ -5234,7 +5234,9 @@ function setupControlHub(){
  const panel=$('controlHubPanel'),open=$('openControlHub'),save=$('controlHubSave'),reset=$('controlHubReset'),cancel=$('controlHubCancel');
  const ids=['mobileAction','mobileRun','mobileCombat','mobilePass','mobileStick'];
  const storageKey='street.mobileControlLayout.v1';
+ const wasPlaying=document.body.classList.contains('mobilePlaying');document.body.classList.add('mobilePlaying');
  const defaults=new Map(ids.map(id=>{const el=$(id);const r=el.getBoundingClientRect();return [id,{x:r.left/Math.max(1,innerWidth),y:r.top/Math.max(1,innerHeight)}]}));
+ if(!wasPlaying)document.body.classList.remove('mobilePlaying');
  let before=null,drag=null;
  const read=()=>{try{const value=JSON.parse(localStorage.getItem(storageKey)||'{}');return value&&typeof value==='object'?value:{}}catch{return {}}};
  function place(id,pos){
@@ -5268,7 +5270,7 @@ function setupControlHub(){
   const finish=e=>{if(drag?.id===id&&drag.pointer===e.pointerId){e.preventDefault();e.stopImmediatePropagation();drag=null;}};
   el.addEventListener('pointerup',finish,true);el.addEventListener('pointercancel',finish,true);el.addEventListener('lostpointercapture',finish,true);
  }
- open?.addEventListener('click',()=>{if(match){$('keyboardGuide').close();}begin();});
+ open?.addEventListener('click',()=>{$('keyboardGuide').close();begin();});
  save?.addEventListener('click',()=>{try{localStorage.setItem(storageKey,JSON.stringify(snapshot()));}catch{}close(false);});
  reset?.addEventListener('click',()=>{const layout={};for(const [id,pos] of defaults)layout[id]=pos;apply(layout);});
  cancel?.addEventListener('click',()=>close(true));
