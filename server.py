@@ -15,6 +15,7 @@ rooms = {}
 # Apelidos ficam reservados por ticket, nunca por uma variável local do navegador.
 nickname_by_ticket = {}
 public_lobby_chat_connections = {}
+private_chat_connections = {}
 nickname_by_key = {}
 championship_players = {}  # Pontuação e ranking vivem apenas nesta temporada do processo.
 NICKNAME_GRACE_SECONDS = 30
@@ -558,6 +559,82 @@ async def public_lobby_chat(request):
     return ws
 
 
+async def private_lobby_chat(request):
+    ws = web.WebSocketResponse(heartbeat=20, max_msg_size=2048)
+    await ws.prepare(request)
+    identity = None
+    try:
+        first = await asyncio.wait_for(ws.receive_json(), 12)
+        ticket = first.get("ticket") if isinstance(first, dict) else None
+        identity = nickname_by_ticket.get(ticket) if isinstance(ticket, str) else None
+        if identity is None or identity.get("ws") is None or identity["ws"].closed:
+            await ws.send_json({"type": "error", "message": "Confirme seu apelido para usar o chat particular."})
+            return ws
+        private_chat_connections[ws] = identity
+        await ws.send_json({"type": "ready"})
+        async for msg in ws:
+            if msg.type != WSMsgType.TEXT:
+                if msg.type in (WSMsgType.ERROR, WSMsgType.CLOSE, WSMsgType.CLOSED):
+                    break
+                continue
+            try:
+                data = json.loads(msg.data)
+            except ValueError:
+                continue
+            if not isinstance(data, dict):
+                continue
+            if identity.get("ws") is None or identity["ws"].closed:
+                await ws.send_json({"type": "error", "message": "Sua conexão de apelido foi encerrada."})
+                break
+            action = data.get("type")
+            target_id = data.get("playerId")
+            if not isinstance(target_id, str) or len(target_id) != 9 or not target_id.isdigit():
+                await ws.send_json({"type": "error", "message": "Informe um ID válido com 9 números."})
+                continue
+            if target_id == identity.get("player_id"):
+                await ws.send_json({"type": "lookup_result", "found": False, "message": "Esse é o seu próprio ID."})
+                continue
+            target = next((record for record in nickname_by_ticket.values()
+                if record.get("player_id") == target_id
+                and record.get("ws") is not None and not record["ws"].closed), None)
+            if action == "lookup":
+                if target is None:
+                    await ws.send_json({"type": "lookup_result", "found": False,
+                        "message": "Não encontramos esse jogador online. Confira o ID."})
+                else:
+                    await ws.send_json({"type": "lookup_result", "found": True,
+                        "playerId": target_id, "name": target.get("name", "Jogador")})
+                continue
+            if action != "send":
+                continue
+            if target is None:
+                await ws.send_json({"type": "error", "message": "Esse jogador não está online no momento."})
+                continue
+            message = data.get("text")
+            if not isinstance(message, str):
+                continue
+            message = " ".join(message.split())[:240]
+            if not message:
+                continue
+            sender_payload = {"type": "private_sent", "from": identity.get("player_id"),
+                "to": target_id, "name": identity.get("name", "Jogador"), "text": message}
+            recipient_payload = {"type": "private_message", "from": identity.get("player_id"),
+                "name": identity.get("name", "Jogador"), "text": message}
+            await ws.send_json(sender_payload)
+            for private_ws, private_identity in list(private_chat_connections.items()):
+                if private_identity is target and not private_ws.closed:
+                    try:
+                        await private_ws.send_json(recipient_payload)
+                    except (ConnectionError, RuntimeError):
+                        pass
+    except (asyncio.TimeoutError, TypeError):
+        if not ws.closed:
+            await ws.send_json({"type": "error", "message": "Não foi possível conectar ao chat particular."})
+    finally:
+        private_chat_connections.pop(ws, None)
+    return ws
+
+
 async def championship(request):
     player_id = request.query.get("id", "")
     eligible = [p for p in championship_players.values() if p.get("played")]
@@ -585,6 +662,7 @@ app.router.add_get('/',index)
 app.router.add_get('/campeonato',championship)
 app.router.add_get('/jogar',play)
 app.router.add_get('/chat-publico',public_lobby_chat)
+app.router.add_get('/chat-privado',private_lobby_chat)
 app.router.add_get('/apelido',claim_nickname)
 if __name__ == '__main__':
     web.run_app(app, port=int(os.environ.get('PORT',10000)))
