@@ -7299,9 +7299,14 @@ function appendPublicLobbyChatMessage(message){
 }
 function openPublicLobbyChat(){
  const dialog=$('publicLobbyChat');
- if(!nickname.ticket||nickname.socket?.readyState!==1){openNicknameGate();return}
- if(!dialog.open)dialog.showModal();
+ if(!dialog.open){try{dialog.showModal()}catch(e){dialog.setAttribute('open','')}}
  $('publicLobbyChatMessages').replaceChildren();
+ $('publicLobbyChatSend').disabled=true;
+ closePublicLobbyChatSocket();
+ if(!nickname.ticket||nickname.socket?.readyState!==1){
+  $('publicLobbyChatStatus').textContent='Para conversar, entre com seu apelido online.';
+  return;
+ }
  $('publicLobbyChatStatus').textContent='Conectando ao chat…';
  $('publicLobbyChatSend').disabled=true;
  closePublicLobbyChatSocket();
@@ -7460,30 +7465,7 @@ else requestAnimationFrame(frame);
 </script>
 </html>
 
-<script>
-/* Reforço independente para garantir que o botão do lobby abra o chat. */
-(function(){
- const bindLobbyChat=()=>{
-  const button=document.getElementById('lobbyChatButton');
-  if(!button)return;
-  button.disabled=false;
-  button.addEventListener('click',()=>{
-   const dialog=document.getElementById('publicLobbyChat');
-   if(dialog && !dialog.open){
-    try{dialog.showModal()}catch(e){}
-   }
-   if(typeof openPublicLobbyChat==='function'){
-    try{openPublicLobbyChat()}catch(e){
-     const status=document.getElementById('publicLobbyChatStatus');
-     if(status)status.textContent='Não foi possível iniciar o chat. Confira seu apelido e tente novamente.';
-    }
-   }
-  });
- };
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindLobbyChat,{once:true});
- else bindLobbyChat();
-})();
-</script>
+
 
 <script>
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
