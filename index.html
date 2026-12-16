@@ -2129,7 +2129,7 @@ const plaster=texture(256,(x,s)=>{x.fillStyle='#fff';x.fillRect(0,0,s,s);for(let
 const mats={road:new T.MeshStandardMaterial({map:asphalt,roughness:1}),concrete:new T.MeshStandardMaterial({map:concrete,roughness:1}),brick:new T.MeshStandardMaterial({map:bricks,roughness:1}),metal:new T.MeshStandardMaterial({color:0x555d5b,roughness:.7,metalness:.3}),dark:new T.MeshStandardMaterial({color:0x233333,roughness:.8}),glass:new T.MeshStandardMaterial({color:0x35545a,roughness:.28,metalness:.25}),roof:new T.MeshStandardMaterial({color:0xa95a3b,roughness:.98}),white:new T.MeshStandardMaterial({color:0xded9bd,roughness:.85})};
 const courtTiles=texture(512,(ctx,size)=>{
  // Pintura terracota lisa: três placas quadradas na largura da quadra.
- ctx.fillStyle='#c87545';ctx.fillRect(0,0,size,size);
+ ctx.fillStyle='#c65d45';ctx.fillRect(0,0,size,size);
  const cols=3,rows=8,tileW=size/cols,tileH=size/rows;
  for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
   const x=col*tileW,y=row*tileH;
