@@ -2128,12 +2128,12 @@ const bricks=texture(256,(x,s)=>{x.fillStyle='#8a543d';x.fillRect(0,0,s,s);for(l
 const plaster=texture(256,(x,s)=>{x.fillStyle='#fff';x.fillRect(0,0,s,s);for(let i=0;i<14000;i++){x.fillStyle=`rgba(80,70,50,${rand()*.06})`;x.fillRect(rand()*s,rand()*s,1,2)}},2);
 const mats={road:new T.MeshStandardMaterial({map:asphalt,roughness:1}),concrete:new T.MeshStandardMaterial({map:concrete,roughness:1}),brick:new T.MeshStandardMaterial({map:bricks,roughness:1}),metal:new T.MeshStandardMaterial({color:0x555d5b,roughness:.7,metalness:.3}),dark:new T.MeshStandardMaterial({color:0x233333,roughness:.8}),glass:new T.MeshStandardMaterial({color:0x35545a,roughness:.28,metalness:.25}),roof:new T.MeshStandardMaterial({color:0xa95a3b,roughness:.98}),white:new T.MeshStandardMaterial({color:0xded9bd,roughness:.85})};
 const courtTiles=texture(512,(ctx,size)=>{
- // Pintura terracota lisa: três placas quadradas na largura da quadra.
- ctx.fillStyle='#b6533d';ctx.fillRect(0,0,size,size);
+ // Pintura terracota lisa e uniforme, com três placas quadradas na largura da quadra.
+ ctx.fillStyle='#a94b37';ctx.fillRect(0,0,size,size);
  const cols=3,rows=8,tileW=size/cols,tileH=size/rows;
  for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
   const x=col*tileW,y=row*tileH;
-  // Variação tonal quase imperceptível, sem granulação ou relevo de cimento.
+  // Acabamento de tinta uniforme: variação mínima, sem granulação ou aparência de cimento.
   ctx.fillStyle=((row+col)%2===0)?'rgba(255,220,195,.018)':'rgba(75,38,27,.018)';
   ctx.fillRect(x+1,y+1,tileW-2,tileH-2);
  }
