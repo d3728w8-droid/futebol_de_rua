@@ -2123,6 +2123,22 @@ const concrete=texture(256,(x,s)=>{x.fillStyle='#aaa89b';x.fillRect(0,0,s,s);for
 const bricks=texture(256,(x,s)=>{x.fillStyle='#8a543d';x.fillRect(0,0,s,s);for(let row=0;row<8;row++)for(let col=-1;col<5;col++){x.fillStyle=['#a66346','#b5704f','#915239','#a35d41'][Math.floor(rand()*4)];x.fillRect(col*64+(row%2)*32+2,row*32+2,60,28);x.strokeStyle='rgba(39,25,15,.13)';x.strokeRect(col*64+(row%2)*32+4,row*32+5,55,22)}},2);
 const plaster=texture(256,(x,s)=>{x.fillStyle='#fff';x.fillRect(0,0,s,s);for(let i=0;i<14000;i++){x.fillStyle=`rgba(80,70,50,${rand()*.06})`;x.fillRect(rand()*s,rand()*s,1,2)}},2);
 const mats={road:new T.MeshStandardMaterial({map:asphalt,roughness:1}),concrete:new T.MeshStandardMaterial({map:concrete,roughness:1}),brick:new T.MeshStandardMaterial({map:bricks,roughness:1}),metal:new T.MeshStandardMaterial({color:0x555d5b,roughness:.7,metalness:.3}),dark:new T.MeshStandardMaterial({color:0x233333,roughness:.8}),glass:new T.MeshStandardMaterial({color:0x35545a,roughness:.28,metalness:.25}),roof:new T.MeshStandardMaterial({color:0xa95a3b,roughness:.98}),white:new T.MeshStandardMaterial({color:0xded9bd,roughness:.85})};
+const courtTiles=texture(512,(ctx,size)=>{
+ ctx.fillStyle='#a75d43';ctx.fillRect(0,0,size,size);
+ const cols=4,rows=8,tileW=size/cols,tileH=size/rows;
+ const tones=['#a85f45','#ad6549','#a35a41','#b0694c','#a96046','#a45b42'];
+ for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+  const x=col*tileW,y=row*tileH;
+  ctx.fillStyle=tones[(row*3+col*5)%tones.length];ctx.fillRect(x+2,y+2,tileW-4,tileH-4);
+  ctx.fillStyle='rgba(61,35,25,.38)';ctx.fillRect(x,y,tileW,2);ctx.fillRect(x,y,2,tileH);
+  ctx.fillStyle='rgba(239,174,133,.20)';ctx.fillRect(x+3,y+3,tileW-6,1);ctx.fillRect(x+3,y+3,1,tileH-6);
+ }
+ for(let i=0;i<9000;i++){
+  const shade=Math.random()>.5?'rgba(70,42,31,.055)':'rgba(255,213,180,.045)';
+  ctx.fillStyle=shade;ctx.fillRect(Math.random()*size,Math.random()*size,1+Math.random()*2,1+Math.random()*2);
+ }
+});
+courtTiles.repeat.set(1,2.55);
 const mobileGraphics=(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)
  || /Android|iPhone|iPad|iPod/i.test(globalThis.navigator?.userAgent||'');
 function useLightGraphics(){return mobileGraphics||!!match?.duelTouch;}
@@ -3061,7 +3077,8 @@ plaza.name='Praca_da_Quadra';
 world.add(plaza);
 const asphaltWidth=13.7,asphaltLength=35.2,walkWidth=1.1;
 const plazaAsphalt=box(asphaltWidth,.16,asphaltLength,0,-.11,0,mats.road,plaza);
-plazaAsphalt.name='Asfalto_Continuo';
+plazaAsphalt.material=new T.MeshStandardMaterial({map:courtTiles,roughness:.96});
+plazaAsphalt.name='Piso_Terracota_Com_Placas';
 plazaAsphalt.castShadow=false;
 for(const side of [-1,1]){
  const sideWalk=box(walkWidth,.14,asphaltLength+2*walkWidth,side*(asphaltWidth+walkWidth)/2,-.07,0,mats.concrete,plaza);
