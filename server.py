@@ -478,6 +478,15 @@ async def play(request):
                 r.publish()
             elif kind == 'started' and p.slot is not None:
                 p.ready = True
+            elif kind == 'chat' and r.running:
+                message = m.get('text')
+                if isinstance(message, str):
+                    message = " ".join(message.split())[:240]
+                    if message:
+                        payload = json.dumps(dict(type="game_chat", name=p.nickname, text=message))
+                        for recipient in list(r.players):
+                            if not recipient.disconnected and recipient.ws is not None and not recipient.ws.closed:
+                                recipient.send(payload)
             elif r.running and kind in ('move','action','syncInput','resync'):
                 await r.input(dict(slot=p.slot,text=msg.data))
     except (ValueError,TypeError,asyncio.TimeoutError) as exc:
