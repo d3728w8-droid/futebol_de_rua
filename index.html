@@ -5095,10 +5095,9 @@ function updateMiniMap(){
  line(X(0),Z(-halfW),X(0),Z(halfW));
  ctx.beginPath();ctx.arc(X(0),Z(0),Math.min(pw/(halfD*2),ph/(halfW*2))*2.15,0,Math.PI*2);ctx.stroke();
  for(const side of [-1,1]){
-  const x1=side===-1?-halfW:halfW-4.1,x2=side===-1?-halfW+4.1:halfW;
-  ctx.strokeRect(X(side===-1?-halfD:-halfD+0),Z(x1), (4.1/(halfD*2))*pw, Z(x2)-Z(x1));
-  const g1=side===-1?-halfW:halfW-1.35,g2=side===-1?-halfW+1.35:halfW;
-  ctx.strokeRect(X(side===-1?-halfD:-halfD),Z(g1),(1.35/(halfD*2))*pw,Z(g2)-Z(g1));
+  const end=side*halfD,boxStart=end-side*4.1,goalStart=end-side*1.35;
+  ctx.strokeRect(X(Math.min(end,boxStart)),Z(-3.4),Math.abs(X(end)-X(boxStart)),Z(3.4)-Z(-3.4));
+  ctx.strokeRect(X(Math.min(end,goalStart)),Z(-1.55),Math.abs(X(end)-X(goalStart)),Z(1.55)-Z(-1.55));
  }
  for(const a of match.actors){
   const p=a.rig.g.position,r=a===match.controlled||match.online&&a===match.actors[match.online.localSlot]?3.2:2.6;
