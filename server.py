@@ -15,6 +15,7 @@ rooms = {}
 # Apelidos ficam reservados por ticket, nunca por uma variável local do navegador.
 nickname_by_ticket = {}
 nickname_by_key = {}
+championship_players = {}  # Pontuação e ranking vivem apenas nesta temporada do processo.
 NICKNAME_GRACE_SECONDS = 30
 DEFAULT = dict(goals=0, minutes=5, goalType="small")
 
@@ -31,6 +32,7 @@ class Player:
         self.ready = False
         self.nickname = ""
         self.nickname_ticket = ""
+        self.player_id = ""
         self.start_message = None
         self.writer_task = None
         self.disconnected = False
@@ -216,6 +218,9 @@ async def claim_nickname(request):
         if not isinstance(message, dict):
             raise ValueError("Pedido de apelido inválido.")
         name = normalize_nickname(message.get("name"))
+        player_id = message.get("playerId")
+        if not isinstance(player_id, str) or len(player_id) != 36 or any(c not in "0123456789abcdef-" for c in player_id.lower()):
+            raise ValueError("Identificador do jogador inválido. Recarregue o jogo.")
         key = nickname_key(name)
         prune_nicknames()
         ticket = message.get("ticket")
@@ -248,7 +253,16 @@ async def claim_nickname(request):
         nickname_by_key[key] = record
         if previous is not None and previous is not ws and not previous.closed:
             await previous.close()
-        await ws.send_json({"name": record["name"], "ticket": record["ticket"]})
+        record["player_id"] = player_id
+        visual = clean_visual(message.get("visual"))
+        profile = championship_players.setdefault(player_id, {
+            "id": player_id, "name": record["name"], "points": 0,
+            "wins": 0, "losses": 0, "draws": 0, "played": False,
+            "visual": visual, "created_at": time.time()
+        })
+        profile["name"] = record["name"]
+        profile["visual"] = visual
+        await ws.send_json({"name": record["name"], "ticket": record["ticket"], "playerId": player_id})
         async for msg in ws:
             if msg.type == WSMsgType.TEXT and msg.data.strip().lower() == "leave":
                 if nickname_by_ticket.get(record["ticket"]) is record:
@@ -357,7 +371,11 @@ async def play(request):
             raise ValueError("Esse apelido já está conectado a uma partida.")
         p.nickname = identity["name"]
         p.nickname_ticket = ticket
+        p.player_id = identity.get("player_id", "")
         p.visual = clean_visual(first.get("visual"))
+        if p.player_id in championship_players:
+            championship_players[p.player_id]["visual"] = p.visual
+            championship_players[p.player_id]["name"] = p.nickname
         identity["game_ws"] = ws
 
         # Reattach the same player/slot if this ticket reconnects during a live match.
@@ -425,12 +443,30 @@ async def play(request):
     return ws
 
 
+async def championship(request):
+    player_id = request.query.get("id", "")
+    eligible = [p for p in championship_players.values() if p.get("played")]
+    eligible.sort(key=lambda p: (p.get("points", 0), p.get("wins", 0), p.get("name", "").casefold()), reverse=True)
+    top10 = eligible[:10]
+    me = championship_players.get(player_id)
+    threshold = top10[9]["points"] if len(top10) == 10 else None
+    needed = None if me is None or threshold is None else (0 if any(p["id"] == player_id for p in top10) else max(0, threshold - me.get("points", 0) + 1))
+    def public_profile(p):
+        return {"id": p["id"], "name": p["name"], "points": p["points"],
+                "wins": p["wins"], "losses": p["losses"], "draws": p["draws"],
+                "visual": p.get("visual", {})}
+    return web.json_response({"top10": [public_profile(p) for p in top10],
+        "me": public_profile(me) if me else None, "threshold": threshold,
+        "needed": needed, "capacity": 10})
+
+
 async def index(request):
     return web.FileResponse(ROOT/'index.html')
 
 
 app = web.Application()
 app.router.add_get('/',index)
+app.router.add_get('/campeonato',championship)
 app.router.add_get('/jogar',play)
 app.router.add_get('/apelido',claim_nickname)
 if __name__ == '__main__':
