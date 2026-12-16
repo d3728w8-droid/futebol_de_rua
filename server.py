@@ -336,6 +336,9 @@ def clean_visual(value):
         clean_uniform["p"] = pattern
     if valid_color(uniform.get("sockColor")):
         clean_uniform["sockColor"] = uniform["sockColor"]
+    number = uniform.get("number")
+    if type(number) is int and 0 <= number <= 99:
+        clean_uniform["number"] = number
     for key in ("top", "bottom", "footwear"):
         item = uniform.get(key)
         if isinstance(item, str) and 1 <= len(item) <= 20 and all(c.islower() or c == "-" for c in item):
