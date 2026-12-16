@@ -5056,18 +5056,18 @@ function followMatchBall(dt){
  const player=(match.online?match.actors[match.online.localSlot]:match.controlled).rig.g.position,ball=football.position,side=match.viewTeam??match.controlled.team;
  yaw=side===1?Math.PI:0;
  const other=match.local&&!match.online?match.actors[1].rig.g.position:null;
- const focus=other?runtimeScratch.focus.copy(player).lerp(other,.5).lerp(ball,.24):runtimeScratch.focus.copy(player).lerp(ball,.52);focus.y=Math.max(.45,Math.min(2.2,ball.y*.35+.35));
+ const focus=other?runtimeScratch.focus.copy(player).lerp(other,.35).lerp(ball,.16):runtimeScratch.focus.copy(player).lerp(ball,.28);focus.y=Math.max(.45,Math.min(2.2,ball.y*.25+.35));
  target.lerp(focus,1-Math.exp(-dt*6));
  const slope=Math.max(.50,Math.min(1.15,pitch)),tan=Math.tan(camera.fov*Math.PI/360),aspect=Math.max(.5,camera.aspect||innerWidth/innerHeight);
  const halfWidth=Math.abs(ball.x-player.x)*.52+2.4,halfHeight=Math.abs(ball.z-player.z)*.52*Math.sin(slope)+Math.max(0,ball.y-player.y)*.55+2.4;
  if(other){
   const width=Math.max(Math.abs(player.x-focus.x),Math.abs(other.x-focus.x),Math.abs(ball.x-focus.x))+2;
   const depth=Math.max(Math.abs(player.z-focus.z),Math.abs(other.z-focus.z),Math.abs(ball.z-focus.z))*Math.sin(slope)+2;
-  const desired=T.MathUtils.clamp(Math.max(width/(tan*aspect),depth/tan)*1.12,19,34);
+  const desired=T.MathUtils.clamp(Math.max(width/(tan*aspect),depth/tan)*1.04,18,32);
   distance+=(desired-distance)*(1-Math.exp(-dt*5));
   return;
  }
- const fit=Math.max(18,halfWidth/(tan*aspect),halfHeight/tan)*1.10,desired=Math.max(16,Math.min(48,fit+(match.cameraZoom||0)));
+ const fit=Math.max(17,halfWidth/(tan*aspect),halfHeight/tan)*1.02,desired=Math.max(15,Math.min(45,fit+(match.cameraZoom||0)));
  distance+=(desired-distance)*(1-Math.exp(-dt*(desired>distance?5:2.5)));
 }
 
