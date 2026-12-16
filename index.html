@@ -7399,7 +7399,7 @@ function connectPublicLobbyChat(){
  ws.onmessage=e=>{
   if(publicLobbyChatSocket!==ws)return;
   const m=JSON.parse(e.data);
-  if(m.type==='ready'){$('publicLobbyChatStatus').textContent='Você está no chat público do lobby.';$('publicLobbyChatSend').disabled=false;return}
+  if(m.type==='ready'){$('publicLobbyChatMessages').replaceChildren();$('publicLobbyChatStatus').textContent='Você está no chat público do lobby.';$('publicLobbyChatSend').disabled=false;return}
   if(m.type==='chat')appendPublicLobbyChatMessage(m);
   if(m.type==='error')$('publicLobbyChatStatus').textContent=m.message||'Não foi possível entrar no chat.';
  };
