@@ -12,7 +12,7 @@
 #gameChatButton svg{width:23px;height:23px}
 #gameChatButton[hidden]{display:none!important}
 #gameChatButton:hover,#gameChatButton:focus-visible{background:#293832;border-color:#e9c77e;color:#ffe1a1}
-#gameChatFeed{position:fixed;z-index:46;top:max(68px,calc(env(safe-area-inset-top) + 58px));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;width:min(90vw,520px);max-height:30vh;overflow:hidden;pointer-events:none;text-align:center}
+#gameChatFeed{position:fixed;z-index:46;top:max(68px,calc(env(safe-area-inset-top) + 58px));left:50%;transform:translateX(-50%);display:flex;flex-direction:column-reverse;align-items:center;gap:4px;width:min(90vw,520px);max-height:30vh;overflow:hidden;pointer-events:none;text-align:center}
 #gameChatFeed[hidden]{display:none}
 .gameChatFeedMessage{max-width:100%;padding:2px 5px;color:#fff8e8;font:700 13px/1.35 system-ui,sans-serif;text-shadow:0 2px 5px #000,0 0 9px #000;overflow-wrap:anywhere;animation:gameChatMessageLife 3s ease-out forwards}
 @keyframes gameChatMessageLife{0%{opacity:0;transform:translateY(9px)}10%,72%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-10px)}}
@@ -5738,6 +5738,7 @@ function closeOnlineRoom(reason='leave'){
  $('gameChatButton').hidden=true;
  $('gameChatFeed').hidden=true;
  $('gameChatFeed').replaceChildren();
+ $('publicLobbyChatTitle').textContent='Conversas';
  if(!session)return;
  stopOnlineClock(session);clearTimeout(session.timeout);clearTimeout(session.startTimer);
  signalOnline(session,{type:'bye',reason});
@@ -7371,7 +7372,7 @@ function showGameChatFeedMessage(message){
  const feed=$('gameChatFeed'),line=document.createElement('div');
  line.className='gameChatFeedMessage';
  line.textContent=(message.name||'Jogador')+': '+(message.text||'');
- feed.append(line);
+ feed.prepend(line);
  setTimeout(()=>line.remove(),3000);
  while(feed.children.length>8)feed.firstElementChild.remove();
 }
