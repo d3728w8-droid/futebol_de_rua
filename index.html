@@ -2244,8 +2244,8 @@ window.NetTestAvatar={rainbowContact,prepareRainbow,rainbow:applyRainbow,gaze:ap
 <style>
 #lobbyChatButton:not(:disabled){cursor:pointer}
 #lobbyChatButton:not(:disabled):hover{filter:brightness(1.12);transform:translateY(-1px)}
-#publicLobbyChat{width:min(520px,calc(100vw - 24px));max-height:min(680px,calc(100dvh - 28px));padding:0;color:#fff8e8;background:#142521;border:1px solid #e9c77e;border-radius:13px;box-shadow:0 18px 55px #000b}
-#publicLobbyChat::backdrop{background:#07110dcc}
+#publicLobbyChat{position:fixed;inset:70px 16px auto auto;margin:0;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 86px);padding:0;color:#fff8e8;background:#142521;border:1px solid #e9c77e;border-radius:13px;box-shadow:0 18px 55px #000b;z-index:1000}
+#publicLobbyChat::backdrop{background:transparent}
 #publicLobbyChatInner{display:flex;flex-direction:column;min-height:380px;max-height:min(680px,calc(100dvh - 28px))}
 #publicLobbyChatHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid #ffffff22}
 #publicLobbyChatHead h2{margin:0;color:#ffe1a1;font-size:19px}
@@ -2260,18 +2260,55 @@ window.NetTestAvatar={rainbowContact,prepareRainbow,rainbow:applyRainbow,gaze:ap
 #publicLobbyChatInput{width:100%;min-width:0;min-height:42px;padding:9px 11px;color:#fff8e8;background:#0e1916;border:1px solid #ffffff35;border-radius:7px;font:inherit;font-size:13px}
 #publicLobbyChatForm button{min-width:74px;background:#e9c77e;color:#171b17;font-weight:800}
 #publicLobbyChatForm button:disabled{opacity:.5}
+#lobbyChatTabs{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid #ffffff22}
+#lobbyChatTabs button{flex:1;min-height:36px;color:#e8dfc8;background:#263b33;border:1px solid #ffffff22;border-radius:7px;font-weight:800}
+#lobbyChatTabs button[aria-selected="true"]{color:#171b17;background:#e9c77e;border-color:#ffe1a1}
+#privateChatUnread{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:10px;background:#d94b37;color:white;font-size:10px}
+#privateChatStatus,#privateChatRecipient{padding:8px 13px;color:#b9d2c6;font-size:11px;border-bottom:1px solid #ffffff12}
+#privateChatLookupForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px}
+#privateChatLookupForm input,#privateChatMessageInput{min-width:0;min-height:40px;padding:9px 11px;color:#fff8e8;background:#0e1916;border:1px solid #ffffff35;border-radius:7px;font:inherit;font-size:13px}
+#privateChatLookupForm button,#privateChatMessageForm button{padding:8px 13px;color:#171b17;background:#e9c77e;border:0;border-radius:7px;font-weight:800}
+#privateChatConversation{border-top:1px solid #ffffff22}
+#privateChatMessages{display:flex;flex-direction:column;gap:8px;min-height:180px;max-height:300px;overflow-y:auto;padding:12px;background:#0e1916}
+#privateChatMessageForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px}
+#privateChatMessageForm button:disabled{opacity:.5}
+#privateChatNotification{position:fixed;right:16px;top:124px;z-index:1100;max-width:min(340px,calc(100vw - 32px));padding:12px 15px;color:#fff8e8;background:#263b33;border:1px solid #e9c77e;border-radius:9px;box-shadow:0 8px 25px #0009;font-size:13px}
+#publicChatPanel[hidden],#privateChatPanel[hidden]{display:none!important}
+@media(max-width:600px){#publicLobbyChat{inset:64px 8px auto auto;max-height:calc(100dvh - 76px)}#privateChatMessages{max-height:34vh}}
 </style>
 <dialog id="publicLobbyChat" aria-labelledby="publicLobbyChatTitle">
  <div id="publicLobbyChatInner">
-  <div id="publicLobbyChatHead"><h2 id="publicLobbyChatTitle">Chat público</h2><button id="publicLobbyChatClose" type="button" aria-label="Fechar chat">Fechar ✕</button></div>
-  <div id="publicLobbyChatStatus" role="status">Conectando ao chat…</div>
-  <div id="publicLobbyChatMessages" role="log" aria-live="polite" aria-relevant="additions"></div>
-  <form id="publicLobbyChatForm">
-   <input id="publicLobbyChatInput" type="text" maxlength="240" autocomplete="off" placeholder="Escreva uma mensagem…" aria-label="Mensagem">
-   <button id="publicLobbyChatSend" type="submit" disabled>Enviar</button>
-  </form>
+  <div id="publicLobbyChatHead"><h2 id="publicLobbyChatTitle">Conversas</h2><button id="publicLobbyChatClose" type="button" aria-label="Fechar chat">Fechar ✕</button></div>
+  <nav id="lobbyChatTabs" aria-label="Áreas do chat">
+   <button type="button" data-chat-tab="private" aria-selected="true">Particular <span id="privateChatUnread" hidden>0</span></button>
+   <button type="button" data-chat-tab="public" aria-selected="false">Público</button>
+  </nav>
+  <section id="privateChatPanel">
+   <div id="privateChatStatus" role="status">Conectando ao chat particular…</div>
+   <form id="privateChatLookupForm">
+    <input id="privateChatPlayerId" type="text" inputmode="numeric" maxlength="9" pattern="[0-9]{9}" autocomplete="off" placeholder="ID do jogador (9 números)" aria-label="ID do jogador">
+    <button type="submit">Encontrar</button>
+   </form>
+   <div id="privateChatConversation" hidden>
+    <div id="privateChatRecipient"></div>
+    <div id="privateChatMessages" role="log" aria-live="polite"></div>
+    <form id="privateChatMessageForm">
+     <input id="privateChatMessageInput" type="text" maxlength="240" autocomplete="off" placeholder="Escreva uma mensagem…" aria-label="Mensagem particular">
+     <button id="privateChatSend" type="submit" disabled>Enviar</button>
+    </form>
+   </div>
+  </section>
+  <section id="publicChatPanel" hidden>
+   <div id="publicLobbyChatStatus" role="status">Abra o chat público para conectar.</div>
+   <div id="publicLobbyChatMessages" role="log" aria-live="polite" aria-relevant="additions"></div>
+   <form id="publicLobbyChatForm">
+    <input id="publicLobbyChatInput" type="text" maxlength="240" autocomplete="off" placeholder="Escreva uma mensagem…" aria-label="Mensagem pública">
+    <button id="publicLobbyChatSend" type="submit" disabled>Enviar</button>
+   </form>
+  </section>
  </div>
 </dialog>
+<div id="privateChatNotification" role="status" aria-live="polite" hidden></div>
 
 
 <script>const T=THREE,$=id=>document.getElementById(id);let seed=713;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
@@ -7285,59 +7322,118 @@ championshipDialog.addEventListener('close',stopChampionshipAutoRefresh);
 $('championshipRefresh').onclick=refreshChampionship;
 $('championshipProfileBack').onclick=()=>{championshipProfileId=null;$('championshipProfile').hidden=true;$('championshipRanking').hidden=false;};
 
-let publicLobbyChatSocket=null;
+let publicLobbyChatSocket=null,privateChatSocket=null,privateChatRetry=null,privateChatTarget=null,privateChatUnreadCount=0;
 function closePublicLobbyChatSocket(){
  if(publicLobbyChatSocket){const ws=publicLobbyChatSocket;publicLobbyChatSocket=null;try{ws.close()}catch{}}
  $('publicLobbyChatSend').disabled=true;
 }
-function appendPublicLobbyChatMessage(message){
- const list=$('publicLobbyChatMessages'),item=document.createElement('div');
+function appendChatMessage(listId,message){
+ const list=$(listId),item=document.createElement('div');
  item.className='publicLobbyChatMessage'+(message.name===nickname.name?' mine':'');
  const name=document.createElement('b');name.textContent=message.name||'Jogador';
  const body=document.createElement('p');body.textContent=message.text||'';
  item.append(name,body);list.append(item);list.scrollTop=list.scrollHeight;
  while(list.children.length>150)list.firstElementChild.remove();
 }
-function openPublicLobbyChat(){
- const dialog=$('publicLobbyChat');
- if(!dialog.open){try{dialog.showModal()}catch(e){dialog.setAttribute('open','')}}
- $('publicLobbyChatMessages').replaceChildren();
- $('publicLobbyChatSend').disabled=true;
- closePublicLobbyChatSocket();
- if(!nickname.ticket||nickname.socket?.readyState!==1){
-  $('publicLobbyChatStatus').textContent='Para conversar, entre com seu apelido online.';
-  return;
+function appendPublicLobbyChatMessage(message){appendChatMessage('publicLobbyChatMessages',message)}
+function appendPrivateChatMessage(message){appendChatMessage('privateChatMessages',message)}
+function showPrivateChatNotification(message){
+ const toast=$('privateChatNotification');
+ toast.textContent='Mensagem particular de '+(message.name||'Jogador')+': '+(message.text||'');
+ toast.hidden=false;
+ clearTimeout(showPrivateChatNotification.timer);
+ showPrivateChatNotification.timer=setTimeout(()=>{toast.hidden=true},6500);
+ if(!$('publicLobbyChat').open||$('privateChatPanel').hidden||!privateChatTarget||privateChatTarget.id!==message.from){
+  privateChatUnreadCount++;
+  $('privateChatUnread').textContent=privateChatUnreadCount>99?'99+':String(privateChatUnreadCount);
+  $('privateChatUnread').hidden=false;
  }
- $('publicLobbyChatStatus').textContent='Conectando ao chat…';
- $('publicLobbyChatSend').disabled=true;
- closePublicLobbyChatSocket();
+}
+function connectPrivateChatSocket(){
+ if(!nickname.ticket||nickname.socket?.readyState!==1||privateChatSocket?.readyState===WebSocket.OPEN||privateChatSocket?.readyState===WebSocket.CONNECTING)return;
+ const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/chat-privado');
+ privateChatSocket=ws;
+ ws.onopen=()=>{if(privateChatSocket===ws)ws.send(JSON.stringify({ticket:nickname.ticket}))};
+ ws.onmessage=e=>{
+  if(privateChatSocket!==ws)return;
+  let m;try{m=JSON.parse(e.data)}catch{return}
+  if(m.type==='ready'){$('privateChatStatus').textContent='Chat particular conectado.';return}
+  if(m.type==='lookup_result'){
+   if(!m.found){privateChatTarget=null;$('privateChatConversation').hidden=true;$('privateChatStatus').textContent=m.message||'Não encontramos esse jogador online.';return}
+   privateChatTarget={id:m.playerId,name:m.name};
+   $('privateChatRecipient').textContent='Conversa com '+m.name+' · ID '+m.playerId;
+   $('privateChatMessages').replaceChildren();$('privateChatConversation').hidden=false;
+   $('privateChatStatus').textContent='Jogador encontrado. Você já pode enviar mensagens.';
+   $('privateChatMessageInput').focus();return;
+  }
+  if(m.type==='private_message'){
+   if(privateChatTarget&&privateChatTarget.id===m.from)appendPrivateChatMessage(m);
+   showPrivateChatNotification(m);return;
+  }
+  if(m.type==='sent')return;
+  if(m.type==='error')$('privateChatStatus').textContent=m.message||'Não foi possível concluir a ação.';
+ };
+ ws.onclose=()=>{
+  if(privateChatSocket!==ws)return;
+  privateChatSocket=null;$('privateChatStatus').textContent='Reconectando ao chat particular…';
+  clearTimeout(privateChatRetry);
+  if(nickname.ticket)privateChatRetry=setTimeout(connectPrivateChatSocket,2500);
+ };
+ ws.onerror=()=>{if(privateChatSocket===ws)$('privateChatStatus').textContent='Falha na conexão particular. Tentando reconectar…'};
+}
+function selectLobbyChatTab(tab){
+ const isPrivate=tab==='private';
+ $('privateChatPanel').hidden=!isPrivate;$('publicChatPanel').hidden=isPrivate;
+ document.querySelectorAll('[data-chat-tab]').forEach(button=>button.setAttribute('aria-selected',String(button.dataset.chatTab===tab)));
+ if(isPrivate){connectPrivateChatSocket();$('privateChatPlayerId').focus()}
+ else connectPublicLobbyChat();
+}
+function connectPublicLobbyChat(){
+ if(publicLobbyChatSocket?.readyState===WebSocket.OPEN||publicLobbyChatSocket?.readyState===WebSocket.CONNECTING)return;
+ if(!nickname.ticket||nickname.socket?.readyState!==1){$('publicLobbyChatStatus').textContent='Entre com seu apelido online para conversar.';return}
+ $('publicLobbyChatStatus').textContent='Conectando ao chat público…';
  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/chat-publico');
  publicLobbyChatSocket=ws;
  ws.onopen=()=>{if(publicLobbyChatSocket===ws)ws.send(JSON.stringify({ticket:nickname.ticket}))};
  ws.onmessage=e=>{
   if(publicLobbyChatSocket!==ws)return;
-  const message=JSON.parse(e.data);
-  if(message.type==='ready'){$('publicLobbyChatStatus').textContent='Você está no chat público do lobby.';$('publicLobbyChatSend').disabled=false;$('publicLobbyChatInput').focus();return}
-  if(message.type==='chat')appendPublicLobbyChatMessage(message);
-  if(message.type==='error')$('publicLobbyChatStatus').textContent=message.message||'Não foi possível entrar no chat.';
+  const m=JSON.parse(e.data);
+  if(m.type==='ready'){$('publicLobbyChatStatus').textContent='Você está no chat público do lobby.';$('publicLobbyChatSend').disabled=false;return}
+  if(m.type==='chat')appendPublicLobbyChatMessage(m);
+  if(m.type==='error')$('publicLobbyChatStatus').textContent=m.message||'Não foi possível entrar no chat.';
  };
- ws.onclose=()=>{
-  if(publicLobbyChatSocket!==ws)return;
-  publicLobbyChatSocket=null;$('publicLobbyChatSend').disabled=true;
-  $('publicLobbyChatStatus').textContent='Conexão com o chat encerrada. Feche e abra novamente para reconectar.';
- };
- ws.onerror=()=>{if(publicLobbyChatSocket===ws)$('publicLobbyChatStatus').textContent='Não foi possível conectar ao chat.'};
+ ws.onclose=()=>{if(publicLobbyChatSocket!==ws)return;publicLobbyChatSocket=null;$('publicLobbyChatSend').disabled=true;$('publicLobbyChatStatus').textContent='Conexão pública encerrada.'};
+ ws.onerror=()=>{if(publicLobbyChatSocket===ws)$('publicLobbyChatStatus').textContent='Não foi possível conectar ao chat público.'};
+}
+function openPublicLobbyChat(){
+ const dialog=$('publicLobbyChat');
+ if(!dialog.open){try{dialog.show()}catch(e){dialog.setAttribute('open','')}}
+ selectLobbyChatTab('private');
+ connectPrivateChatSocket();
 }
 $('lobbyChatButton').disabled=false;
 $('lobbyChatButton').onclick=openPublicLobbyChat;
+$('lobbyChatTabs').addEventListener('click',e=>{const button=e.target.closest('[data-chat-tab]');if(button)selectLobbyChatTab(button.dataset.chatTab)});
 $('publicLobbyChatClose').onclick=()=>{$('publicLobbyChat').close()};
-$('publicLobbyChat').addEventListener('close',closePublicLobbyChatSocket);
 $('publicLobbyChatForm').onsubmit=e=>{
- e.preventDefault();
- const input=$('publicLobbyChatInput'),value=input.value.trim(),ws=publicLobbyChatSocket;
- if(!value||!ws||ws.readyState!==1)return;
+ e.preventDefault();const input=$('publicLobbyChatInput'),value=input.value.trim(),ws=publicLobbyChatSocket;
+ if(!value||!ws||ws.readyState!==WebSocket.OPEN)return;
  ws.send(JSON.stringify({type:'chat',text:value}));input.value='';input.focus();
 };
+$('privateChatLookupForm').onsubmit=e=>{
+ e.preventDefault();const id=$('privateChatPlayerId').value.trim();
+ if(!/^\d{9}$/.test(id)){$('privateChatStatus').textContent='Digite um ID com exatamente 9 números.';return}
+ if(!privateChatSocket||privateChatSocket.readyState!==WebSocket.OPEN){connectPrivateChatSocket();$('privateChatStatus').textContent='Conectando… tente novamente em instantes.';return}
+ privateChatTarget=null;$('privateChatConversation').hidden=true;
+ privateChatSocket.send(JSON.stringify({type:'lookup',playerId:id}));
+ $('privateChatStatus').textContent='Procurando jogador online…';
+};
+$('privateChatMessageForm').onsubmit=e=>{
+ e.preventDefault();const input=$('privateChatMessageInput'),value=input.value.trim();
+ if(!value||!privateChatTarget||!privateChatSocket||privateChatSocket.readyState!==WebSocket.OPEN)return;
+ privateChatSocket.send(JSON.stringify({type:'send',playerId:privateChatTarget.id,text:value}));input.value='';input.focus();
+};
+$('publicLobbyChat').addEventListener('close',closePublicLobbyChatSocket);
 function openNicknameGate(){
  const gate=$('nicknameGate');
  if(!gate.open)gate.showModal();
@@ -7362,7 +7458,7 @@ function setupNickname(){
    if(nickname.socket!==ws)return;
    clearTimeout(timeout);const m=JSON.parse(e.data);
    if(m.error){denied=true;openNicknameGate();status.textContent=m.error;offline.hidden=true;submit.disabled=false;input.disabled=false;ws.close();return;}
-   accepted=true;resume=nickname.ticket=m.ticket;localSave(m.name);
+   accepted=true;resume=nickname.ticket=m.ticket;localSave(m.name);connectPrivateChatSocket();
    try{sessionStorage.setItem('street.ticket',resume);}catch{}
    $('nicknameGate').close();status.textContent='';offline.hidden=true;
    const next=nickname.pendingSearch;nickname.pendingSearch=null;
