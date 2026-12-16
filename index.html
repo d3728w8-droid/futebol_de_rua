@@ -7461,6 +7461,31 @@ else requestAnimationFrame(frame);
 </html>
 
 <script>
+/* Reforço independente para garantir que o botão do lobby abra o chat. */
+(function(){
+ const bindLobbyChat=()=>{
+  const button=document.getElementById('lobbyChatButton');
+  if(!button)return;
+  button.disabled=false;
+  button.addEventListener('click',()=>{
+   const dialog=document.getElementById('publicLobbyChat');
+   if(dialog && !dialog.open){
+    try{dialog.showModal()}catch(e){}
+   }
+   if(typeof openPublicLobbyChat==='function'){
+    try{openPublicLobbyChat()}catch(e){
+     const status=document.getElementById('publicLobbyChatStatus');
+     if(status)status.textContent='Não foi possível iniciar o chat. Confira seu apelido e tente novamente.';
+    }
+   }
+  });
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindLobbyChat,{once:true});
+ else bindLobbyChat();
+})();
+</script>
+
+<script>
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js', {scope: './'}).catch(() => {}));
 }
