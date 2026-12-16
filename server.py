@@ -15,6 +15,7 @@ rooms = {}
 # Apelidos ficam reservados por ticket, nunca por uma variável local do navegador.
 nickname_by_ticket = {}
 public_lobby_chat_connections = {}
+public_lobby_chat_history = []  # Histórico temporário: permanece ao fechar o chat e zera ao reiniciar o servidor.
 private_chat_connections = {}
 nickname_by_key = {}
 championship_players = {}  # Pontuação e ranking vivem apenas nesta temporada do processo.
@@ -523,6 +524,8 @@ async def public_lobby_chat(request):
             return ws
         public_lobby_chat_connections[ws] = identity
         await ws.send_json({"type": "ready"})
+        for previous_message in public_lobby_chat_history:
+            await ws.send_json({"type": "chat", **previous_message})
         async for msg in ws:
             if msg.type != WSMsgType.TEXT:
                 if msg.type in (WSMsgType.ERROR, WSMsgType.CLOSE, WSMsgType.CLOSED):
@@ -543,7 +546,10 @@ async def public_lobby_chat(request):
             message = " ".join(message.split())[:240]
             if not message:
                 continue
-            payload = json.dumps({"type": "chat", "name": identity["name"], "text": message})
+            chat_message = {"name": identity["name"], "text": message}
+            public_lobby_chat_history.append(chat_message)
+            del public_lobby_chat_history[:-150]
+            payload = json.dumps({"type": "chat", **chat_message})
             # Os clientes do chat usam conexões próprias; o conjunto é mantido abaixo.
             for chat_ws, chat_identity in list(public_lobby_chat_connections.items()):
                 if chat_identity.get("ws") is not None and not chat_identity["ws"].closed:
