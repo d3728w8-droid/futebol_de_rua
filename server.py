@@ -219,8 +219,8 @@ async def claim_nickname(request):
             raise ValueError("Pedido de apelido inválido.")
         name = normalize_nickname(message.get("name"))
         player_id = message.get("playerId")
-        if not isinstance(player_id, str) or len(player_id) != 36 or any(c not in "0123456789abcdef-" for c in player_id.lower()):
-            raise ValueError("Identificador do jogador inválido. Recarregue o jogo.")
+        if not isinstance(player_id, str) or len(player_id) != 9 or not player_id.isdigit():
+            raise ValueError("O ID do jogador precisa ter exatamente 9 números. Recarregue o jogo.")
         key = nickname_key(name)
         prune_nicknames()
         ticket = message.get("ticket")
