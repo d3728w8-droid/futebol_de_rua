@@ -2170,7 +2170,110 @@ window.NetTestAvatar={rainbowContact,prepareRainbow,rainbow:applyRainbow,gaze:ap
  }
  setT(m,pose);damp(m,kicking>=0||m.g.userData.cancelComboPose?1:.016,kicking>=0||m.g.userData.cancelComboPose?1:18,running);m.g.userData.cancelComboPose=false;if(kicking>=0&&!m.g.userData.runningShot){const contact=m.g.userData.passShot?.14:.10,phase=kicking<contact?kicking*.78/contact:.78+Math.min(1,(kicking-contact)/.32)*.565,sm=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)},load=sm((phase-.35)/.43)*(1-sm((phase-.78)/.62));m.sh[0].rotation.z-=.16*load;m.sh[1].rotation.z-=.10*load;}if(kicking>=0&&m.g.userData.runningShot){const contact=m.g.userData.passShot?.14:.10,phase=kicking<contact?kicking*1.12/contact:1.12+Math.min(1,(kicking-contact)/.32)*.64,balance=Math.sin(Math.PI*Math.max(0,Math.min(1,(phase-.66)/1.10)));m.sh[0].rotation.z-=.18*balance;m.sh[1].rotation.z-=.10*balance;}
 }}})();
-</script><script>const T=THREE,$=id=>document.getElementById(id);let seed=713;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+</script><style>
+/* Acabamento dourado na engrenagem e em todas as ações do menu dela. */
+#gameModes #gameSettings{
+ color:#211b0d;
+ background:linear-gradient(115deg,#ffe7a3 0%,#e9c77e 48%,#c99b4d 100%);
+ border:1px solid #fff0bd;
+ box-shadow:0 3px 0 #80602e,0 6px 16px #0006,inset 0 1px 0 #fff9;
+}
+#gameModes #gameSettings:hover,#gameModes #gameSettings:focus-visible{
+ color:#171b17;
+ background:linear-gradient(115deg,#fff2c8 0%,#f5d98e 48%,#e2b65f 100%);
+ border-color:#fff5d6;
+ filter:brightness(1.06);
+}
+#gameSettingsMenu>button,
+#gameSettingsMenu #gameSoundToggle,
+#gameSoundPanel button{
+ color:#211b0d;
+ background:linear-gradient(115deg,#ffe7a3 0%,#e9c77e 48%,#c99b4d 100%);
+ border:1px solid #fff0bd;
+ border-radius:6px;
+ font-weight:850;
+ text-shadow:0 1px 0 #fff8;
+ box-shadow:0 2px 0 #80602e,inset 0 1px 0 #fff9;
+}
+#gameSettingsMenu>button:hover,
+#gameSettingsMenu>button:focus-visible,
+#gameSettingsMenu #gameSoundToggle:hover,
+#gameSettingsMenu #gameSoundToggle:focus-visible,
+#gameSoundPanel button:not(:disabled):hover,
+#gameSoundPanel button:not(:disabled):focus-visible{
+ color:#171b17;
+ background:linear-gradient(115deg,#fff2c8 0%,#f5d98e 48%,#e2b65f 100%);
+ border-color:#fff5d6;
+ filter:brightness(1.06);
+}
+#gameSettingsMenu>button:active,
+#gameSettingsMenu #gameSoundToggle:active,
+#gameSoundPanel button:not(:disabled):active{
+ transform:translateY(1px);
+ box-shadow:0 1px 0 #80602e,inset 0 1px 0 #fff9;
+}
+#gameSoundPanel button:disabled{opacity:.45}
+</style>
+
+<style>
+/* Botão de chat do lobby, alinhado à esquerda da engrenagem. */
+#lobbyChatButton{
+ position:absolute;
+ top:max(12px,env(safe-area-inset-top));
+ right:calc(max(12px,env(safe-area-inset-right)) + 54px);
+ z-index:2;
+ display:grid;
+ place-items:center;
+ width:44px;
+ height:44px;
+ margin:0;
+ padding:9px;
+ color:#211b0d;
+ background:linear-gradient(115deg,#ffe7a3 0%,#e9c77e 48%,#c99b4d 100%);
+ border:1px solid #fff0bd;
+ border-radius:9px;
+ box-shadow:0 3px 0 #80602e,0 6px 16px #0006,inset 0 1px 0 #fff9;
+ opacity:1;
+ cursor:default;
+}
+#lobbyChatButton svg{width:24px;height:24px}
+#lobbyChatButton:disabled{opacity:.72}
+</style>
+
+<style>
+#lobbyChatButton:not(:disabled){cursor:pointer}
+#lobbyChatButton:not(:disabled):hover{filter:brightness(1.12);transform:translateY(-1px)}
+#publicLobbyChat{width:min(520px,calc(100vw - 24px));max-height:min(680px,calc(100dvh - 28px));padding:0;color:#fff8e8;background:#142521;border:1px solid #e9c77e;border-radius:13px;box-shadow:0 18px 55px #000b}
+#publicLobbyChat::backdrop{background:#07110dcc}
+#publicLobbyChatInner{display:flex;flex-direction:column;min-height:380px;max-height:min(680px,calc(100dvh - 28px))}
+#publicLobbyChatHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid #ffffff22}
+#publicLobbyChatHead h2{margin:0;color:#ffe1a1;font-size:19px}
+#publicLobbyChatClose{min-height:34px;padding:5px 12px}
+#publicLobbyChatStatus{padding:7px 15px;color:#b9d2c6;font-size:11px;border-bottom:1px solid #ffffff12}
+#publicLobbyChatMessages{display:flex;flex:1;flex-direction:column;gap:9px;min-height:220px;overflow-y:auto;padding:14px;background:#0e1916}
+.publicLobbyChatMessage{max-width:90%;overflow-wrap:anywhere;padding:8px 11px;border:1px solid #ffffff18;border-radius:10px;background:#20342d}
+.publicLobbyChatMessage.mine{align-self:flex-end;background:#4a432e;border-color:#e9c77e55}
+.publicLobbyChatMessage b{display:block;margin-bottom:3px;color:#ffe1a1;font-size:11px}
+.publicLobbyChatMessage p{margin:0;color:#fff8e8;font-size:13px;white-space:pre-wrap}
+#publicLobbyChatForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px;border-top:1px solid #ffffff22}
+#publicLobbyChatInput{width:100%;min-width:0;min-height:42px;padding:9px 11px;color:#fff8e8;background:#0e1916;border:1px solid #ffffff35;border-radius:7px;font:inherit;font-size:13px}
+#publicLobbyChatForm button{min-width:74px;background:#e9c77e;color:#171b17;font-weight:800}
+#publicLobbyChatForm button:disabled{opacity:.5}
+</style>
+<dialog id="publicLobbyChat" aria-labelledby="publicLobbyChatTitle">
+ <div id="publicLobbyChatInner">
+  <div id="publicLobbyChatHead"><h2 id="publicLobbyChatTitle">Chat público</h2><button id="publicLobbyChatClose" type="button" aria-label="Fechar chat">Fechar ✕</button></div>
+  <div id="publicLobbyChatStatus" role="status">Conectando ao chat…</div>
+  <div id="publicLobbyChatMessages" role="log" aria-live="polite" aria-relevant="additions"></div>
+  <form id="publicLobbyChatForm">
+   <input id="publicLobbyChatInput" type="text" maxlength="240" autocomplete="off" placeholder="Escreva uma mensagem…" aria-label="Mensagem">
+   <button id="publicLobbyChatSend" type="submit" disabled>Enviar</button>
+  </form>
+ </div>
+</dialog>
+
+
+<script>const T=THREE,$=id=>document.getElementById(id);let seed=713;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
 function texture(size,paint,repeat=1){const c=document.createElement('canvas');c.width=c.height=size;paint(c.getContext('2d'),size);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeat,repeat);t.anisotropy=8;t.encoding=T.sRGBEncoding;return t}
 const asphalt=texture(512,(x,s)=>{x.fillStyle='#41464a';x.fillRect(0,0,s,s);for(let i=0;i<45000;i++){const v=45+rand()*65|0;x.fillStyle=`rgba(${v},${v+3},${v+5},.35)`;x.fillRect(rand()*s,rand()*s,1+rand(),1+rand())}x.strokeStyle='#303539';x.lineWidth=1;for(let i=0;i<12;i++){x.beginPath();let px=rand()*s,py=rand()*s;x.moveTo(px,py);for(let j=0;j<8;j++){px+=(rand()-.5)*26;py+=rand()*20;x.lineTo(px,py)}x.stroke()}},10);
 const concrete=texture(256,(x,s)=>{x.fillStyle='#aaa89b';x.fillRect(0,0,s,s);for(let i=0;i<13000;i++){x.fillStyle=rand()>.5?'#b2afa4':'#99998f';x.fillRect(rand()*s,rand()*s,1,1)}x.strokeStyle='#818378';x.lineWidth=2;x.strokeRect(1,1,s-2,s-2)},7);
@@ -7355,108 +7458,6 @@ if(globalThis.simulationOnly){
 else requestAnimationFrame(frame);
 }catch(e){if(globalThis.simulationOnly)throw e;$('error').hidden=false;$('error').textContent='Não foi possível iniciar o cenário 3D: '+e.message}
 </script>
-<style>
-/* Acabamento dourado na engrenagem e em todas as ações do menu dela. */
-#gameModes #gameSettings{
- color:#211b0d;
- background:linear-gradient(115deg,#ffe7a3 0%,#e9c77e 48%,#c99b4d 100%);
- border:1px solid #fff0bd;
- box-shadow:0 3px 0 #80602e,0 6px 16px #0006,inset 0 1px 0 #fff9;
-}
-#gameModes #gameSettings:hover,#gameModes #gameSettings:focus-visible{
- color:#171b17;
- background:linear-gradient(115deg,#fff2c8 0%,#f5d98e 48%,#e2b65f 100%);
- border-color:#fff5d6;
- filter:brightness(1.06);
-}
-#gameSettingsMenu>button,
-#gameSettingsMenu #gameSoundToggle,
-#gameSoundPanel button{
- color:#211b0d;
- background:linear-gradient(115deg,#ffe7a3 0%,#e9c77e 48%,#c99b4d 100%);
- border:1px solid #fff0bd;
- border-radius:6px;
- font-weight:850;
- text-shadow:0 1px 0 #fff8;
- box-shadow:0 2px 0 #80602e,inset 0 1px 0 #fff9;
-}
-#gameSettingsMenu>button:hover,
-#gameSettingsMenu>button:focus-visible,
-#gameSettingsMenu #gameSoundToggle:hover,
-#gameSettingsMenu #gameSoundToggle:focus-visible,
-#gameSoundPanel button:not(:disabled):hover,
-#gameSoundPanel button:not(:disabled):focus-visible{
- color:#171b17;
- background:linear-gradient(115deg,#fff2c8 0%,#f5d98e 48%,#e2b65f 100%);
- border-color:#fff5d6;
- filter:brightness(1.06);
-}
-#gameSettingsMenu>button:active,
-#gameSettingsMenu #gameSoundToggle:active,
-#gameSoundPanel button:not(:disabled):active{
- transform:translateY(1px);
- box-shadow:0 1px 0 #80602e,inset 0 1px 0 #fff9;
-}
-#gameSoundPanel button:disabled{opacity:.45}
-</style>
-
-<style>
-/* Botão de chat do lobby, alinhado à esquerda da engrenagem. */
-#lobbyChatButton{
- position:absolute;
- top:max(12px,env(safe-area-inset-top));
- right:calc(max(12px,env(safe-area-inset-right)) + 54px);
- z-index:2;
- display:grid;
- place-items:center;
- width:44px;
- height:44px;
- margin:0;
- padding:9px;
- color:#211b0d;
- background:linear-gradient(115deg,#ffe7a3 0%,#e9c77e 48%,#c99b4d 100%);
- border:1px solid #fff0bd;
- border-radius:9px;
- box-shadow:0 3px 0 #80602e,0 6px 16px #0006,inset 0 1px 0 #fff9;
- opacity:1;
- cursor:default;
-}
-#lobbyChatButton svg{width:24px;height:24px}
-#lobbyChatButton:disabled{opacity:.72}
-</style>
-
-<style>
-#lobbyChatButton:not(:disabled){cursor:pointer}
-#lobbyChatButton:not(:disabled):hover{filter:brightness(1.12);transform:translateY(-1px)}
-#publicLobbyChat{width:min(520px,calc(100vw - 24px));max-height:min(680px,calc(100dvh - 28px));padding:0;color:#fff8e8;background:#142521;border:1px solid #e9c77e;border-radius:13px;box-shadow:0 18px 55px #000b}
-#publicLobbyChat::backdrop{background:#07110dcc}
-#publicLobbyChatInner{display:flex;flex-direction:column;min-height:380px;max-height:min(680px,calc(100dvh - 28px))}
-#publicLobbyChatHead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid #ffffff22}
-#publicLobbyChatHead h2{margin:0;color:#ffe1a1;font-size:19px}
-#publicLobbyChatClose{min-height:34px;padding:5px 12px}
-#publicLobbyChatStatus{padding:7px 15px;color:#b9d2c6;font-size:11px;border-bottom:1px solid #ffffff12}
-#publicLobbyChatMessages{display:flex;flex:1;flex-direction:column;gap:9px;min-height:220px;overflow-y:auto;padding:14px;background:#0e1916}
-.publicLobbyChatMessage{max-width:90%;overflow-wrap:anywhere;padding:8px 11px;border:1px solid #ffffff18;border-radius:10px;background:#20342d}
-.publicLobbyChatMessage.mine{align-self:flex-end;background:#4a432e;border-color:#e9c77e55}
-.publicLobbyChatMessage b{display:block;margin-bottom:3px;color:#ffe1a1;font-size:11px}
-.publicLobbyChatMessage p{margin:0;color:#fff8e8;font-size:13px;white-space:pre-wrap}
-#publicLobbyChatForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px;border-top:1px solid #ffffff22}
-#publicLobbyChatInput{width:100%;min-width:0;min-height:42px;padding:9px 11px;color:#fff8e8;background:#0e1916;border:1px solid #ffffff35;border-radius:7px;font:inherit;font-size:13px}
-#publicLobbyChatForm button{min-width:74px;background:#e9c77e;color:#171b17;font-weight:800}
-#publicLobbyChatForm button:disabled{opacity:.5}
-</style>
-<dialog id="publicLobbyChat" aria-labelledby="publicLobbyChatTitle">
- <div id="publicLobbyChatInner">
-  <div id="publicLobbyChatHead"><h2 id="publicLobbyChatTitle">Chat público</h2><button id="publicLobbyChatClose" type="button" aria-label="Fechar chat">Fechar ✕</button></div>
-  <div id="publicLobbyChatStatus" role="status">Conectando ao chat…</div>
-  <div id="publicLobbyChatMessages" role="log" aria-live="polite" aria-relevant="additions"></div>
-  <form id="publicLobbyChatForm">
-   <input id="publicLobbyChatInput" type="text" maxlength="240" autocomplete="off" placeholder="Escreva uma mensagem…" aria-label="Mensagem">
-   <button id="publicLobbyChatSend" type="submit" disabled>Enviar</button>
-  </form>
- </div>
-</dialog>
-
 </html>
 
 <script>
