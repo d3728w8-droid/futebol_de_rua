@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent
 rooms = {}
 # Apelidos ficam reservados por ticket, nunca por uma variável local do navegador.
 nickname_by_ticket = {}
+public_lobby_chat_connections = set()
 nickname_by_key = {}
 championship_players = {}  # Pontuação e ranking vivem apenas nesta temporada do processo.
 NICKNAME_GRACE_SECONDS = 30
@@ -505,6 +506,55 @@ async def play(request):
     return ws
 
 
+async def public_lobby_chat(request):
+    ws = web.WebSocketResponse(heartbeat=20, max_msg_size=1024)
+    await ws.prepare(request)
+    identity = None
+    try:
+        first = await asyncio.wait_for(ws.receive_json(), 12)
+        ticket = first.get("ticket") if isinstance(first, dict) else None
+        identity = nickname_by_ticket.get(ticket) if isinstance(ticket, str) else None
+        if identity is None or identity.get("ws") is None or identity["ws"].closed:
+            await ws.send_json({"type": "error", "message": "Confirme seu apelido antes de entrar no chat."})
+            return ws
+        if identity.get("game_ws") is not None and not identity["game_ws"].closed:
+            await ws.send_json({"type": "error", "message": "O chat público fica disponível apenas no lobby."})
+            return ws
+        public_lobby_chat_connections.add((ws, identity))
+        await ws.send_json({"type": "ready"})
+        async for msg in ws:
+            if msg.type != WSMsgType.TEXT:
+                if msg.type in (WSMsgType.ERROR, WSMsgType.CLOSE, WSMsgType.CLOSED):
+                    break
+                continue
+            try:
+                data = json.loads(msg.data)
+            except ValueError:
+                continue
+            if not isinstance(data, dict) or data.get("type") != "chat":
+                continue
+            message = data.get("text")
+            if not isinstance(message, str):
+                continue
+            message = " ".join(message.split())[:240]
+            if not message:
+                continue
+            payload = json.dumps({"type": "chat", "name": identity["name"], "text": message})
+            # Os clientes do chat usam conexões próprias; o conjunto é mantido abaixo.
+            for chat_ws, chat_identity in list(public_lobby_chat_connections):
+                if chat_identity.get("ws") is not None and not chat_identity["ws"].closed:
+                    active_game = chat_identity.get("game_ws")
+                    if active_game is None or active_game.closed:
+                        if not chat_ws.closed:
+                            await chat_ws.send_str(payload)
+    except (asyncio.TimeoutError, TypeError):
+        if not ws.closed:
+            await ws.send_json({"type": "error", "message": "Não foi possível entrar no chat."})
+    finally:
+        public_lobby_chat_connections.discard((ws, identity))
+    return ws
+
+
 async def championship(request):
     player_id = request.query.get("id", "")
     eligible = [p for p in championship_players.values() if p.get("played")]
@@ -531,6 +581,7 @@ app = web.Application()
 app.router.add_get('/',index)
 app.router.add_get('/campeonato',championship)
 app.router.add_get('/jogar',play)
+app.router.add_get('/chat-publico',public_lobby_chat)
 app.router.add_get('/apelido',claim_nickname)
 if __name__ == '__main__':
     web.run_app(app, port=int(os.environ.get('PORT',10000)))
