@@ -5107,10 +5107,9 @@ function updateMiniMap(){
   ctx.beginPath();ctx.arc(X(p.z),Z(p.x),r+1.1,0,Math.PI*2);ctx.lineWidth=.9;ctx.strokeStyle='rgba(255,255,255,.95)';ctx.stroke();
  }
  if(football?.visible){
-  // Bola maior e branca com aro vermelho para não se confundir com as cores dos times.
-  ctx.beginPath();ctx.arc(X(football.position.z),Z(football.position.x),7.2,0,Math.PI*2);
-  ctx.fillStyle='#ffffff';ctx.fill();ctx.lineWidth=2.4;ctx.strokeStyle='#f04438';ctx.stroke();
-  ctx.beginPath();ctx.arc(X(football.position.z),Z(football.position.x),8.6,0,Math.PI*2);ctx.lineWidth=1.2;ctx.strokeStyle='rgba(255,255,255,.98)';ctx.stroke();
+  // A bola é uma única bolinha, menor que os marcadores dos jogadores.
+  ctx.beginPath();ctx.arc(X(football.position.z),Z(football.position.x),2.2,0,Math.PI*2);
+  ctx.fillStyle='#ffffff';ctx.fill();ctx.lineWidth=.7;ctx.strokeStyle='#26312f';ctx.stroke();
  }
 }
 
