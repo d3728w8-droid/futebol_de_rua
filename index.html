@@ -689,6 +689,39 @@ body.controlHubEditing #mobileControls .mobileAction{z-index:2}
 #controlHubPanel button{flex:1;min-width:95px;padding:9px;background:#ffffff14}
 #controlHubSave{background:#e9c77e!important;color:#17211e!important;font-weight:800}
 
+/* Hub em tela própria, separado visualmente do lobby */
+body.controlHubEditing #courtPreview,
+body.controlHubEditing #gameModes{display:none!important}
+body.controlHubEditing{background:#101a17}
+body.controlHubEditing #controlHubPanel{
+ position:fixed;inset:0;z-index:90;left:0;top:0;transform:none;
+ width:100vw;height:100dvh;max-width:none;padding:0;
+ border:0;border-radius:0;background:linear-gradient(180deg,#101a17eF 0%,#101a1770 24%,#101a1730 60%,#101a17b8 100%);
+ box-shadow:none;pointer-events:none;display:block
+}
+body.controlHubEditing #controlHubPanel[hidden]{display:none}
+body.controlHubEditing #controlHubPanel strong,
+body.controlHubEditing #controlHubPanel p,
+body.controlHubEditing #controlHubPanel .hubActions{
+ position:relative;pointer-events:auto;width:min(520px,calc(100vw - 24px));margin-left:auto;margin-right:auto
+}
+body.controlHubEditing #controlHubPanel strong{
+ display:block;margin-top:max(14px,env(safe-area-inset-top));padding:14px 16px 0;
+ border:1px solid #e9c77e;border-bottom:0;border-radius:12px 12px 0 0;
+ background:#142521f5;font-size:18px
+}
+body.controlHubEditing #controlHubPanel p{
+ margin-top:0;margin-bottom:0;padding:6px 16px 12px;
+ border-left:1px solid #e9c77e;border-right:1px solid #e9c77e;
+ background:#142521f5;font-size:13px
+}
+body.controlHubEditing #controlHubPanel .hubActions{
+ display:flex;gap:8px;flex-wrap:wrap;padding:0 12px 12px;
+ border:1px solid #e9c77e;border-top:0;border-radius:0 0 12px 12px;
+ background:#142521f5
+}
+body.controlHubEditing #controlHubPanel button{min-height:42px}
+body.controlHubEditing #mobileControls{z-index:75}
 #mobileStick[hidden]{display:none}
 #mobileKnob{width:40px;height:40px;border-radius:50%;background:#dfeddfb8;border:2px solid #fff8;pointer-events:none;box-shadow:0 3px 12px #0004}
 #gameModes{top:max(8px,env(safe-area-inset-top));padding:4px;z-index:45}#gameModes button{padding:7px 11px}
