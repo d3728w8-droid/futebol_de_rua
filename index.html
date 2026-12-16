@@ -2260,9 +2260,10 @@ window.NetTestAvatar={rainbowContact,prepareRainbow,rainbow:applyRainbow,gaze:ap
 #publicLobbyChatInput{width:100%;min-width:0;min-height:42px;padding:9px 11px;color:#fff8e8;background:#0e1916;border:1px solid #ffffff35;border-radius:7px;font:inherit;font-size:13px}
 #publicLobbyChatForm button{min-width:74px;background:#e9c77e;color:#171b17;font-weight:800}
 #publicLobbyChatForm button:disabled{opacity:.5}
-#lobbyChatTabs{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid #ffffff22}
-#lobbyChatTabs button{flex:1;min-height:36px;color:#e8dfc8;background:#263b33;border:1px solid #ffffff22;border-radius:7px;font-weight:800}
-#lobbyChatTabs button[aria-selected="true"]{color:#171b17;background:#e9c77e;border-color:#ffe1a1}
+#lobbyChatTabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px;border-bottom:1px solid #ffffff22;background:#172522}
+#lobbyChatTabs button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:44px;padding:9px 6px;color:#fff4d8;background:#263b33;border:1px solid #d9bd7a88;border-radius:7px;font-size:12px;font-weight:900;letter-spacing:.025em;cursor:pointer;opacity:1;visibility:visible}
+#lobbyChatTabs button[aria-selected="true"]{color:#171b17;background:#e9c77e;border:2px solid #ffe1a1;box-shadow:0 0 0 1px #e9c77e55}
+#lobbyChatTabs button:focus-visible{outline:2px solid #fff8e8;outline-offset:2px}
 #privateChatUnread{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:10px;background:#d94b37;color:white;font-size:10px}
 #privateChatStatus,#privateChatRecipient{padding:8px 13px;color:#b9d2c6;font-size:11px;border-bottom:1px solid #ffffff12}
 #privateChatLookupForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px}
@@ -2281,11 +2282,11 @@ window.NetTestAvatar={rainbowContact,prepareRainbow,rainbow:applyRainbow,gaze:ap
 <dialog id="publicLobbyChat" aria-labelledby="publicLobbyChatTitle">
  <div id="publicLobbyChatInner">
   <div id="publicLobbyChatHead"><h2 id="publicLobbyChatTitle">Conversas</h2><button id="publicLobbyChatClose" type="button" aria-label="Fechar chat">Fechar ✕</button></div>
-  <nav id="lobbyChatTabs" aria-label="Áreas do chat">
-   <button type="button" data-chat-tab="private" aria-selected="true">Particular <span id="privateChatUnread" hidden>0</span></button>
-   <button type="button" data-chat-tab="public" aria-selected="false">Público</button>
+  <nav id="lobbyChatTabs" aria-label="Escolha o tipo de chat">
+   <button type="button" data-chat-tab="public" aria-selected="true">CHAT PÚBLICO</button>
+   <button type="button" data-chat-tab="private" aria-selected="false">CHAT PARTICULAR <span id="privateChatUnread" hidden>0</span></button>
   </nav>
-  <section id="privateChatPanel">
+  <section id="privateChatPanel" hidden>
    <div id="privateChatStatus" role="status">Conectando ao chat particular…</div>
    <form id="privateChatLookupForm">
     <input id="privateChatPlayerId" type="text" inputmode="numeric" maxlength="9" pattern="[0-9]{9}" autocomplete="off" placeholder="ID do jogador (9 números)" aria-label="ID do jogador">
@@ -2300,7 +2301,7 @@ window.NetTestAvatar={rainbowContact,prepareRainbow,rainbow:applyRainbow,gaze:ap
     </form>
    </div>
   </section>
-  <section id="publicChatPanel" hidden>
+  <section id="publicChatPanel">
    <div id="publicLobbyChatStatus" role="status">Abra o chat público para conectar.</div>
    <div id="publicLobbyChatMessages" role="log" aria-live="polite" aria-relevant="additions"></div>
    <form id="publicLobbyChatForm">
