@@ -4210,8 +4210,13 @@ function attachMatchBall(a){
 const bodyContactDirection=new T.Vector3();
 function releaseMatchBallOnPlayerContact(carrier,opponent){
  if(!(match?.cpuMatch||match?.online?.host)||match.owner!==carrier||match.bodyContactCooldown>0)return false;
- // O contato apenas encerra a posse: mantém a bola exatamente onde estava,
- // sem impulso, deslocamento ou rotação artificial. A física normal assume.
+ const direction=bodyContactDirection.copy(carrier.rig.g.position).sub(opponent.rig.g.position);direction.y=0;
+ if(direction.lengthSq()<1e-8)direction.set(Math.sin(carrier.angle),0,Math.cos(carrier.angle));
+ direction.normalize();
+ football.position.copy(carrier.rig.g.position).addScaledVector(direction,.66);
+ football.position.y=groundY+ballRadius;
+ ballVelocity.copy(direction).multiplyScalar(2.35);ballVelocity.y=.16;
+ ballSpin.set(ballVelocity.z/ballRadius,0,-ballVelocity.x/ballRadius);
  match.owner=null;carriedBallRoll.owner=null;clearMatchCharge(carrier);
  carrier.chest=-1;carrier.armed=false;carrier.firstShotUntil=0;
  match.ballRelease=null;match.lastTouch=carrier.team;
