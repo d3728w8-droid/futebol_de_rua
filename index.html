@@ -7754,6 +7754,16 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
  .championshipRow{padding:10px 14px}
  .championshipRow>span:nth-child(2){font-size:14px}
  .championshipRow>b{min-width:66px;padding:6px 8px;font-size:12px}
+ /* Tabela mais baixa e menos larga para caber mais posições na tela deitada. */
+ #championshipDialog{width:min(560px,92vw);max-height:84dvh;padding:10px}
+ #championshipHead{padding-bottom:7px}
+ #championshipTable{gap:3px;margin-bottom:8px}
+ #championshipTableHead,.championshipRow{grid-template-columns:54px minmax(0,1fr) 58px;gap:6px}
+ #championshipTableHead{padding:0 8px 4px;font-size:9px}
+ .championshipRow{padding:4px 8px}
+ .championshipRank{min-width:30px;min-height:23px;font-size:12px}
+ .championshipRow>span:nth-child(2){font-size:12px}
+ .championshipRow>b{min-width:48px;padding:3px 5px;font-size:11px}
 }
 @media(pointer:coarse) and (max-width:600px){
  body.controlHubEditing #controlHubPanel strong,
