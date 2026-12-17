@@ -6180,13 +6180,18 @@ function renderOnlineBall(session,state,dt,snap,sample=null){
  let from=state,to=state,t=1,extra=0;
  if(snap||!moving||state.owner===session.localSlot){
   session.ballStamp=state.stamp;
+  session.ballRenderAt=performance.now();
  }else if(sample&&session.history.length){
   const history=session.history;
   const desired=session.renderStamp+(state.owner==null?32:0);
   const last=session.ballStamp??desired;
+  const now=performance.now();
+  // Use elapsed wall time for the ball playback clock, not the capped physics dt.
+  const elapsed=Number.isFinite(session.ballRenderAt)?Math.max(0,Math.min(.25,(now-session.ballRenderAt)/1000)):Math.min(.05,Math.max(0,dt));
+  session.ballRenderAt=now;
   // Ease back to buffered playback after an immediate local release.
   const rate=T.MathUtils.clamp(1+(desired-last)*.008,.65,1.25);
-  const stamp=Math.max(history[0].stamp,Math.min(state.stamp+50,last+dt*1000*rate));
+  const stamp=Math.max(history[0].stamp,Math.min(state.stamp+50,last+elapsed*1000*rate));
   session.ballStamp=stamp;
   to=history[history.length-1];from=history[history.length-2]??to;
   for(let i=1;i<history.length;i++){
@@ -6461,7 +6466,7 @@ function receiveOnlineData(session,event,link,viaFast=false,viaRelay=false){
   return;
  }
  const previousState=session.state,observed=received-m.stamp;
- if(previousState?.owner===session.localSlot&&m.owner!==session.localSlot)session.ballStamp=m.stamp;
+ if(previousState?.owner===session.localSlot&&m.owner!==session.localSlot){session.ballStamp=m.stamp;session.ballRenderAt=received;}
  if(previousState&&previousState.round!==m.round)session.moveHistory.length=0;
  if(previousState){
   const interval=Math.max(10,Math.min(200,m.stamp-previousState.stamp)),arrival=received-session.stateReceivedAt;
