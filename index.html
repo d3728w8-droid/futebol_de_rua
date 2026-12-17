@@ -14,7 +14,7 @@
 #gameChatButton:hover,#gameChatButton:focus-visible{background:#293832;border-color:#e9c77e;color:#ffe1a1}
 #gameChatFeed{position:fixed;z-index:120;top:max(76px,calc(env(safe-area-inset-top) + 66px));left:50%;transform:translateX(-50%);display:flex;flex-direction:column-reverse;align-items:center;gap:7px;width:min(92vw,560px);max-height:35vh;overflow:hidden;pointer-events:none;text-align:center}
 #gameChatFeed[hidden]{display:none}
-.gameChatFeedMessage{max-width:100%;padding:9px 15px;border:1px solid #f0d18a99;border-radius:12px;background:#14231ff2;color:#fff8e8;font:700 14px/1.4 system-ui,sans-serif;text-shadow:0 1px 3px #0008;box-shadow:0 5px 18px #0009;overflow-wrap:anywhere;animation:gameChatMessageLife 5s ease-out forwards}
+.gameChatFeedMessage{max-width:100%;padding:0;border:0;border-radius:0;background:transparent;color:#fff8e8;font:700 14px/1.4 system-ui,sans-serif;text-shadow:0 2px 5px #000,0 0 9px #000;box-shadow:none;overflow-wrap:anywhere;animation:gameChatMessageLife 5s ease-out forwards}
 @keyframes gameChatMessageLife{0%{opacity:0;transform:translateY(12px)}8%,82%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-10px)}}
 #gameSettingsMenu{position:absolute;left:0;top:calc(100% + 8px);width:156px;padding:6px;border-radius:10px;background:#182825f5;border:1px solid #ffffff40}
 #gameSettingsMenu[hidden]{display:none}
