@@ -7550,6 +7550,10 @@ $('gameChatButton').onclick=()=>{
  $('privateChatPanel').hidden=true;$('publicChatPanel').hidden=false;
  $('publicLobbyChatTitle').textContent='Chat da partida';
  $('publicLobbyChatStatus').textContent='Mensagens visíveis para todos os jogadores desta partida.';
+ if(onlineSession?.dedicated&&onlineSession.active){
+  const link=onlineSession.links.get('servidor');
+  $('publicLobbyChatSend').disabled=!link||link.channel.readyState!=='open';
+ }
  if(!dialog.open){try{dialog.show()}catch(e){dialog.setAttribute('open','')}}
  $('publicLobbyChatInput').focus();
 };
@@ -7590,7 +7594,7 @@ $('privateChatMessageForm').onsubmit=e=>{
  privateChatSocket.send(JSON.stringify({type:'send',playerId:privateChatTarget.id,text:value}));input.value='';input.focus();
 };
 $('publicLobbyChat').addEventListener('close',()=>{
- closePublicLobbyChatSocket();
+ if(!(onlineSession?.dedicated&&onlineSession.active))closePublicLobbyChatSocket();
  if(chatReopenAfterModal){
   chatReopenAfterModal=false;
   const chat=$('publicLobbyChat');
