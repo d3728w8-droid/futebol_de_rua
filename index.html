@@ -5432,7 +5432,15 @@ function setupControlHub(){
  open?.addEventListener('click',()=>{$('keyboardGuide').close();begin();});
  $('openControlHubGear')?.addEventListener('click',()=>{ $('gameSettingsMenu').hidden=true;$('gameSettings').setAttribute('aria-expanded','false');begin(); });
  save?.addEventListener('click',()=>{
-  try{const layouts=read();layouts[activeOrientation]=snapshot();localStorage.setItem(storageKey,JSON.stringify(layouts));localStorage.removeItem(legacyKey);}catch{}
+  try{
+   const layouts=read(),saved=snapshot();
+   layouts[activeOrientation]=saved;
+   // Keep the analog in the same saved screen position in either orientation.
+   const otherOrientation=activeOrientation==='portrait'?'landscape':'portrait';
+   layouts[otherOrientation]={...(layouts[otherOrientation]||{}),mobileStick:saved.mobileStick};
+   localStorage.setItem(storageKey,JSON.stringify(layouts));
+   localStorage.removeItem(legacyKey);
+  }catch{}
   close(false);
  });
  reset?.addEventListener('click',()=>{const layout={};for(const [id,pos] of defaults)layout[id]=pos;apply(layout);});
