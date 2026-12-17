@@ -444,6 +444,7 @@ async def play(request):
         # One permanent ID can occupy only one active online slot, even with different nicknames/tabs.
         duplicate_id = any(
             player.player_id == p.player_id and player.nickname_ticket != ticket
+            and not player.disconnected
             for room in rooms.values() for player in room.players
         )
         if duplicate_id:
