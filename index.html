@@ -5430,13 +5430,23 @@ function setupMobileControls(){
 function setupControlHub(){
  const panel=$('controlHubPanel'),open=$('openControlHub'),save=$('controlHubSave'),reset=$('controlHubReset'),cancel=$('controlHubCancel');
  const ids=['mobileAction','mobileRun','mobileCombat','mobilePass','mobileStick'];
- const storageKey='street.mobileControlLayout.v1';
+ const storageKey='street.mobileControlLayout.v2',legacyKey='street.mobileControlLayout.v1';
+ const orientation=()=>innerWidth>=innerHeight?'landscape':'portrait';
  const wasPlaying=document.body.classList.contains('mobilePlaying');document.body.classList.add('mobilePlaying');
  const positionOf=id=>{const r=$(id).getBoundingClientRect();const cx=id==='mobileStick'?r.left+r.width/2:r.left,cy=id==='mobileStick'?r.top+r.height/2:r.top;return {x:cx/Math.max(1,innerWidth),y:cy/Math.max(1,innerHeight)};};
  const defaults=new Map(ids.map(id=>[id,positionOf(id)]));
  if(!wasPlaying)document.body.classList.remove('mobilePlaying');
- let before=null,drag=null;
- const read=()=>{try{const value=JSON.parse(localStorage.getItem(storageKey)||'{}');return value&&typeof value==='object'?value:{}}catch{return {}}};
+ let before=null,drag=null,activeOrientation=orientation();
+ const read=()=>{
+  try{
+   const value=JSON.parse(localStorage.getItem(storageKey)||'null');
+   if(value&&typeof value==='object')return {portrait:value.portrait||{},landscape:value.landscape||{}};
+   const legacy=JSON.parse(localStorage.getItem(legacyKey)||'null');
+   if(legacy&&typeof legacy==='object')return {portrait:activeOrientation==='portrait'?legacy:{},landscape:activeOrientation==='landscape'?legacy:{}};
+  }catch{}
+  return {portrait:{},landscape:{}};
+ };
+ const currentLayout=()=>read()[activeOrientation]||{};
  function place(id,pos){
   const el=$(id);if(!el||!pos||!Number.isFinite(pos.x)||!Number.isFinite(pos.y))return;
   const x=Math.max(0,Math.min(1,pos.x)),y=Math.max(0,Math.min(1,pos.y));
@@ -5446,8 +5456,13 @@ function setupControlHub(){
  function apply(layout){for(const id of ids)place(id,layout[id]);}
  function snapshot(){const out={};for(const id of ids)out[id]=positionOf(id);return out;}
  function close(restore){if(restore&&before)apply(before);document.body.classList.remove('controlHubEditing');panel.hidden=true;drag=null;}
- function begin(){
-  before=read();apply(before);document.body.classList.add('controlHubEditing');panel.hidden=false;
+ function begin(){before=currentLayout();apply(before);document.body.classList.add('controlHubEditing');panel.hidden=false;}
+ function changeOrientation(){
+  const next=orientation();
+  if(next===activeOrientation)return;
+  activeOrientation=next;
+  if(document.body.classList.contains('controlHubEditing')){drag=null;apply(currentLayout());}
+  else apply(currentLayout());
  }
  for(const id of ids){
   const el=$(id);if(!el)continue;
@@ -5470,11 +5485,15 @@ function setupControlHub(){
  }
  open?.addEventListener('click',()=>{$('keyboardGuide').close();begin();});
  $('openControlHubGear')?.addEventListener('click',()=>{ $('gameSettingsMenu').hidden=true;$('gameSettings').setAttribute('aria-expanded','false');begin(); });
- save?.addEventListener('click',()=>{try{localStorage.setItem(storageKey,JSON.stringify(snapshot()));}catch{}close(false);});
+ save?.addEventListener('click',()=>{
+  try{const layouts=read();layouts[activeOrientation]=snapshot();localStorage.setItem(storageKey,JSON.stringify(layouts));localStorage.removeItem(legacyKey);}catch{}
+  close(false);
+ });
  reset?.addEventListener('click',()=>{const layout={};for(const [id,pos] of defaults)layout[id]=pos;apply(layout);});
  cancel?.addEventListener('click',()=>close(true));
- addEventListener('resize',()=>{if(!document.body.classList.contains('controlHubEditing'))apply(read());});
- apply(read());
+ addEventListener('orientationchange',()=>setTimeout(changeOrientation,80));
+ addEventListener('resize',changeOrientation);
+ apply(currentLayout());
 }
 function setupDuelTouch(){
  const container=$('duelTouch');
