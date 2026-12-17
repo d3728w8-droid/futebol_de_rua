@@ -2699,10 +2699,11 @@ function createLobbyMusicBuffer(ctx){
   {root:130.81,notes:[261.63,329.63,392,523.25]}
  ];
  const melody=[
-  [587.33,698.46,783.99,698.46,659.25,587.33,523.25,587.33],
-  [523.25,587.33,698.46,783.99,698.46,659.25,587.33,523.25],
-  [698.46,783.99,880,783.99,698.46,659.25,587.33,659.25],
-  [587.33,659.25,698.46,880,783.99,698.46,659.25,587.33]
+  // Gancho melódico próprio em Ré menor, com respostas fáceis de reconhecer.
+  [587.33,698.46,880,783.99,698.46,587.33,523.25,587.33],
+  [493.88,587.33,698.46,880,698.46,587.33,523.25,493.88],
+  [698.46,880,1046.50,880,783.99,698.46,659.25,698.46],
+  [523.25,659.25,783.99,880,783.99,659.25,587.33,523.25]
  ];
  for(let barIndex=0;barIndex<bars;barIndex++){
   const ci=barIndex%4,c=chords[ci],base=barIndex*bar;
@@ -2722,7 +2723,9 @@ function createLobbyMusicBuffer(ctx){
   phrase.forEach((f,k)=>{
    const t=base+k*bar/8;
    note(t,.34,f,.105,'lead',k%2?-.16:.16);
-   if(k===2||k===6)note(t+.055,.24,f*2,.018,'lead',.34);
+   // Brilho de oitava em pontos-chave: assinatura sonora que fica na memória.
+   if(k===0||k===2||k===4||k===6)note(t+.025,.42,f*2,.022,'lead',.34);
+   if(k===2||k===6)note(t+.055,.24,f*1.5,.012,'lead',-.34);
   });
   // Pequenas notas de resposta no contratempo.
   [0,2].forEach((k)=>{
