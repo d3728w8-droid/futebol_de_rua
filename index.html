@@ -6513,7 +6513,7 @@ function advanceOnlineHost(session){
  if(steps>=8)session.accumulator=Math.min(session.accumulator,1/60);
  if(now>=session.sendAt){
   // Preserve the 30 Hz cadence across uneven frames and skip missed sends.
-  const period=session.dedicated?50:1000/30;
+  const period=1000/30;
   session.sendAt+=period*(1+Math.floor((now-session.sendAt)/period));
   sendOnlineState(session);
  }
