@@ -2672,120 +2672,108 @@ const gameplayAudio={ctx:null,master:null,buffers:{},enabled:true,volume:50,voic
 const lobbyMusic={buffer:null,decoding:null,voice:null};
 // Trilha instrumental original: synthwave leve, sem usar melodia de músicas existentes.
 function createLobbyMusicBuffer(ctx){
- // Hino instrumental original de futebol: cordas cinematográficas, metais heroicos,
- // coral sintético amplo e percussão de estádio. Sem reproduzir melodias existentes.
- const sr=16000,bpm=112,bars=8,bar=4*60/bpm,duration=bars*bar,length=Math.ceil(sr*duration);
+ // Trilha 100% orquestral original: fanfarra de futebol, cordas, metais,
+ // coro épico e percussão sinfônica. Sem elementos da versão synth-pop anterior.
+ const sr=22050,bpm=108,bars=8,bar=4*60/bpm,duration=bars*bar,length=Math.ceil(sr*duration);
  const left=new Float32Array(length),right=new Float32Array(length);
- function note(start,dur,freq,amp,kind='brass',pan=0){
-  const a=Math.max(0,Math.floor(start*sr)),b=Math.min(length,Math.floor((start+dur)*sr));
+ function tone(start,dur,freq,amp,type='brass',pan=0){
+  const from=Math.max(0,Math.floor(start*sr)),to=Math.min(length,Math.floor((start+dur)*sr));
   const lg=Math.sqrt((1-pan)*.5),rg=Math.sqrt((1+pan)*.5);
-  for(let i=a;i<b;i++){
-   const t=(i-a)/sr,u=t/dur,phase=2*Math.PI*freq*t;
+  for(let i=from;i<to;i++){
+   const t=(i-from)/sr,u=t/dur,p=2*Math.PI*freq*t;
    let wave;
-   if(kind==='strings'){
-    wave=.48*Math.sin(phase)+.25*Math.sin(phase*2.01)+.16*Math.sin(phase*3.02)+.08*Math.sin(phase*4.03);
-    wave+=.12*Math.sin(phase*1.003);
-   }else if(kind==='choir'){
-    wave=.52*Math.sin(phase)+.24*Math.sin(phase*2)+.14*Math.sin(phase*3)+.07*Math.sin(phase*4);
-    wave+=.08*Math.sin(phase*.5);
-   }else if(kind==='brass'){
-    wave=.43*Math.sin(phase)+.29*Math.sin(phase*2)+.18*Math.sin(phase*3)+.10*Math.sin(phase*4);
-   }else if(kind==='bell'){
-    wave=.75*Math.sin(phase)+.18*Math.sin(phase*2.76)+.07*Math.sin(phase*4.1);
-   }else{
-    wave=.78*Math.sin(phase)+.22*Math.sin(phase*2);
-   }
-   const attack=kind==='strings'?.10:kind==='choir'?.38:kind==='brass'?.055:.006;
-   const release=kind==='strings'?.22:kind==='choir'?.42:kind==='brass'?.16:.12;
+   if(type==='strings') wave=.55*Math.sin(p)+.24*Math.sin(p*2.01)+.13*Math.sin(p*3.02)+.06*Math.sin(p*4.03);
+   else if(type==='brass') wave=.40*Math.sin(p)+.30*Math.sin(p*2)+.19*Math.sin(p*3)+.11*Math.sin(p*4);
+   else if(type==='choir') wave=.62*Math.sin(p)+.22*Math.sin(p*2)+.11*Math.sin(p*3)+.05*Math.sin(p*4);
+   else wave=.8*Math.sin(p)+.2*Math.sin(p*2);
+   const attack=type==='strings'?.16:type==='choir'?.55:.075;
+   const release=type==='strings'?.28:type==='choir'?.65:.20;
    const env=Math.min(1,t/attack)*Math.min(1,Math.max(0,(dur-t)/release));
-   const vibrato=(kind==='brass'||kind==='strings')?1+.0025*Math.sin(2*Math.PI*5*t):1;
-   const v=wave*amp*env*Math.exp(-t*(kind==='choir'?.12:kind==='strings'?.20:kind==='brass'?.32:2))*vibrato;
-   left[i]+=v*lg;right[i]+=v*rg;
+   const vibrato=type==='strings'||type==='brass'?1+.002*Math.sin(2*Math.PI*5.2*t):1;
+   const value=wave*amp*env*Math.exp(-t*(type==='choir'?.08:type==='strings'?.14:.24))*vibrato;
+   left[i]+=value*lg;right[i]+=value*rg;
   }
  }
- const chords=[
-  {root:110,notes:[220,277.18,329.63,440],brass:[440,554.37,659.25]},
-  {root:87.31,notes:[174.61,220,261.63,349.23],brass:[349.23,440,523.25]},
-  {root:98,notes:[196,246.94,293.66,392],brass:[392,493.88,587.33]},
-  {root:73.42,notes:[146.83,185,220,293.66],brass:[293.66,369.99,440]}
+ const harmony=[
+  {bass:110,notes:[220,277.18,329.63,440],top:[440,554.37,659.25]},
+  {bass:87.31,notes:[174.61,220,261.63,349.23],top:[349.23,440,523.25]},
+  {bass:98,notes:[196,246.94,293.66,392],top:[392,493.88,587.33]},
+  {bass:73.42,notes:[146.83,185,220,293.66],top:[293.66,369.99,440]}
  ];
- // Tema melódico original, com frases ascendentes de fanfarra.
- const fanfare=[
+ // Motivo melódico original em linguagem de fanfarra, sem citar tema conhecido.
+ const theme=[
   [659.25,659.25,783.99,880,783.99,659.25,587.33,659.25],
   [587.33,587.33,698.46,783.99,880,783.99,698.46,659.25],
   [783.99,783.99,880,987.77,1046.5,987.77,880,783.99],
   [698.46,783.99,880,783.99,698.46,659.25,587.33,659.25]
  ];
- for(let bi=0;bi<bars;bi++){
-  const ci=bi%4,c=chords[ci],base=bi*bar;
-  // Camada de cordas sustentadas e coral em oitavas para criar escala épica.
-  for(let j=0;j<c.notes.length;j++){
-   note(base,bar*.99,c.notes[j],.043,'strings',-.42);
-   note(base,bar*.99,c.notes[j]*1.002,.037,'strings',.42);
-  }
-  note(base,bar*1.95,c.notes[1]*2,.023,'choir',-.18);
-  note(base,bar*1.95,c.notes[2]*2,.025,'choir',.18);
-  // Ostinato de cordas pulsante, como trilha de entrada em campo.
-  for(let step=0;step<8;step++){
-   const f=c.notes[(step%4)]*2;
-   note(base+step*bar/8,.19,f,.026,'strings',step%2?-.28:.28);
-  }
-  // Metais em acordes largos, reforçando o início de cada compasso.
-  if(bi%2===0){
-   c.brass.forEach((f,j)=>note(base,.72,f,.060,'brass',-.24+j*.24));
-   c.brass.forEach((f,j)=>note(base+bar*.52,.40,f,.035,'brass',.22-j*.22));
-  }
-  // Frase principal de fanfarra, em timbre de metal cinematográfico.
-  fanfare[ci].forEach((f,k)=>{
-   const t=base+k*bar/8;
-   note(t,.43,f,.092,'brass',k%2?-.13:.13);
-   if(k===0||k===4)note(t,.48,f/2,.045,'brass',0);
+ for(let measure=0;measure<bars;measure++){
+  const h=harmony[measure%4],base=measure*bar;
+  // Cordas longas sustentando a harmonia.
+  h.notes.forEach((f,j)=>{
+   tone(base,bar*.99,f,.050,'strings',-.42);
+   tone(base,bar*.99,f*1.003,.044,'strings',.42);
   });
-  // Toques cintilantes discretos no topo do arranjo.
-  if(bi%2===1)note(base+bar*.72,.55,c.notes[3]*4,.012,'bell',.34);
+  // Coro harmônico amplo, sem textura eletrônica ou sintetizador de teclado.
+  tone(base,bar*1.92,h.notes[1]*2,.026,'choir',-.20);
+  tone(base,bar*1.92,h.notes[2]*2,.029,'choir',.20);
+  // Metais em ataques largos de fanfarra.
+  if(measure%2===0){
+   h.top.forEach((f,j)=>tone(base,.92,f,.073,'brass',-.28+j*.28));
+   h.top.forEach((f,j)=>tone(base+bar*.52,.48,f,.045,'brass',.24-j*.24));
+  }
+  // Melodia principal nos metais, reforçada por oitava grave.
+  theme[measure%4].forEach((f,k)=>{
+   const t=base+k*bar/8;
+   tone(t,.48,f,.088,'brass',k%2?-.12:.12);
+   if(k===0||k===4)tone(t,.52,f/2,.048,'brass',0);
+  });
+  // Movimento contínuo das cordas em subdivisões, como trilha de cinema.
+  for(let pulse=0;pulse<8;pulse++){
+   const f=h.notes[pulse%4]*2;
+   tone(base+pulse*bar/8,.20,f,.018,'strings',pulse%2?-.3:.3);
+  }
  }
- let seed=81723;
+ let seed=39177;
  const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296*2-1;};
- function noise(start,dur,amp,decay,pan=0){
-  const at=Math.floor(start*sr),n=Math.floor(dur*sr),lg=Math.sqrt((1-pan)*.5),rg=Math.sqrt((1+pan)*.5);
+ function noise(t,dur,amp,decay,pan=0){
+  const at=Math.floor(t*sr),n=Math.floor(dur*sr),lg=Math.sqrt((1-pan)*.5),rg=Math.sqrt((1+pan)*.5);
   for(let j=0;j<n&&at+j<length;j++){
    const x=j/sr,v=random()*amp*Math.exp(-x*decay);
    left[at+j]+=v*lg;right[at+j]+=v*rg;
   }
  }
- function hit(start,dur,freq,amp,decay,pan=0){
-  const at=Math.floor(start*sr),n=Math.floor(dur*sr);
+ function drum(t,dur,freq,amp,decay){
+  const at=Math.floor(t*sr),n=Math.floor(dur*sr);
   for(let j=0;j<n&&at+j<length;j++){
    const x=j/sr,v=amp*Math.sin(2*Math.PI*freq*x)*Math.exp(-x*decay);
-   left[at+j]+=v*Math.sqrt((1-pan)*.5);right[at+j]+=v*Math.sqrt((1+pan)*.5);
+   left[at+j]+=v;right[at+j]+=v;
   }
  }
- // Tímpanos/bumbo cinematográfico e caixa marcial com sensação de grande final.
+ // Tímpanos profundos e caixa sinfônica: pulsação solene de grande decisão.
  for(let beat=0;beat<bars*4;beat++){
   const t=beat*bar/4;
-  if(beat%4===0)hit(t,.48,48,.17,7);
-  else if(beat%2===0)hit(t,.27,62,.075,11);
+  if(beat%4===0)drum(t,.52,48,.16,7);
+  if(beat%4===2)drum(t,.30,62,.085,10);
   if(beat%4===1||beat%4===3){
-   noise(t,.22,.075,17,-.12);hit(t,.18,190,.028,24,.10);
+   noise(t,.24,.066,15,-.12);
+   drum(t,.16,175,.025,22);
   }
-  // Pulso de prato e chimbal leve para manter energia esportiva.
-  if(beat%2===1)noise(t,.12,.018,38,.22);
  }
- // Crescendo de rufar de caixa antes da resolução final.
- for(let k=0;k<16;k++){
-  const t=duration-.95+k*.052;
-  noise(t,.095,.012+k*.0015,25,k%2?-.22:.22);
+ // Rufar crescente de caixa e prato na chegada do acorde final.
+ for(let k=0;k<20;k++){
+  const t=duration-1.25+k*.052;
+  noise(t,.11,.009+k*.0018,23,k%2?-.24:.24);
  }
- // Prato amplo no começo e na resolução do tema.
- for(const t of [0,duration-1.15]){
-  for(let j=0;j<Math.floor(.95*sr);j++){
-   const x=j/sr,at=Math.floor(t*sr)+j;
-   if(at<length){const v=random()*.045*Math.exp(-x*2.2);left[at]+=v*.85;right[at]+=v;}
+ for(const t of [0,duration-1.35]){
+  for(let j=0;j<Math.floor(1.1*sr);j++){
+   const at=Math.floor(t*sr)+j,x=j/sr;
+   if(at<length){const v=random()*.042*Math.exp(-x*1.9);left[at]+=v*.85;right[at]+=v;}
   }
  }
  let peak=0;
  for(let i=0;i<length;i++)peak=Math.max(peak,Math.abs(left[i]),Math.abs(right[i]));
- const gain=.62/(peak||1),fade=Math.floor(.08*sr);
+ const gain=.60/(peak||1),fade=Math.floor(.10*sr);
  for(let i=0;i<length;i++){
   const edge=Math.min(1,i/fade,(length-1-i)/fade);
   left[i]*=gain*edge;right[i]*=gain*edge;
