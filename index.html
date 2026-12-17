@@ -2695,21 +2695,23 @@ function createLobbyMusicBuffer(ctx){
  const bar=4*60/bpm;
  for(let rep=0;rep<2;rep++)for(let ci=0;ci<4;ci++){
   const {notes,bass}=chords[ci],base=(rep*4+ci)*bar;
-  for(const f of notes.slice(0,3)){tone(base,bar*.98,f,.045,'saw',2.8);tone(base,bar*.98,f*1.003,.025,'saw',3);}
-  for(const beat of [0,2])tone(base+beat*60/bpm,.42,bass,.18,'saw',.34);
+  for(const f of notes.slice(0,3)){tone(base,bar*.98,f,.032,'saw',2.8);tone(base,bar*.98,f*1.003,.016,'saw',3);}
+  for(const beat of [0,2])tone(base+beat*60/bpm,.34,bass,.065,'sine',.22);
   const seq=[notes[0],notes[2],notes[1],notes[3],notes[2],notes[1],notes[3],notes[2]];
-  seq.forEach((f,k)=>{const st=base+k*bar/8;tone(st,.19,f*2,.105,'tri',.13);tone(st,.15,f*4,.028,'sine',.1);});
+  seq.forEach((f,k)=>{const st=base+k*bar/8;tone(st,.19,f*2,.070,'tri',.13);tone(st,.15,f*4,.022,'sine',.1);});
+  const sparkle=[notes[2]*4,notes[3]*4,notes[1]*4,notes[2]*4,notes[3]*4,notes[2]*4,notes[1]*4,notes[2]*4];
+  sparkle.forEach((f,k)=>{const st=base+k*bar/4+.035;tone(st,.30,f,.050,'sine',.24);tone(st+.012,.22,f*2,.012,'sine',.16);});
  }
  for(let beat=0;beat<beats;beat++){
   const st=beat*60/bpm,begin=Math.floor(st*sr),count=Math.floor(.22*sr);
-  for(let j=0;j<count&&begin+j<length;j++){const tt=j/sr,phase=2*Math.PI*(48*tt+95*(1-Math.exp(-tt*22))/22);left[begin+j]+=.17*Math.sin(phase)*Math.exp(-tt*14);right[begin+j]+=.16*Math.sin(phase)*Math.exp(-tt*14);}
+  for(let j=0;j<count&&begin+j<length;j++){const tt=j/sr,phase=2*Math.PI*(48*tt+95*(1-Math.exp(-tt*22))/22);left[begin+j]+=.055*Math.sin(phase)*Math.exp(-tt*16);right[begin+j]+=.052*Math.sin(phase)*Math.exp(-tt*16);}
   if(beat%4===1||beat%4===3){
    const count2=Math.floor(.16*sr);
-   for(let j=0;j<count2&&begin+j<length;j++){const tt=j/sr,v=random()*Math.exp(-tt*27)*.055+Math.sin(2*Math.PI*185*tt)*Math.exp(-tt*24)*.035;left[begin+j]+=v;right[begin+j]+=v*.9;}
+   for(let j=0;j<count2&&begin+j<length;j++){const tt=j/sr,v=random()*Math.exp(-tt*27)*.025+Math.sin(2*Math.PI*185*tt)*Math.exp(-tt*24)*.018;left[begin+j]+=v;right[begin+j]+=v*.9;}
   }
   for(const half of [0,.5]){
    const at=Math.floor((st+half*60/bpm)*sr),count3=Math.floor(.045*sr);
-   for(let j=0;j<count3&&at+j<length;j++){const v=random()*Math.exp(-(j/sr)*85)*.018;left[at+j]+=v;right[at+j]+=v*.85;}
+   for(let j=0;j<count3&&at+j<length;j++){const v=random()*Math.exp(-(j/sr)*85)*.010;left[at+j]+=v;right[at+j]+=v*.85;}
   }
  }
  const fade=Math.floor(.035*sr),peak=Math.max(...[left,right].map(a=>{let p=0;for(let i=0;i<a.length;i++)p=Math.max(p,Math.abs(a[i]));return p;}))||1;
