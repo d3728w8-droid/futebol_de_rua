@@ -7366,8 +7366,9 @@ championshipDialog.addEventListener('close',stopChampionshipAutoRefresh);
 $('championshipRefresh').onclick=refreshChampionship;
 $('championshipProfileBack').onclick=()=>{championshipProfileId=null;$('championshipProfile').hidden=true;$('championshipRanking').hidden=false;};
 
-let publicLobbyChatSocket=null,privateChatSocket=null,privateChatRetry=null,privateChatTarget=null,privateChatUnreadCount=0;
+let publicLobbyChatSocket=null,publicChatRetry=null,privateChatSocket=null,privateChatRetry=null,privateChatTarget=null,privateChatUnreadCount=0;
 function closePublicLobbyChatSocket(){
+ clearTimeout(publicChatRetry);publicChatRetry=null;
  if(publicLobbyChatSocket){const ws=publicLobbyChatSocket;publicLobbyChatSocket=null;try{ws.close()}catch{}}
  $('publicLobbyChatSend').disabled=true;
 }
@@ -7455,13 +7456,22 @@ function connectPublicLobbyChat(){
  ws.onopen=()=>{if(publicLobbyChatSocket===ws)ws.send(JSON.stringify({ticket:nickname.ticket}))};
  ws.onmessage=e=>{
   if(publicLobbyChatSocket!==ws)return;
-  const m=JSON.parse(e.data);
-  if(m.type==='ready'){$('publicLobbyChatMessages').replaceChildren();$('publicLobbyChatStatus').textContent='Você está no chat público do lobby.';$('publicLobbyChatSend').disabled=false;return}
+  let m;try{m=JSON.parse(e.data)}catch{return}
+  if(m.type==='ready'){clearTimeout(publicChatRetry);publicChatRetry=null;$('publicLobbyChatMessages').replaceChildren();$('publicLobbyChatStatus').textContent='Você está no chat público do lobby.';$('publicLobbyChatSend').disabled=false;return}
   if(m.type==='chat')appendPublicLobbyChatMessage(m);
-  if(m.type==='error')$('publicLobbyChatStatus').textContent=m.message||'Não foi possível entrar no chat.';
+  if(m.type==='error'){$('publicLobbyChatStatus').textContent=m.message||'Não foi possível entrar no chat.';$('publicLobbyChatSend').disabled=true}
  };
- ws.onclose=()=>{if(publicLobbyChatSocket!==ws)return;publicLobbyChatSocket=null;$('publicLobbyChatSend').disabled=true;$('publicLobbyChatStatus').textContent='Conexão pública encerrada.'};
- ws.onerror=()=>{if(publicLobbyChatSocket===ws)$('publicLobbyChatStatus').textContent='Não foi possível conectar ao chat público.'};
+ ws.onclose=()=>{
+  if(publicLobbyChatSocket!==ws)return;
+  publicLobbyChatSocket=null;$('publicLobbyChatSend').disabled=true;
+  if($('publicLobbyChat').open&&!onlineSession?.active&&nickname.ticket){
+   $('publicLobbyChatStatus').textContent='Conexão interrompida. Reconectando…';
+   clearTimeout(publicChatRetry);publicChatRetry=setTimeout(()=>{publicChatRetry=null;connectPublicLobbyChat()},1800);
+  }else $('publicLobbyChatStatus').textContent='Conexão pública encerrada.';
+ };
+ ws.onerror=()=>{
+  if(publicLobbyChatSocket===ws)$('publicLobbyChatStatus').textContent='Falha na conexão. Tentando reconectar…';
+ };
 }
 let chatOriginalParent=null,chatOriginalNextSibling=null,chatReopenAfterModal=false;
 function attachChatToOnlineLobby(){
@@ -7533,8 +7543,13 @@ $('publicLobbyChatForm').onsubmit=e=>{
   input.value='';input.focus();return;
  }
  const ws=publicLobbyChatSocket;
- if(!ws||ws.readyState!==WebSocket.OPEN)return;
- ws.send(JSON.stringify({type:'chat',text:value}));input.value='';input.focus();
+ if(!ws||ws.readyState!==WebSocket.OPEN){
+  $('publicLobbyChatStatus').textContent='Reconectando ao chat… sua mensagem ainda não foi enviada.';
+  $('publicLobbyChatSend').disabled=true;
+  connectPublicLobbyChat();return;
+ }
+ try{ws.send(JSON.stringify({type:'chat',text:value}));input.value='';input.focus()}
+ catch{$('publicLobbyChatStatus').textContent='Falha ao enviar. Reconectando…';$('publicLobbyChatSend').disabled=true;try{ws.close()}catch{};}
 };
 $('privateChatLookupForm').onsubmit=e=>{
  e.preventDefault();const id=$('privateChatPlayerId').value.trim();
