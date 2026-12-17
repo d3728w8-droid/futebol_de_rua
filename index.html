@@ -2730,28 +2730,47 @@ function createLobbyMusicBuffer(ctx){
    note(t,.48,c.notes[2]*2,.012,'bell',beat===1?-.38:.38);
   });
  }
- // Batida eletrônica suave e constante, com caixa arejada.
+ // Groove synth-pop dançante: bumbo firme, caixa/clap em 2 e 4,
+ // chimbal sincopado e viradas curtas para dar movimento à música.
  let seed=58231;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296*2-1;};
+ function drumNoise(start,dur,amp,decay,pan=0){
+  const at=Math.floor(start*sr),n=Math.floor(dur*sr),lg=Math.sqrt((1-pan)*.5),rg=Math.sqrt((1+pan)*.5);
+  for(let j=0;j<n&&at+j<length;j++){
+   const x=j/sr,v=random()*amp*Math.exp(-x*decay);
+   left[at+j]+=v*lg;right[at+j]+=v*rg;
+  }
+ }
+ function drumTone(start,dur,freq,amp,decay){
+  const at=Math.floor(start*sr),n=Math.floor(dur*sr);
+  for(let j=0;j<n&&at+j<length;j++){
+   const x=j/sr,v=amp*Math.sin(2*Math.PI*freq*x)*Math.exp(-x*decay);
+   left[at+j]+=v;right[at+j]+=v*.98;
+  }
+ }
  for(let beat=0;beat<bars*4;beat++){
-  const t=beat*bar/4,at=Math.floor(t*sr),kickN=Math.floor(.25*sr);
-  for(let j=0;j<kickN&&at+j<length;j++){
-   const x=j/sr;
-   const v=.052*Math.sin(2*Math.PI*(61*x+1.8*(1-Math.exp(-x*22))/22))*Math.exp(-x*16);
-   left[at+j]+=v;right[at+j]+=v*.97;
-  }
+  const t=beat*bar/4;
+  // Bumbo em todos os tempos, com ataque definido e grave controlado.
+  drumTone(t,.27,58,.092,13);
+  drumTone(t,.19,92,.025,19);
+  // Caixa e palma largas nos tempos 2 e 4.
   if(beat%4===1||beat%4===3){
-   const n=Math.floor(.22*sr);
-   for(let j=0;j<n&&at+j<length;j++){
-    const x=j/sr,v=(random()*.015+Math.sin(2*Math.PI*175*x)*.009)*Math.exp(-x*18);
-    left[at+j]+=v*.92;right[at+j]+=v;
-   }
+   drumNoise(t,.19,.038,19,-.08);
+   drumTone(t,.14,185,.018,24);
+   drumNoise(t+.012,.16,.025,25,.12);
   }
+  // Chimbal fechado em colcheias e aberto nos contratempos.
   for(const off of [0,.5]){
-   const h=Math.floor((t+off*bar/4)*sr),n=Math.floor(.06*sr);
-   for(let j=0;j<n&&h+j<length;j++){
-    const v=random()*.0045*Math.exp(-(j/sr)*78);
-    left[h+j]+=v;right[h+j]+=v*.84;
-   }
+   const ht=t+off*bar/4;
+   drumNoise(ht,.045,off===.5?.012:.008,95,off===.5?.18:-.18);
+  }
+  if(beat%4===2)drumNoise(t+bar/8,.12,.009,48,.28);
+ }
+ // Viradinhas eletrônicas discretas no fim do 4º e 8º compassos.
+ for(const baseBar of [3,7]){
+  for(let k=0;k<4;k++){
+   const t=(baseBar+1)*bar-.34+k*.075;
+   drumTone(t,.09,150-k*18,.018,17);
+   drumNoise(t,.075,.012,45,k%2?-.25:.25);
   }
  }
  const fade=Math.floor(.06*sr);let peak=0;
