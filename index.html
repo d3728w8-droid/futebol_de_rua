@@ -2674,7 +2674,7 @@ const lobbyMusic={buffer:null,decoding:null,voice:null};
 function createLobbyMusicBuffer(ctx){
  // Tema original de synth-pop europeu: atmosfera ampla, lead analógico aveludado
  // e pequenos brilhos eletrônicos. Não reproduz a melodia de nenhuma faixa existente.
- const sr=16000,bpm=116,bars=8,bar=4*60/bpm,duration=bars*bar,length=Math.ceil(sr*duration);
+ const sr=16000,bpm=124,bars=8,bar=4*60/bpm,duration=bars*bar,length=Math.ceil(sr*duration);
  const left=new Float32Array(length),right=new Float32Array(length);
  function note(start,dur,freq,amp,kind='lead',pan=0){
   const a=Math.max(0,Math.floor(start*sr)),b=Math.min(length,Math.floor((start+dur)*sr));
@@ -2713,11 +2713,17 @@ function createLobbyMusicBuffer(ctx){
    note(base,bar*.99,f,.023,'pad',-.34);
    note(base,bar*.99,f*1.003,f? .019: .019,'pad',.34);
   }
-  // Baixo pulsante e redondo, sem grave agressivo.
+  // Baixo mais ativo, com antecipações para empurrar a música para a frente.
   for(let beat=0;beat<4;beat++){
    const t=base+beat*bar/4;
-   note(t,.42,c.root,.082,'bass',-.06);
-   note(t+bar/8,.22,c.root*2,.022,'bass',.08);
+   note(t,.38,c.root,.092,'bass',-.06);
+   note(t+bar/8,.20,c.root*2,.032,'bass',.08);
+   if(beat===1||beat===3)note(t+bar/16,.15,c.root*1.5,.024,'bass',.12);
+  }
+  // Pequeno motivo rítmico agudo, mais de estádio e menos parecido com piano.
+  const pulse=[c.notes[2],c.notes[3],c.notes[2]*2,c.notes[1]];
+  for(let step=0;step<8;step++){
+   if(step%2===1)note(base+step*bar/8,.16,pulse[step%4],.022,'lead',step%4<2?-.30:.30);
   }
   // Lead contínuo e macio: sem ataque de piano ou sequência de teclas secas.
   melody[ci].forEach((f,k)=>{
@@ -2750,20 +2756,37 @@ function createLobbyMusicBuffer(ctx){
  for(let beat=0;beat<bars*4;beat++){
   const t=beat*bar/4;
   // Bumbo em todos os tempos, com ataque definido e grave controlado.
-  drumTone(t,.27,58,.092,13);
-  drumTone(t,.19,92,.025,19);
+  drumTone(t,.29,58,.115,12);
+  drumTone(t,.20,92,.032,18);
   // Caixa e palma largas nos tempos 2 e 4.
   if(beat%4===1||beat%4===3){
-   drumNoise(t,.19,.038,19,-.08);
-   drumTone(t,.14,185,.018,24);
-   drumNoise(t+.012,.16,.025,25,.12);
+   drumNoise(t,.20,.052,18,-.08);
+   drumTone(t,.15,185,.024,22);
+   drumNoise(t+.012,.17,.032,24,.12);
   }
   // Chimbal fechado em colcheias e aberto nos contratempos.
   for(const off of [0,.5]){
    const ht=t+off*bar/4;
-   drumNoise(ht,.045,off===.5?.012:.008,95,off===.5?.18:-.18);
+   drumNoise(ht,.055,off===.5?.018:.010,off===.5?62:95,off===.5?.18:-.18);
   }
   if(beat%4===2)drumNoise(t+bar/8,.12,.009,48,.28);
+ }
+ // Pratos de abertura suaves para dar sensação de entrada de estádio.
+ for(const barStart of [0,4]){
+  const at=Math.floor(barStart*bar*sr),n=Math.floor(.72*sr);
+  for(let j=0;j<n&&at+j<length;j++){
+   const x=j/sr,v=random()*.026*Math.exp(-x*3.8);
+   left[at+j]+=v*.8;right[at+j]+=v;
+  }
+ }
+ // Viradas de tons mais vivas nos finais de frase.
+ for(const baseBar of [1,3,5,7]){
+  const start=(baseBar+1)*bar-.42;
+  for(let k=0;k<4;k++){
+   const t=start+k*.085;
+   drumTone(t,.10,115+k*24,.022,15);
+   drumNoise(t,.075,.014,42,k%2?-.22:.22);
+  }
  }
  // Viradinhas eletrônicas discretas no fim do 4º e 8º compassos.
  for(const baseBar of [3,7]){
