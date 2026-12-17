@@ -6313,7 +6313,10 @@ function beginOnlineMatch(session,light){
  session.resumeGraceUntil=readyAt+6000;
  for(const link of session.links.values()){clearTimeout(link.timeout);link.startGraceUntil=readyAt+30000;}
  startOnlineClock(session);
- if(!session.host)sendOnline(session,{type:'started',slot:session.localSlot});
+ if(!session.host){
+  if(session.dedicated&&typeof session.sendStarted==='function')session.sendStarted();
+  else sendOnline(session,{type:'started',slot:session.localSlot});
+ }
  setStreetCameraSide(match.actors[session.localSlot].team);
  return true;
 }
@@ -6870,6 +6873,9 @@ function connectMatchServer(kind,size,code='',limits=null,retried=false){
  }};
  const session=onlineSession={dedicated:true,host:false,code,size,localSlot:0,held:{},active:false,
   limits:roomLimits(limits),links:new Map([[link.id,link]]),point:new T.Vector3(),rotation:new T.Quaternion()};
+ session.sendStarted=()=>{
+  if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'started',slot:session.localSlot}));
+ };
  const fail=message=>{if(onlineSession===session){onlineExit(session,message);lobbyChoice('home');setOnlineStatus(message);}};
  $('onlineRoomActions').hidden=true;$('roomRules').hidden=true;$('onlineJoinForm').hidden=true;
  $('roomFormats').disabled=true;$('modePicker').hidden=true;$('quickSearch').hidden=true;
