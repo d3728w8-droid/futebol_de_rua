@@ -104,6 +104,10 @@
 #keyboardGuide{width:min(480px,calc(100% - 24px));max-height:85vh;box-sizing:border-box;padding:18px;color:#fff8e8;background:#182825;border:1px solid #ffffff40;border-radius:14px}
 #keyboardGuide::backdrop{background:#080c0bd0}
 #keyboardGuide h2{margin:0 0 8px;font-size:21px}
+#lobbyMusicVolumeControl{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;margin:12px 0 16px;padding:12px;border:1px solid #ffffff38;border-radius:9px;background:#ffffff09}
+#lobbyMusicVolumeControl label{font-weight:700;color:#ffe1a1}
+#lobbyMusicVolumeControl output{font-variant-numeric:tabular-nums}
+#lobbyMusicVolumeSlider{grid-column:1/-1;width:100%;margin:0;accent-color:#e9c77e;cursor:pointer}
 #keyboardGuide p{margin:8px 0}
 #keyboardGuide details{margin:8px 0;padding:0 10px;border:1px solid #ffffff38;border-radius:7px}
 #keyboardGuide summary{padding:12px 0;color:#ffe1a1;font-weight:700;cursor:pointer}
@@ -622,7 +626,13 @@
  </div></div>
 </dialog>
 <dialog id="keyboardGuide" aria-labelledby="keyboardGuideTitle">
- <h2 id="keyboardGuideTitle">Como jogar</h2>
+ <h2 id="keyboardGuideTitle">Configurações do lobby</h2>
+ <section id="lobbyMusicVolumeControl" aria-label="Volume da música do lobby">
+  <label for="lobbyMusicVolumeSlider">Volume da música do lobby</label>
+  <output id="lobbyMusicVolumeValue" for="lobbyMusicVolumeSlider">65%</output>
+  <input id="lobbyMusicVolumeSlider" type="range" min="0" max="100" step="1" value="65" aria-label="Volume da música do lobby">
+ </section>
+ <h3>Como jogar</h3>
  <details open><summary>Celular · tela de toque</summary>
   <p>Arraste o dedo na área do analógico para mover o jogador. No modo local contra o Rafa, sem a bola use <b>□</b> apenas para agachar; <b>○</b> prepara o chute e <b>×</b> prepara o passe antes de a bola chegar aos pés. Com a bola dominada, □ faz a lambreta, ○ chuta e × passa. No online, os comandos continuam como estavam.</p>
   <p>No 1×1 no mesmo celular, cada jogador usa o analógico e os três botões do seu lado da tela.</p>
@@ -2669,7 +2679,7 @@ let goalSpec=goalSpecs.small; const goalSets=new Map(); let activeGoalType=null;
 // Efeitos curtos gerados uma vez, sem downloads e sem falas.
 const gameplayAudio={ctx:null,master:null,buffers:{},enabled:true,volume:50,voices:[],last:new Map()};
 // Loop original de 96 BPM, embutido para funcionar no mesmo HTML.
-const lobbyMusic={buffer:null,decoding:null,voice:null};
+const lobbyMusic={buffer:null,decoding:null,voice:null,volume:65};
 // Trilha instrumental original: synthwave leve, sem usar melodia de músicas existentes.
 function createLobbyMusicBuffer(ctx){
  // Tema eletrônico esportivo original: energia de arena, synths brilhantes,
@@ -2782,7 +2792,7 @@ function createLobbyMusicBuffer(ctx){
 }
 function syncLobbyMusic(){
  const audio=gameplayAudio,ctx=audio.ctx;
- const shouldPlay=ctx?.state==='running'&&audio.enabled&&audio.volume>0
+ const shouldPlay=ctx?.state==='running'&&lobbyMusic.volume>0
   &&!document.hidden&&!$('courtPreview').hidden;
  if(!shouldPlay){
   const voice=lobbyMusic.voice;
@@ -2807,8 +2817,8 @@ function syncLobbyMusic(){
  const source=ctx.createBufferSource(),gain=ctx.createGain(),now=ctx.currentTime;
  source.buffer=lobbyMusic.buffer;source.loop=true;
  gain.gain.setValueAtTime(0,now);
- gain.gain.linearRampToValueAtTime(.36,now+.16);
- source.connect(gain);gain.connect(audio.master);
+ gain.gain.linearRampToValueAtTime(.36*(lobbyMusic.volume/100),now+.16);
+ source.connect(gain);gain.connect(ctx.destination);
  source.onended=()=>{source.disconnect();gain.disconnect();};
  lobbyMusic.voice={source,gain};
  source.start();
@@ -2927,6 +2937,30 @@ function setupGameSettings(){
  document.addEventListener?.('click',event=>{
   if(!menu.hidden&&!$('gameModes').contains(event.target))closeGameSettings();
  });
+}
+function setupLobbyMusicVolume(){
+ const slider=$('lobbyMusicVolumeSlider'),value=$('lobbyMusicVolumeValue');
+ try{
+  const saved=localStorage.getItem('rua-lobby-music-volume-v1');
+  if(saved!==null&&Number.isFinite(Number(saved)))lobbyMusic.volume=Math.max(0,Math.min(100,Math.round(Number(saved))));
+ }catch(e){}
+ function paint(){
+  slider.value=String(lobbyMusic.volume);
+  value.textContent=lobbyMusic.volume+'%';
+  slider.setAttribute?.('aria-valuetext',lobbyMusic.volume+'%');
+ }
+ slider.oninput=()=>{
+  lobbyMusic.volume=Math.max(0,Math.min(100,Math.round(Number(slider.value))));
+  try{localStorage.setItem('rua-lobby-music-volume-v1',String(lobbyMusic.volume));}catch(e){}
+  const voice=lobbyMusic.voice,ctx=gameplayAudio.ctx;
+  if(voice&&ctx&&lobbyMusic.volume>0){
+   voice.gain.gain.cancelScheduledValues(ctx.currentTime);
+   voice.gain.gain.setTargetAtTime(.36*(lobbyMusic.volume/100),ctx.currentTime,.035);
+  }
+  paint();
+  if(lobbyMusic.volume===0)syncLobbyMusic();
+ };
+ paint();
 }
 function setupGameplayAudio(){
  const controls=$('gameSoundControls'), button=$('gameSoundToggle'), panel=$('gameSoundPanel');
@@ -5679,6 +5713,7 @@ const updateMobileActionRings=setupMobileControls();
 setupControlHub();
 setupDuelTouch();
 setupGameplayAudio();
+setupLobbyMusicVolume();
 setupGameSettings();
 $('closeKeyboardGuide').onclick=()=>$('keyboardGuide').close();
 $('lobbySettings').onclick=()=>$('keyboardGuide').showModal();
