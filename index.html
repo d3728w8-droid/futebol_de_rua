@@ -6217,9 +6217,7 @@ function renderOnlineBall(session,state,dt,snap,sample=null){
  }else if(sample&&!snap){
   position.fromArray(from.ball).lerp(session.blendPoint.fromArray(to.ball),t);
   const span=(to.stamp-from.stamp)/1000,v0=from.ballVelocity,v1=to.ballVelocity;
-  const dvx=v1[0]-v0[0],dvy=v1[1]-v0[1],dvz=v1[2]-v0[2];
-  const impact=Math.hypot(dvx,dvy,dvz)>1.35;
-  const bounce=impact||v0[1]<-.1&&v1[1]>.1||v0[0]*v1[0]+v0[2]*v1[2]<-.1;
+  const bounce=v0[1]<-.1&&v1[1]>.1||v0[0]*v1[0]+v0[2]*v1[2]<-.1;
   if(from.owner==null&&to.owner==null&&span>0&&span<.2&&!bounce){
    const t2=t*t,t3=t2*t;
    for(let i=0;i<3;i++){
