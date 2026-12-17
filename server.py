@@ -563,12 +563,26 @@ async def public_lobby_chat(request):
             for chat_ws, chat_identity in list(public_lobby_chat_connections.items()):
                 if chat_identity.get("ws") is not None and not chat_identity["ws"].closed:
                     active_game = chat_identity.get("game_ws")
-                    if active_game is None or active_game.closed:
-                        if not chat_ws.closed:
+                    if (active_game is None or active_game.closed) and not chat_ws.closed:
+                        try:
                             await chat_ws.send_str(payload)
+                        except Exception:
+                            # Uma conexão quebrada não pode interromper o chat dos demais.
+                            public_lobby_chat_connections.pop(chat_ws, None)
+                            try:
+                                await chat_ws.close()
+                            except Exception:
+                                pass
     except (asyncio.TimeoutError, TypeError):
         if not ws.closed:
             await ws.send_json({"type": "error", "message": "Não foi possível entrar no chat."})
+    except Exception as exc:
+        print(f"Public lobby chat connection error: {exc}", flush=True)
+        if not ws.closed:
+            try:
+                await ws.close()
+            except Exception:
+                pass
     finally:
         public_lobby_chat_connections.pop(ws, None)
     return ws
