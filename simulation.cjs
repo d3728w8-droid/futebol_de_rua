@@ -13,7 +13,7 @@ function element(){
  return {style:{setProperty:noop},dataset:{},children:[],value:'',hidden:false,
   classList:{add:x=>classes.add(x),remove:x=>classes.delete(x),toggle:noop,contains:x=>classes.has(x)},
   addEventListener:noop,setAttribute:noop,removeAttribute:noop,querySelector:()=>element(),querySelectorAll:()=>[],
-  appendChild:noop,append:noop,prepend:noop,close:noop,showModal:noop,getContext:()=>drawing,
+  appendChild:noop,append:noop,prepend:noop,replaceChildren(...nodes){this.children=nodes;},close:noop,showModal:noop,getContext:()=>drawing,
   getBoundingClientRect:()=>({width:300,height:200,left:0,top:0})};
 }
 const elements=new Map();
