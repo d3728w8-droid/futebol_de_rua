@@ -233,30 +233,7 @@
  #courtPreview.appearance-screen .appearanceBack{padding:9px}
 }
 </style>
-<style>
-/* Botão de destaque do campeonato no lobby. */
-#lobbyChampionship{
- display:flex;align-items:center;justify-content:space-between;gap:18px;
- width:min(100%,255px);min-height:48px;margin:7px 0 0;padding:11px 15px;
- color:#211b0d;background:linear-gradient(115deg,#ffe7a3 0%,#e9c77e 48%,#c99b4d 100%);
- border:1px solid #fff0bd;border-radius:6px;
- font-size:15px;font-weight:950;letter-spacing:.075em;text-align:left;
- text-shadow:0 1px 0 #fff8;box-shadow:0 4px 0 #80602e,0 8px 20px #0007,inset 0 1px 0 #fff9;
- transition:transform .16s ease,filter .16s ease,box-shadow .16s ease;
-}
-#lobbyChampionship span{font-size:19px;line-height:1;text-shadow:none}
-#lobbyChampionship:hover,#lobbyChampionship:focus-visible{
- color:#171b17;background:linear-gradient(115deg,#fff2c8 0%,#f5d98e 48%,#e2b65f 100%);
- border-color:#fff5d6;filter:brightness(1.06);
- transform:translateY(-2px);
- box-shadow:0 6px 0 #80602e,0 12px 26px #0008,0 0 18px #f4d58b55;
-}
-#lobbyChampionship:active{transform:translateY(2px);box-shadow:0 2px 0 #80602e,0 4px 12px #0006}
-#lobbyChampionship:focus-visible{outline:2px solid #fff4cf;outline-offset:3px}
-@media(max-width:600px) and (orientation:portrait){
- #lobbyChampionship{min-height:44px;padding:9px 13px;font-size:14px}
-}
-</style>
+
 <style>
 
 /* Correção: opções de aparência mantêm suas cores próprias; só os controles de navegação ficam dourados. */
@@ -363,7 +340,7 @@
   <h1 class="lobbyTitle">Futebol <span>de Rua</span></h1>
   <button id="lobbyPlay" type="button" aria-expanded="false" aria-controls="lobbyLocalMenu">Jogar local <span aria-hidden="true">→</span></button>
   <button id="lobbyMultiplayer" type="button" aria-haspopup="dialog" aria-controls="onlineLobby">Multiplayer <span aria-hidden="true">→</span></button>
-  <button id="lobbyChampionship" type="button">🏆 CAMPEONATO <span aria-hidden="true">→</span></button>
+  </button>
   <button id="lobbyVisual" type="button" aria-label="Abrir opções visuais" aria-expanded="false" aria-controls="lobbyVisualMenu"><span>VISUAL</span><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h5l4 22h22l5-16H12"/><path d="M16 36h19"/><circle cx="17" cy="41" r="2.5" fill="currentColor"/><circle cx="34" cy="41" r="2.5" fill="currentColor"/><path d="M18 19h18M20 25h14"/></svg></button>
   <div id="lobbyVisualMenu" role="group" aria-label="Personalização visual" hidden>
    <button id="lobbyAppearance" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 21v-1.5a7 7 0 0 1 14 0V21"/></svg> APARÊNCIA</button>
@@ -510,64 +487,6 @@
   <button id="courtNight" type="button" aria-pressed="true">Noite</button>
  </div>
 </section>
-<dialog id="championshipDialog" aria-labelledby="championshipTitle">
- <div id="championshipHead"><h2 id="championshipTitle">🏆 CAMPEONATO · TOP 10</h2><button id="championshipClose" type="button">Voltar</button></div>
- <div id="championshipRanking">
-  <p class="championshipMuted">Os jogadores entram na classificação depois de disputarem uma partida online.</p>
-  <div id="championshipTableHead" aria-hidden="true"><span>POSIÇÃO</span><span>JOGADOR</span><span>PONTOS</span></div>
-  <div id="championshipTable" aria-live="polite"></div>
-  <div id="championshipMine" class="championshipMuted"></div>
- </div>
- <section id="championshipProfile" hidden aria-live="polite">
-  <button id="championshipProfileBack" type="button">← Voltar ao TOP 10</button>
-  <h3 id="championshipProfileName"></h3>
-  <p id="championshipProfileId" class="championshipMuted"></p>
-  <div id="championshipStats"></div>
-  <div id="championshipVisualNote" class="championshipMuted"></div>
- </section>
- <div id="championshipFoot"><span id="championshipStatus" role="status"></span><button id="championshipRefresh" type="button">Atualizar</button></div>
-</dialog>
-<style>
-#championshipDialog{width:min(660px,94vw);max-height:88vh;overflow:auto;background:radial-gradient(ellipse at 50% 0%,#29483b 0%,#172b25 48%,#12201c 100%);color:#fff8e8;border:1px solid #d7b96d99;border-radius:16px;padding:clamp(14px,3vw,22px);box-shadow:0 22px 70px #000b}
-#championshipHead,#championshipFoot{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#championshipHead{padding-bottom:13px;border-bottom:1px solid #e9c77e55}
-#championshipTitle{margin:0;color:#ffe3a0;font-size:clamp(18px,4vw,25px);font-weight:950;letter-spacing:.025em;text-shadow:0 2px 12px #0008}
-#championshipHead button,#championshipFoot button,#championshipProfileBack{border:1px solid #e9c77e88;background:linear-gradient(180deg,#f4d994,#d5ad58);color:#20251d;font-weight:850;box-shadow:0 3px 0 #8d6a32}
-#championshipHead button:active,#championshipFoot button:active,#championshipProfileBack:active{transform:translateY(2px);box-shadow:0 1px 0 #8d6a32}
-#championshipRanking>.championshipMuted{margin:13px 2px;color:#c9d7cb}
-#championshipTableHead,.championshipRow{display:grid;grid-template-columns:76px minmax(0,1fr) 86px;align-items:center;gap:10px}
-#championshipTableHead{padding:0 14px 7px;color:#c3d1c6;font-size:10px;font-weight:900;letter-spacing:.13em}
-#championshipTableHead span:last-child{text-align:right}
-#championshipTable{display:grid;gap:7px;margin:0 0 14px}
-.championshipRow{position:relative;isolation:isolate;min-width:0;width:100%;text-align:left;padding:10px 14px;border:1px solid #ffffff20;border-radius:9px;background:linear-gradient(105deg,#294238,#20352e 58%,#1b3029);color:inherit;transition:transform .16s ease,border-color .16s ease,filter .16s ease;box-shadow:inset 0 1px #ffffff0b,0 3px 9px #0002}
-.championshipRow:not(:disabled):hover,.championshipRow:not(:disabled):focus-visible{transform:translateY(-2px);border-color:#f2d58c;background:linear-gradient(105deg,#3b5747,#2b4438 58%,#233b31);outline:none;box-shadow:0 5px 16px #0005,0 0 0 1px #e9c77e55}
-.championshipRank{display:inline-flex;align-items:center;justify-content:center;min-width:42px;min-height:30px;border-radius:7px;background:#ffffff0d;color:#e8c66a;font-size:15px;font-weight:950;font-variant-numeric:tabular-nums}
-.championshipRow>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:800;letter-spacing:.02em}
-.championshipRow>b{justify-self:end;min-width:66px;padding:6px 8px;border:1px solid #e9c77e55;border-radius:7px;background:#101b18aa;color:#ffe1a1;text-align:center;font-size:12px;font-weight:950;font-variant-numeric:tabular-nums}
-.championshipRow:nth-child(1){border-color:#e9c77eaa;background:linear-gradient(105deg,#66512b,#3d432f 62%,#24382e);box-shadow:inset 0 1px #fff4,0 5px 15px #0003}
-.championshipRow:nth-child(1) .championshipRank{background:linear-gradient(145deg,#ffe9a8,#c99b42);color:#392b12;box-shadow:0 2px 7px #0004}
-.championshipRow:nth-child(2){border-color:#c9d5d2a0}
-.championshipRow:nth-child(2) .championshipRank{background:linear-gradient(145deg,#f2f5f3,#879b9a);color:#1c2b28}
-.championshipRow:nth-child(3){border-color:#bd875d99}
-.championshipRow:nth-child(3) .championshipRank{background:linear-gradient(145deg,#e8b18b,#9b6245);color:#301b12}
-.championshipRow:disabled{opacity:.48;cursor:default;background:linear-gradient(105deg,#1a2b25,#182720);border-style:dashed;box-shadow:none}
-.championshipRow:disabled .championshipRank{background:#ffffff08;color:#82958a}
-.championshipRow:disabled>b{border-color:#ffffff16;background:#ffffff06;color:#84958a}
-#championshipMine{padding:12px 14px;border:1px solid #e9c77e66;border-radius:9px;background:linear-gradient(100deg,#3b4933,#24392f);color:#ffe4a6;font-weight:750;line-height:1.5}
-#championshipFoot{margin-top:12px;padding-top:12px;border-top:1px solid #e9c77e44}
-#championshipFoot button{min-width:104px}
-#championshipStatus{min-height:1.3em;color:#d6dfd8;font-size:12px}
-#championshipProfile{border:1px solid #d6bd704d;border-radius:10px;padding:14px;margin-top:12px}
-#championshipProfile[hidden]{display:none}
-#championshipStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
-.championshipStat{background:#20352e;border-radius:8px;padding:9px;text-align:center}
-.championshipStat b{display:block;font-size:1.25rem}
-.championshipMuted{color:#b8c8bd;font-size:.88rem}
-.championshipVisualGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
-.championshipVisualSwatch{display:flex;align-items:center;gap:7px;min-width:0;background:#20352e;border-radius:8px;padding:7px;font-size:.8rem}
-.championshipColorChip{width:22px;height:22px;flex:0 0 22px;border:1px solid #ffffff70;border-radius:50%}
-#championshipStatus{min-height:1.3em;color:#d6dfd8}
-@media(max-width:480px){#championshipStats{grid-template-columns:repeat(2,minmax(0,1fr))}#championshipTableHead,.championshipRow{grid-template-columns:76px minmax(0,1fr) 86px;gap:10px}#championshipTableHead{padding:0 14px 7px;font-size:10px}.championshipRow{padding:10px 14px}.championshipRow>span:nth-child(2){font-size:14px}.championshipRow>b{min-width:66px;padding:6px 8px;font-size:12px}#championshipMine{font-size:12px;padding:10px}}
 #nicknameGate{background:#142521;color:#fff8e8;border:1px solid #72918a;border-radius:14px;padding:22px;width:min(340px,92vw)}
 #nicknameGate::backdrop{background:#07110dc9}
 #nicknameForm{display:grid;gap:12px}#nicknameForm label{font-size:1.2rem;font-weight:700}
@@ -7344,86 +7263,6 @@ function getStablePlayerId(){
  }catch{return String(100000000+Math.floor(Math.random()*900000000));}
 }
 nickname.playerId=getStablePlayerId();
-const championshipDialog=$('championshipDialog');
-let championshipRefreshTimer=null,championshipProfileId=null;
-function renderChampionshipProfile(player){
- $('championshipProfileName').textContent=player.name||'Jogador';
- $('championshipProfileId').textContent='ID: '+player.id;
- $('championshipStats').replaceChildren();
- for(const [label,value] of [['Pontos',player.points],['Vitórias',player.wins],['Derrotas',player.losses],['Empates',player.draws]]){
-  const item=document.createElement('div');item.className='championshipStat';
-  const strong=document.createElement('b');strong.textContent=String(value??0);
-  const caption=document.createElement('span');caption.textContent=label;
-  item.append(strong,caption);$('championshipStats').append(item);
- }
- const visual=player.visual||{},appearance=visual.appearance||{},uniform=visual.uniform||{};
- const area=$('championshipVisualNote');area.replaceChildren();
- const heading=document.createElement('p');heading.className='championshipMuted';heading.textContent='IDENTIDADE VISUAL';area.append(heading);
- const grid=document.createElement('div');grid.className='championshipVisualGrid';
- const swatches=[
-  ['Pele',appearance.skin],['Cabelo',appearance.hc],['Camisa',uniform.c1],
-  ['Detalhe do uniforme',uniform.c2],['Meias',uniform.sockColor],['Chuteiras',uniform.boot]
- ];
- for(const [label,color] of swatches){
-  if(!color)continue;
-  const item=document.createElement('div');item.className='championshipVisualSwatch';
-  const chip=document.createElement('span');chip.className='championshipColorChip';chip.style.backgroundColor=color;
-  const caption=document.createElement('span');caption.textContent=label;
-  item.append(chip,caption);grid.append(item);
- }
- area.append(grid);
- const details=document.createElement('p');details.className='championshipMuted';
- const hair={0:'Baixinho',2:'Moicano',5:'Topete',8:'Cacheado'};
- const parts=[];
- if(hair[appearance.hs])parts.push('Cabelo: '+hair[appearance.hs]);
- if(Number.isInteger(uniform.number))parts.push('Número: '+uniform.number);
- if(Number.isInteger(uniform.p))parts.push('Estampa da camisa: '+uniform.p);
- details.textContent=parts.length?parts.join(' · '):'';
- if(parts.length)area.append(details);
-}
-function showChampionshipProfile(player){
- championshipProfileId=player.id;
- $('championshipRanking').hidden=true;$('championshipProfile').hidden=false;
- renderChampionshipProfile(player);
-}
-async function refreshChampionship(){
- const status=$('championshipStatus'),table=$('championshipTable');
- status.textContent='Atualizando classificação…';
- try{
-  const response=await fetch('/campeonato?id='+encodeURIComponent(nickname.playerId),{cache:'no-store'});
-  if(!response.ok)throw Error('Servidor indisponível.');
-  const data=await response.json();table.replaceChildren();
-  for(let i=0;i<10;i++){
-   const player=data.top10[i],row=document.createElement('button');row.type='button';row.className='championshipRow';
-   const rank=document.createElement('span');rank.className='championshipRank';rank.textContent=(i+1)+'º';
-   const name=document.createElement('span');name.textContent=player?.name||'Vaga disponível';
-   const points=document.createElement('b');points.textContent=player?player.points+' pts':'—';
-   row.append(rank,name,points);row.disabled=!player;
-   if(player)row.addEventListener('click',()=>showChampionshipProfile(player));
-   table.append(row);
-  }
-  const me=data.me;
-  $('championshipMine').textContent=me?'Seu ID: '+me.id+' · Seus pontos: '+me.points+' · '+(data.needed===null?'A classificação ainda está sendo formada.':data.needed===0?'Você está no TOP 10.':'Faltam '+data.needed+' pontos para ultrapassar o 10º colocado.'):'Seu ID: '+nickname.playerId+' · Seus pontos: 0 · Você ainda não disputou uma partida online.';
-  if(!$('championshipProfile').hidden&&championshipProfileId){
-   const current=data.top10.find(player=>player.id===championshipProfileId);
-   if(current)renderChampionshipProfile(current);
-  }
-  status.textContent='Classificação atualizada.';
- }catch(error){status.textContent='Não foi possível carregar o campeonato. Entre no jogo online e tente novamente.';}
-}
-function stopChampionshipAutoRefresh(){
- if(championshipRefreshTimer!==null){clearInterval(championshipRefreshTimer);championshipRefreshTimer=null;}
-}
-$('lobbyChampionship').onclick=()=>{
- $('championshipRanking').hidden=false;$('championshipProfile').hidden=true;championshipProfileId=null;
- championshipDialog.showModal();refreshChampionship();stopChampionshipAutoRefresh();
- championshipRefreshTimer=setInterval(()=>{if(championshipDialog.open)refreshChampionship();else stopChampionshipAutoRefresh();},5000);
-};
-$('championshipClose').onclick=()=>championshipDialog.close();
-championshipDialog.addEventListener('close',stopChampionshipAutoRefresh);
-$('championshipRefresh').onclick=refreshChampionship;
-$('championshipProfileBack').onclick=()=>{championshipProfileId=null;$('championshipProfile').hidden=true;$('championshipRanking').hidden=false;};
-
 let publicLobbyChatSocket=null,publicChatRetry=null,privateChatSocket=null,privateChatRetry=null,privateChatTarget=null,privateChatUnreadCount=0;
 function closePublicLobbyChatSocket(){
  clearTimeout(publicChatRetry);publicChatRetry=null;
