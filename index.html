@@ -2683,7 +2683,7 @@ function createLobbyMusicBuffer(ctx){
    const t=(i-a)/sr,u=t/dur,phase=2*Math.PI*freq*t;
    let wave;
    if(kind==='pad') wave=.52*Math.sin(phase)+.25*Math.sin(phase*2.003)+.12*Math.sin(phase*3.01);
-   else if(kind==='bass) wave=Math.sin(phase)+.12*Math.sin(phase*2);
+   else if(kind==='bass') wave=Math.sin(phase)+.12*Math.sin(phase*2);
    else wave=.72*Math.sin(phase)+.20*Math.sin(phase*2.01)+.08*Math.sin(phase*3.98);
    const attack=kind==='pad'?Math.min(1,t/.22):Math.min(1,t/.012);
    const release=kind==='pad'?Math.min(1,Math.max(0,(dur-t)/.20)):Math.pow(Math.max(0,1-u),kind==='lead'?1.8:1.2);
