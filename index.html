@@ -7735,6 +7735,26 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
  #courtPreview:not(.appearance-screen):not(.uniform-screen) #lobbyVisual{min-height:36px;margin-top:3px;padding:6px 9px;font-size:12px}
  #lobbyChampionship span{font-size:16px}
 }
+/* Em celulares na horizontal, reaplica os tamanhos compactos sem afetar DeX/PC. */
+@media(pointer:coarse) and (orientation:landscape) and (max-height:600px) and (max-width:950px){
+ #courtPreview:not(.appearance-screen):not(.uniform-screen) #lobbyPlay,
+ #courtPreview:not(.appearance-screen):not(.uniform-screen) #lobbyMultiplayer,
+ #courtPreview:not(.appearance-screen):not(.uniform-screen) #lobbyChampionship,
+ #courtPreview:not(.appearance-screen):not(.uniform-screen) #lobbyVisual{
+  min-height:34px;margin-top:3px;padding:5px 9px;font-size:12px;
+ }
+ #lobbyChampionship span{font-size:14px}
+ #championshipDialog{
+  width:min(660px,94vw);max-height:88dvh;overflow-y:auto;
+ }
+ #championshipTableHead,.championshipRow{
+  grid-template-columns:76px minmax(0,1fr) 86px;gap:10px;
+ }
+ #championshipTableHead{padding:0 14px 7px;font-size:10px}
+ .championshipRow{padding:10px 14px}
+ .championshipRow>span:nth-child(2){font-size:14px}
+ .championshipRow>b{min-width:66px;padding:6px 8px;font-size:12px}
+}
 @media(pointer:coarse) and (max-width:600px){
  body.controlHubEditing #controlHubPanel strong,
  body.controlHubEditing #controlHubPanel p,
