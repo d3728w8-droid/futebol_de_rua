@@ -2286,6 +2286,21 @@ window.NetTestAvatar={rainbowContact,prepareRainbow,rainbow:applyRainbow,gaze:ap
 #privateChatNotification{position:fixed;right:16px;top:124px;z-index:1100;max-width:min(340px,calc(100vw - 32px));padding:12px 15px;color:#fff8e8;background:#263b33;border:1px solid #e9c77e;border-radius:9px;box-shadow:0 8px 25px #0009;font-size:13px}
 #publicChatPanel[hidden],#privateChatPanel[hidden]{display:none!important}
 @media(max-width:600px){#publicLobbyChat{inset:64px 8px auto auto;max-height:calc(100dvh - 76px)}#privateChatMessages{max-height:34vh}}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:600px) and (max-width:950px){
+ #publicLobbyChat{inset:8px 8px auto auto;width:min(420px,72vw);max-height:calc(100dvh - 16px)}
+ #publicLobbyChatInner{height:min(300px,calc(100dvh - 16px));min-height:0;max-height:calc(100dvh - 16px)}
+ #publicChatPanel,#privateChatPanel{min-height:0}
+ #publicLobbyChatHead{padding:7px 10px}
+ #publicLobbyChatHead h2{font-size:15px}
+ #publicLobbyChatStatus{padding:4px 9px;font-size:9px}
+ #publicLobbyChatMessages{gap:5px;padding:8px}
+ .publicLobbyChatMessage{padding:5px 8px}
+ .publicLobbyChatMessage p{font-size:12px}
+ #publicLobbyChatForm,#privateChatLookupForm,#privateChatMessageForm{gap:5px;padding:6px}
+ #publicLobbyChatInput,#privateChatLookupForm input,#privateChatMessageInput{min-height:34px;padding:6px 8px;font-size:12px}
+ #publicLobbyChatForm button,#privateChatLookupForm button,#privateChatMessageForm button{min-width:56px;min-height:34px;padding:5px 7px;font-size:11px}
+ #privateChatMessages{min-height:0;max-height:22dvh;padding:7px}
+}
 </style>
 <dialog id="publicLobbyChat" aria-labelledby="publicLobbyChatTitle">
  <div id="publicLobbyChatInner">
