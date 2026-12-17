@@ -6104,7 +6104,7 @@ function renderOnlineState(session,dt,move){
   }
   if(slot!==local||index!==0||snap||!motion||!move){apply(node,state.pose[slot],index*7);return;}
   const actor=match.actors[local];
-  const speed=(motion===2?3.7:motion===4?4.4:2.3)*1.10*(state.owner===local?.85:!hasMatchChestBall(actor)?MATCH_OFF_BALL_SPEED_MULTIPLIER:1)*matchPullSpeed(actor)*(actor.step>=0?.65:1);
+  const speed=(motion===2?3.7:motion===4?4.4:2.3)*1.10*(state.owner===local?.85:MATCH_OFF_BALL_SPEED_MULTIPLIER);
   const target=p.fromArray(state.pose[local]);
   const previous=session.previous.copy(node.position);
   const desired=session.predicted.copy(previous).addScaledVector(move,dt*speed);
@@ -6152,7 +6152,7 @@ function renderOnlineState(session,dt,move){
     const opposing=correction.dot(move)/Math.sqrt(move.lengthSq())/distance;
     if(opposing>0)step=Math.min(step,dt*speed*Math.sqrt(move.lengthSq())*.55/opposing);
    }
-   if(session.dedicated&&(motion===1||motion===3||motion===4))step=Math.min(step,dt*(moving?speed*.55:2.5));
+   if(session.dedicated&&(motion===1||motion===3||motion===4))step=Math.min(step,dt*(moving?speed*.16:2.5));
    desired.addScaledVector(correction,-step/distance);
   }
   matchMove(actor,desired.sub(previous).setY(0));
