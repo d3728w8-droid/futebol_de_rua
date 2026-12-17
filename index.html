@@ -5972,10 +5972,10 @@ function sendOnlineState(session,only=null,fresh=false){
  sendOnline(session,fresh?{type:'resyncState',state:packet}:packet,only);
 }
 function updateOnlinePlaybackDelay(session,interval,arrival){
- // Keep extra history after a late delivery; shrink the buffer slowly after a burst.
+ // Estimate network jitter smoothly so one delayed packet does not keep playback over-buffered.
  const variation=Math.min(180,Math.abs(arrival-interval));
  session.packetInterval=(session.packetInterval??33)*.9+interval*.1;
- session.packetJitter=Math.max(variation,(session.packetJitter||0)*.96);
+ session.packetJitter=(session.packetJitter??0)*.88+variation*.12;
  const needed=T.MathUtils.clamp(session.packetInterval*1.5+session.packetJitter+12,65,210);
  const current=session.renderDelay??62;
  session.renderDelay=needed>current?needed:Math.max(needed,current-.25);
