@@ -5959,9 +5959,11 @@ function updateOnlinePlaybackDelay(session,interval,arrival){
  const variation=Math.min(180,Math.abs(arrival-interval));
  session.packetInterval=(session.packetInterval??33)*.9+interval*.1;
  session.packetJitter=(session.packetJitter??0)*.75+variation*.25;
- const needed=T.MathUtils.clamp(session.packetInterval*1.5+session.packetJitter+12,65,210);
- const current=session.renderDelay??62;
- session.renderDelay=needed>current?needed:Math.max(needed,current-.25);
+ // Reduz o atraso visual do jogador local no Online sem eliminar a interpolação
+ // necessária para suavizar pequenas variações da rede.
+ const needed=T.MathUtils.clamp(session.packetInterval*.75+session.packetJitter+5,30,135);
+ const current=session.renderDelay??40;
+ session.renderDelay=needed>current?needed:Math.max(needed,current-1.5);
 }
 function sampleOnlineMotion(session,dt=1/60){
  const history=session.history;
@@ -6289,7 +6291,7 @@ function beginOnlineMatch(session,light){
  session.yawEuler=new T.Euler();
  session.ballPoint=new T.Vector3();session.ballSpeed=new T.Vector3();
  session.blendPoint=new T.Vector3();session.blendRotation=new T.Quaternion();
- session.history=[];session.clockOffset=Infinity;session.renderStamp=NaN;session.renderAt=NaN;session.refreshAt=-Infinity;session.renderDelay=80;session.sample={};session.rootVelocity=new T.Vector3();session.accumulator=0;
+ session.history=[];session.clockOffset=Infinity;session.renderStamp=NaN;session.renderAt=NaN;session.refreshAt=-Infinity;session.renderDelay=40;session.sample={};session.rootVelocity=new T.Vector3();session.accumulator=0;
  $('onlineLobby').close();
  daylight(light);
  try{startMatch(session.size,false,true,false,0,session);}
