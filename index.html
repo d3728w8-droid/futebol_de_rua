@@ -2655,7 +2655,7 @@ function initGameplayAudio(){
   try{ctx=new A({latencyHint:mobileGraphics?.01:'interactive'});}catch{ctx=new A();}
   gameplayAudio.ctx=ctx;
   const gain=gameplayAudio.master=ctx.createGain();gain.gain.value=gameplayAudio.enabled ? gameplayAudio.volume/50 : 0;gain.connect(ctx.destination);
-  const specs={kick:[.20,94,.62],touch:[.10,130,.45],bounce:[.12,145,.45],post:[.38,580,.18],fence:[.36,370,.80],net:[.17,240,.96],body:[.13,105,.56],hit:[.13,85,.65],pain:[.28,112,.18],menuTap:[.075,510,0],menuConfirm:[.135,420,0]};
+  const specs={kick:[.20,94,.62],touch:[.10,130,.45],bounce:[.12,145,.45],post:[.38,580,.18],fence:[.36,370,.80],net:[.17,240,.96],body:[.13,105,.56],hit:[.13,85,.65],pain:[.28,112,.18],shoe1:[.23,1780,.12],shoe2:[.21,2040,.12],shoe3:[.25,1580,.12],menuTap:[.075,510,0],menuConfirm:[.135,420,0]};
   let seed=5723;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296*2-1;};
   for(const [name,[duration,hz,mix]] of Object.entries(specs)){
    const buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*duration),ctx.sampleRate),data=buffer.getChannelData(0);let low=0,soft=0,slow=0;
@@ -2677,7 +2677,7 @@ function initGameplayAudio(){
      }
      const breath=Math.min(1,t/.022)*Math.exp(-t*7)*(1-u)**2;
      data[i]=Math.tanh(voice*.65+low*mix)*breath;
-    }else if(name==='kick'){
+    }else if(name.startsWith('shoe')){\n     // Rangido curto de borracha no piso: tom descendente com raspagem leve.\n     soft+=(1-Math.exp(-2*Math.PI*3200/ctx.sampleRate))*(noise-soft);\n     const phase=2*Math.PI*(hz*t-hz*.30*t*t/duration),squeal=Math.sin(phase)+.30*Math.sin(phase*2.03+.2)+.12*Math.sin(phase*3.01+.5);\n     const scrape=(noise-soft)*Math.exp(-t*15)*.16,shoeEnvelope=Math.min(1,t/.009)*Math.exp(-t*7.5)*(1-u);\n     data[i]=(squeal*.62+scrape)*shoeEnvelope;\n    }else if(name==='kick'){
      // Pancada grave da bola com ataque seco e um contato de pele bem curto.
      soft+=(1-Math.exp(-2*Math.PI*1800/ctx.sampleRate))*(noise-soft);slow+=(1-Math.exp(-2*Math.PI*160/ctx.sampleRate))*(noise-slow);
      const attack=Math.min(1,t/.0018),phase=2*Math.PI*(70*t+1.7*(1-Math.exp(-t*48))),body=Math.sin(phase)*Math.exp(-t*40)*.73;
@@ -2705,10 +2705,10 @@ function initGameplayAudio(){
  else syncLobbyMusic();
  }catch(e){}
 }
-const gameplaySoundVolume={kick:.45,touch:.18,bounce:.29,post:.27,fence:.20,net:.075,body:.28,hit:.30,pain:.39};
+const gameplaySoundVolume={kick:.45,touch:.18,bounce:.29,post:.27,fence:.20,net:.075,body:.28,hit:.30,pain:.39,shoe1:.13,shoe2:.13,shoe3:.13};
 function playGameplaySound(kind,position,intensity=1,key=kind){
  if(!Object.hasOwn(gameplaySoundVolume,kind))return false;
- const gap=kind==='pain'?2.4:kind==='net'?.18:.09;
+ const gap=kind==='pain'?2.4:kind.startsWith('shoe')?.34:kind==='net'?.18:.09;
  const session=match?.online;
  if(session?.host){
   const now=performance.now();
@@ -2725,7 +2725,7 @@ function playGameplaySound(kind,position,intensity=1,key=kind){
  const voice=audio.voices.find(slot=>!slot.source);
  if(!voice)return false;
  const source=ctx.createBufferSource();
- source.buffer=buffer;source.playbackRate.value=1+Math.sin(now*11.7)*(kind==='pain'?.12:.05);
+ source.buffer=buffer;source.playbackRate.value=kind.startsWith('shoe')?.91+Math.random()*.20:1+Math.sin(now*11.7)*(kind==='pain'?.12:.05);
  voice.level.gain.value=volume;
  if(voice.pan)voice.pan.pan.value=position?Math.max(-.75,Math.min(.75,((position.x-target.x)*Math.cos(yaw)-(position.z-target.z)*Math.sin(yaw))/10)):0;
  voice.source=source;source.connect(voice.level);
@@ -5139,7 +5139,7 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
    // No Online, R1/Shift reproduz a corrida do Treino livre (4.4); a animação rápida depende do sprint, não apenas do movimento.
    if(human||remoteHuman)fast=sprinting;
    const speed=(human||remoteHuman)?(sprinting?4.4:2.3):(fast?(match.owner===a?3.8:4.25)*aiSpeed:2.35*aiSpeed);const beforeMove=a.scratch.beforeMove.copy(a.rig.g.position);matchMove(a,a.scratch.step.copy(movement).multiplyScalar(dt*speed*1.10*(match.owner!==a&&!hasMatchChestBall(a)?MATCH_OFF_BALL_SPEED_MULTIPLIER:1)*matchPullSpeed(a)*(isMatchGuarding(a)?.90:1)*(match.owner===a?.85:1)*(a.step>=0?.65:1)));const traveled=a.rig.g.position.distanceTo(beforeMove);a.scratch.juggleVelocity.copy(a.rig.g.position).sub(beforeMove).setY(0).divideScalar(Math.max(.000001,dt));if(traveled>.0001){
-    if(match.owner===a){a.soundTouchDistance=(a.soundTouchDistance||0)+traveled;if(a.soundTouchDistance>1.35){a.soundTouchDistance%=1.35;playGameplaySound('touch',football.position,.35);}}}if(a.chest>=.18&&!match.owner){const carried=a.scratch.carried.copy(a.rig.g.position).sub(beforeMove);carried.y=0;football.position.add(carried);}if(movement.lengthSq()>.01&&!heldRival&&!(a.kick>=0&&a.kind==='pass'&&!a.fired)){const desired=Math.atan2(movement.x,movement.z);const turn=Math.atan2(Math.sin(desired-a.angle),Math.cos(desired-a.angle));updateMatchTurn(a,turn,fast,true,0);a.angle+=human?turn*Math.min(1,dt*13):Math.max(-dt*(match.cpuMatch?4.2:3.2),Math.min(dt*(match.cpuMatch?4.2:3.2),turn))}
+    if(match.owner===a){a.soundTouchDistance=(a.soundTouchDistance||0)+traveled;if(a.soundTouchDistance>1.35){a.soundTouchDistance%=1.35;playGameplaySound('touch',football.position,.35);}}}if(a.chest>=.18&&!match.owner){const carried=a.scratch.carried.copy(a.rig.g.position).sub(beforeMove);carried.y=0;football.position.add(carried);}if(movement.lengthSq()>.01&&!heldRival&&!(a.kick>=0&&a.kind==='pass'&&!a.fired)){const desired=Math.atan2(movement.x,movement.z);const turn=Math.atan2(Math.sin(desired-a.angle),Math.cos(desired-a.angle));if(Math.abs(turn)>.48&&traveled>.0005){const now=performance.now();if(now-(a.shoeSqueakAt??-Infinity)>(.42+Math.random()*.24)*1000){a.shoeSqueakAt=now;const shoe=['shoe1','shoe2','shoe3'][Math.floor(Math.random()*3)],slot=a.onlineSlot??match.actors.indexOf(a);playGameplaySound(shoe,a.rig.g.position,.48+Math.random()*.22,'shoe-'+slot);}}updateMatchTurn(a,turn,fast,true,0);a.angle+=human?turn*Math.min(1,dt*13):Math.max(-dt*(match.cpuMatch?4.2:3.2),Math.min(dt*(match.cpuMatch?4.2:3.2),turn))}
   }
   if(a.kick>=0){a.kick+=dt;if(!a.fired&&a.kick>=(a.kind==='pass'?.14:.10)){a.fired=true;fireMatchKick(a)}if(a.kick>(a.kind==='pass'?.14:.10)+.32)a.kick=-1;}
   if(!human&&a.kick<0&&!a.air&&a.stun<=0){const rival=matchContestOpponent(a);if(rival&&a.rig.g.position.distanceTo(rival.rig.g.position)<1.6){const desired=Math.atan2(rival.rig.g.position.x-a.rig.g.position.x,rival.rig.g.position.z-a.rig.g.position.z),turn=Math.atan2(Math.sin(desired-a.angle),Math.cos(desired-a.angle));a.angle+=Math.max(-dt*4,Math.min(dt*4,turn));}}
