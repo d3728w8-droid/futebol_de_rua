@@ -2999,7 +2999,7 @@ function updateGoalNets(dt){const rate=useLightGraphics()?90:180,steps=Math.max(
 function shootAtGoal(){resetBall();football.position.set(0,.12,-7);ballVelocity.set(0,.8,-9);}
 // Pequenas esferas ao longo dos ossos aproximam cápsulas sem testar a malha visual.
 let juggleProbeStep=0;
-const ballBodyScratch={previous:new T.Vector3(),travel:new T.Vector3(),offset:new T.Vector3(),normal:new T.Vector3(),hitNormal:new T.Vector3(),start:new T.Vector3(),end:new T.Vector3()};
+const ballBodyScratch={previous:new T.Vector3(),travel:new T.Vector3(),relativeTravel:new T.Vector3(),actorTravel:new T.Vector3(),actorVelocity:new T.Vector3(),sphereStart:new T.Vector3(),sphereDelta:new T.Vector3(),offset:new T.Vector3(),normal:new T.Vector3(),hitNormal:new T.Vector3(),start:new T.Vector3(),end:new T.Vector3()};
 function buildBallBodyColliders(maxDistance=Infinity){
  if(!match)return;
  for(const a of match.actors){
@@ -3022,26 +3022,34 @@ function buildBallBodyColliders(maxDistance=Infinity){
   a.ballBodyCount=count;
  }
 }
-function collideBallBodies(previous,baseOnly=false){
+function collideBallBodies(previous,baseOnly=false,sweepT0=1,sweepT1=1,sweepDt=0){
  if(!match||match.owner&&!baseOnly)return false;
- const s=ballBodyScratch,d=s.travel.copy(football.position).sub(previous),lengthSq=d.lengthSq();let earliest=2,hitActor=null,hitSphere=null;
+ const s=ballBodyScratch,d=s.travel.copy(football.position).sub(previous),lengthSq=d.lengthSq();let earliest=2,hitActor=null,hitSphere=null,hitVelocity=0;
  for(const a of match.actors){
   if(a.ballBodyActive===false||baseOnly&&!defensiveBaseHeld(a))continue;
   if(match.ballRelease?.actor===a&&a.time-match.ballRelease.time<(match.ballRelease.grace??.22))continue;
-  const root=a.rig.g.position;if(Math.abs(root.x-football.position.x)>1.25+Math.abs(d.x)||Math.abs(root.z-football.position.z)>1.25+Math.abs(d.z))continue;
+  const root=a.rig.g.position,actorDelta=match.online&&!baseOnly?s.actorTravel.subVectors(root,a.scratch.footSweepStart):s.actorTravel.set(0,0,0);
+  const rootStart=s.sphereStart.copy(root).addScaledVector(actorDelta,-(1-sweepT0)),rootEnd=s.sphereDelta.copy(root).addScaledVector(actorDelta,-(1-sweepT1));
+  if(Math.max(rootStart.x,rootEnd.x)<Math.min(previous.x,football.position.x)-1.25||Math.min(rootStart.x,rootEnd.x)>Math.max(previous.x,football.position.x)+1.25||Math.max(rootStart.z,rootEnd.z)<Math.min(previous.z,football.position.z)-1.25||Math.min(rootStart.z,rootEnd.z)>Math.max(previous.z,football.position.z)+1.25)continue;
+  const actorStep=s.relativeTravel.copy(actorDelta).multiplyScalar(sweepT1-sweepT0);
   for(let i=0;i<(a.ballBodyCount??a.ballBody?.length??0);i++){
-   const sphere=a.ballBody[i];
-   const r=ballRadius+sphere.r,offset=s.offset.copy(previous).sub(sphere.p),c=offset.lengthSq()-r*r;let t;
-   if(c<=0)t=0;else{if(lengthSq<1e-12)continue;const b=offset.dot(d),disc=b*b-lengthSq*c;if(disc<0)continue;t=(-b-Math.sqrt(disc))/lengthSq;if(t<0||t>1)continue;}
-   s.normal.copy(previous).addScaledVector(d,t).sub(sphere.p);if(s.normal.lengthSq()<1e-12)s.normal.copy(ballVelocity).negate();s.normal.normalize();
-   if(ballVelocity.dot(s.normal)>=-.02)continue;
-   if(t<earliest){earliest=t;hitActor=a;hitSphere=sphere;s.hitNormal.copy(s.normal);}
+   const sphere=a.ballBody[i],r=ballRadius+sphere.r;
+   const centerStart=s.sphereStart.copy(sphere.p).addScaledVector(actorDelta,-(1-sweepT0));
+   const centerEnd=s.sphereDelta.copy(sphere.p).addScaledVector(actorDelta,-(1-sweepT1));
+   const relative=s.relativeTravel.copy(d).sub(s.sphereDelta.sub(centerStart)),offset=s.offset.copy(previous).sub(centerStart),c=offset.lengthSq()-r*r;let t;
+   const relativeLengthSq=relative.lengthSq();
+   if(c<=0)t=0;else{if(relativeLengthSq<1e-12)continue;const b=offset.dot(relative),disc=b*b-relativeLengthSq*c;if(disc<0)continue;t=(-b-Math.sqrt(disc))/relativeLengthSq;if(t<0||t>1)continue;}
+   s.normal.copy(previous).addScaledVector(d,t).sub(centerStart).addScaledVector(centerStart.sub(centerEnd),t);
+   if(s.normal.lengthSq()<1e-12)s.normal.copy(ballVelocity).negate();s.normal.normalize();
+   const actorVn=sweepDt>0?actorDelta.dot(s.normal)/sweepDt:0,relativeVn=ballVelocity.dot(s.normal)-actorVn;
+   if(relative.dot(s.normal)>=-1e-7)continue;
+   if(t<earliest){earliest=t;hitActor=a;hitSphere=sphere;s.hitNormal.copy(s.normal);hitVelocity=relativeVn;}
   }
  }
  if(!hitActor)return false;
- // Posiciona a bola no ponto exato do contato ao longo do percurso; usar o centro da esfera fazia a bola parecer voltar depois de atravessar o corpo.
+ // Resolve o contato relativo entre o trajeto da bola e o deslocamento do jogador no mesmo intervalo.
  const normal=s.hitNormal,r=ballRadius+hitSphere.r;football.position.copy(previous).addScaledVector(d,earliest).addScaledVector(normal,r+.002);
- const vn=ballVelocity.dot(normal);if(vn<-.7)playGameplaySound('body',football.position,-vn/8);ballVelocity.addScaledVector(normal,-vn).multiplyScalar(.84).addScaledVector(normal,-vn*.48);ballSpin.multiplyScalar(.65);
+ const vn=hitVelocity;if(vn<-.7)playGameplaySound('body',football.position,-vn/8);ballVelocity.addScaledVector(normal,-vn).multiplyScalar(.84).addScaledVector(normal,-vn*.48);ballSpin.multiplyScalar(.65);
  match.pickupDelay=Math.max(match.pickupDelay,.28);hitActor.cooldown=Math.max(hitActor.cooldown,.28);match.lastTouch=hitActor.team;match.ballRelease=null;
  return true;
 }
@@ -3059,7 +3067,7 @@ function updateBall(dt){if(!football||ballPaused)return;const probeStep=++juggle
    ballSpin.x+=(ballVelocity.z/ballRadius-ballSpin.x)*Math.min(1,h*22);ballSpin.z+=(-ballVelocity.x/ballRadius-ballSpin.z)*Math.min(1,h*22);ballSpin.y*=Math.exp(-h*2.1);
   }
   for(const [axis,limit] of [['x',4.20-ballRadius],['z',14.95-ballRadius]])if(Math.abs(football.position[axis])>limit){football.position[axis]=Math.sign(football.position[axis])*limit;if(Math.abs(ballVelocity[axis])>.7)playGameplaySound('fence',football.position,Math.abs(ballVelocity[axis])/8);ballVelocity[axis]*=-.74;ballSpin.multiplyScalar(.8)}
-  tryMatchJuggleTouch(probeStep);collideBallBodies(ballBodyScratch.previous);
+  tryMatchJuggleTouch(probeStep);collideBallBodies(ballBodyScratch.previous,false,i/steps,(i+1)/steps,dt);
   // Detecta o gol antes da colisão com a malha traseira da rede poder empurrar a bola.
   if(checkDuelGoal(ballBodyScratch.previous,football.position))break;
   checkComputerGoal(ballBodyScratch.previous,football.position);
