@@ -2655,7 +2655,7 @@ function initGameplayAudio(){
   try{ctx=new A({latencyHint:mobileGraphics?.01:'interactive'});}catch{ctx=new A();}
   gameplayAudio.ctx=ctx;
   const gain=gameplayAudio.master=ctx.createGain();gain.gain.value=gameplayAudio.enabled ? gameplayAudio.volume/50 : 0;gain.connect(ctx.destination);
-  const specs={kick:[.20,94,.62],touch:[.10,130,.45],bounce:[.12,145,.45],post:[.38,580,.18],fence:[.36,370,.80],net:[.17,240,.96],body:[.13,105,.56],hit:[.13,85,.65],pain:[.28,112,.18],shoe1:[.23,1780,.12],shoe2:[.21,2040,.12],shoe3:[.25,1580,.12],menuTap:[.075,510,0],menuConfirm:[.135,420,0]};
+  const specs={kick:[.20,94,.62],touch:[.10,130,.45],bounce:[.12,145,.45],post:[.38,580,.18],fence:[.36,370,.80],net:[.17,240,.96],body:[.13,105,.56],hit:[.13,85,.65],pain:[.28,112,.18],shoe1:[.13,2860,.12],shoe2:[.11,3380,.12],shoe3:[.14,2480,.12],menuTap:[.075,510,0],menuConfirm:[.135,420,0]};
   let seed=5723;const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296*2-1;};
   for(const [name,[duration,hz,mix]] of Object.entries(specs)){
    const buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*duration),ctx.sampleRate),data=buffer.getChannelData(0);let low=0,soft=0,slow=0;
@@ -2678,11 +2678,12 @@ function initGameplayAudio(){
      const breath=Math.min(1,t/.022)*Math.exp(-t*7)*(1-u)**2;
      data[i]=Math.tanh(voice*.65+low*mix)*breath;
     }else if(name.startsWith('shoe')){
-     // Rangido curto de borracha no piso: tom descendente com raspagem leve.
-     soft+=(1-Math.exp(-2*Math.PI*3200/ctx.sampleRate))*(noise-soft);
-     const phase=2*Math.PI*(hz*t-hz*.30*t*t/duration),squeal=Math.sin(phase)+.30*Math.sin(phase*2.03+.2)+.12*Math.sin(phase*3.01+.5);
-     const scrape=(noise-soft)*Math.exp(-t*15)*.16,shoeEnvelope=Math.min(1,t/.009)*Math.exp(-t*7.5)*(1-u);
-     data[i]=(squeal*.62+scrape)*shoeEnvelope;
+     // Atrito agudo e áspero de sola de borracha: ruído filtrado, sem tom de assobio.
+     soft+=(1-Math.exp(-2*Math.PI*(hz*.72)/ctx.sampleRate))*(noise-soft);
+     slow+=(1-Math.exp(-2*Math.PI*(hz*1.9)/ctx.sampleRate))*(noise-slow);
+     const friction=(noise-soft)*.82+(soft-slow)*.24;
+     const shoeEnvelope=Math.min(1,t/.0035)*Math.exp(-t*24)*(1-u);
+     data[i]=friction*shoeEnvelope;
     }else if(name==='kick'){
      // Pancada grave da bola com ataque seco e um contato de pele bem curto.
      soft+=(1-Math.exp(-2*Math.PI*1800/ctx.sampleRate))*(noise-soft);slow+=(1-Math.exp(-2*Math.PI*160/ctx.sampleRate))*(noise-slow);
@@ -2714,18 +2715,18 @@ function initGameplayAudio(){
 const gameplaySoundVolume={kick:.45,touch:.18,bounce:.29,post:.27,fence:.20,net:.075,body:.28,hit:.30,pain:.39,shoe1:.13,shoe2:.13,shoe3:.13};
 function playGameplaySound(kind,position,intensity=1,key=kind){
  if(!Object.hasOwn(gameplaySoundVolume,kind))return false;
- const gap=kind==='pain'?2.4:kind.startsWith('shoe')?.34:kind==='net'?.18:.09;
+ const shoe=kind.startsWith('shoe'),soundKey=shoe?'shoe-floor':key;
+ const gap=kind==='pain'?2.4:shoe?.20:kind==='net'?.18:.09;
  const session=match?.online;
  if(session?.host){
   const now=performance.now();
-  if(now-(session.soundSentAt.get(key)??-Infinity)>=gap*1000){
-   session.soundSentAt.set(key,now);
-   sendOnline(session,{type:'sound',kind,point:position?.toArray()??null,intensity});
-  }
+  if(now-(session.soundSentAt.get(soundKey)??-Infinity)<gap*1000)return false;
+  session.soundSentAt.set(soundKey,now);
+  sendOnline(session,{type:'sound',kind,point:position?.toArray()??null,intensity});
  }
  const audio=gameplayAudio,ctx=audio.ctx;if(!audio.enabled||!ctx||ctx.state!=='running'||document.hidden)return false;
  const buffer=audio.buffers[kind];if(!buffer)return false;const now=ctx.currentTime;
- if(now-(audio.last.get(key)??-Infinity)<gap)return false;
+ if(now-(audio.last.get(soundKey)??-Infinity)<gap)return false;
  const loudness=gameplaySoundVolume[kind],range=position?Math.hypot(position.x-target.x,position.z-target.z):0;
  const volume=loudness*Math.max(.12,Math.min(1,intensity))/(1+range*.055);if(volume<.005)return false;
  const voice=audio.voices.find(slot=>!slot.source);
@@ -2736,7 +2737,7 @@ function playGameplaySound(kind,position,intensity=1,key=kind){
  if(voice.pan)voice.pan.pan.value=position?Math.max(-.75,Math.min(.75,((position.x-target.x)*Math.cos(yaw)-(position.z-target.z)*Math.sin(yaw))/10)):0;
  voice.source=source;source.connect(voice.level);
  source.onended=()=>{source.disconnect();voice.source=null;};
- audio.last.set(key,now);source.start(0);return true;
+ audio.last.set(soundKey,now);source.start(0);return true;
 }
 function closeGameSettings(){
  $('gameSettingsMenu').hidden=true;
