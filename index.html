@@ -5990,7 +5990,7 @@ function smoothOnlinePosition(current,target,weight,maxStep){
  if(distance>0)current.lerp(target,Math.min(weight,maxStep/distance));
 }
 function animateOwnPlayer(session,state,actor,move,dt){
- const moving=move.lengthSq()>.01,fast=state.motion[session.localSlot]===4,owns=state.owner===session.localSlot;
+ const moving=move.lengthSq()>.01,fast=!!keys.ShiftLeft||!!keys.ShiftRight,owns=state.owner===session.localSlot;
  const direction=moving?Math.atan2(move.x,move.z):actor.angle;
  const turn=Math.atan2(Math.sin(direction-actor.angle),Math.cos(direction-actor.angle));
  updateMatchTurn(actor,turn,fast,moving,dt);
