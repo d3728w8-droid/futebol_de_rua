@@ -3031,15 +3031,14 @@ function collideBallBodies(previous,baseOnly=false,sweepT0=1,sweepT1=1,sweepDt=0
   const root=a.rig.g.position,actorDelta=match.online&&!baseOnly?s.actorTravel.subVectors(root,a.scratch.footSweepStart):s.actorTravel.set(0,0,0);
   const rootStart=s.sphereStart.copy(root).addScaledVector(actorDelta,-(1-sweepT0)),rootEnd=s.sphereDelta.copy(root).addScaledVector(actorDelta,-(1-sweepT1));
   if(Math.max(rootStart.x,rootEnd.x)<Math.min(previous.x,football.position.x)-1.25||Math.min(rootStart.x,rootEnd.x)>Math.max(previous.x,football.position.x)+1.25||Math.max(rootStart.z,rootEnd.z)<Math.min(previous.z,football.position.z)-1.25||Math.min(rootStart.z,rootEnd.z)>Math.max(previous.z,football.position.z)+1.25)continue;
-  const actorStep=s.relativeTravel.copy(actorDelta).multiplyScalar(sweepT1-sweepT0);
+  const playerStep= sweepT1-sweepT0;
+  const relative=s.relativeTravel.copy(d).addScaledVector(actorDelta,-playerStep),relativeLengthSq=relative.lengthSq();
   for(let i=0;i<(a.ballBodyCount??a.ballBody?.length??0);i++){
    const sphere=a.ballBody[i],r=ballRadius+sphere.r;
    const centerStart=s.sphereStart.copy(sphere.p).addScaledVector(actorDelta,-(1-sweepT0));
-   const centerEnd=s.sphereDelta.copy(sphere.p).addScaledVector(actorDelta,-(1-sweepT1));
-   const relative=s.relativeTravel.copy(d).sub(s.sphereDelta.sub(centerStart)),offset=s.offset.copy(previous).sub(centerStart),c=offset.lengthSq()-r*r;let t;
-   const relativeLengthSq=relative.lengthSq();
+   const offset=s.offset.copy(previous).sub(centerStart),c=offset.lengthSq()-r*r;let t;
    if(c<=0)t=0;else{if(relativeLengthSq<1e-12)continue;const b=offset.dot(relative),disc=b*b-relativeLengthSq*c;if(disc<0)continue;t=(-b-Math.sqrt(disc))/relativeLengthSq;if(t<0||t>1)continue;}
-   s.normal.copy(previous).addScaledVector(d,t).sub(centerStart).addScaledVector(centerStart.sub(centerEnd),t);
+   s.normal.copy(previous).addScaledVector(d,t).sub(centerStart).addScaledVector(actorDelta,-playerStep*t);
    if(s.normal.lengthSq()<1e-12)s.normal.copy(ballVelocity).negate();s.normal.normalize();
    const actorVn=sweepDt>0?actorDelta.dot(s.normal)/sweepDt:0,relativeVn=ballVelocity.dot(s.normal)-actorVn;
    if(relative.dot(s.normal)>=-1e-7)continue;
