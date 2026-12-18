@@ -4167,7 +4167,7 @@ function attachMatchBall(a){
 }
 const bodyContactDirection=new T.Vector3();
 function releaseMatchBallOnPlayerContact(carrier,opponent){
- if(!(match?.cpuMatch||match?.online?.host)||match.owner!==carrier||match.bodyContactCooldown>0)return false;
+ if(!(match?.cpuMatch||match?.online?.host)||match.owner!==carrier||(match.cpuMatch&&match.bodyContactCooldown>0))return false;
  const direction=bodyContactDirection.copy(carrier.rig.g.position).sub(opponent.rig.g.position);direction.y=0;
  if(direction.lengthSq()<1e-8)direction.set(Math.sin(carrier.angle),0,Math.cos(carrier.angle));
  direction.normalize();
@@ -4180,7 +4180,7 @@ function releaseMatchBallOnPlayerContact(carrier,opponent){
  match.ballRelease=null;match.lastTouch=carrier.team;
  match.pickupDelay=Math.max(match.pickupDelay,.30);
  carrier.cooldown=Math.max(carrier.cooldown,.38);
- match.bodyContactCooldown=.48;
+ if(match.cpuMatch)match.bodyContactCooldown=.48;
  ballShadow.position.set(football.position.x,groundY+.004,football.position.z);
  return true;
 }
