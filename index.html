@@ -5946,7 +5946,7 @@ function sendOnlineState(session,only=null,fresh=false){
    &&a.kick<0&&a.step<0&&!a.bodyTackle&&!defensiveBaseHeld(a)&&!rules?.pause&&rules?.winner==null;
   const remoteLink=match.online?.host?[...match.online.links.values()].find(link=>link.slot===a.onlineSlot):null;
   const sprinting=(isHumanActor(a)&&(keys.ShiftLeft||keys.ShiftRight))||!!remoteLink?.sprinting;
-  packet.motion[slot]=canPredict?(a.juggle?3:a.combo>=0?2:sprinting?4:isHumanActor(a)&&a.scratch.movement.lengthSq()>.01?5:1):0;
+  packet.motion[slot]=canPredict?(a.juggle?3:a.combo>=0?2:sprinting?4:isHumanActor(a)&&a.scratch?.movement?.lengthSq?.()>.01?5:1):0;
   packet.charge[slot*2]=a.charge?(a.charge.kind==='pass'?2:1):0;
   packet.charge[slot*2+1]=a.charge?Math.round(matchChargePower(a.charge)*600):0;
  }
