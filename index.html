@@ -2678,12 +2678,14 @@ function initGameplayAudio(){
      const breath=Math.min(1,t/.022)*Math.exp(-t*7)*(1-u)**2;
      data[i]=Math.tanh(voice*.65+low*mix)*breath;
     }else if(name.startsWith('shoe')){
-     // Atrito agudo e áspero de sola de borracha: ruído filtrado, sem tom de assobio.
+     // Mistura de raspagem de borracha com um componente tonal curto e discreto.
      soft+=(1-Math.exp(-2*Math.PI*(hz*.72)/ctx.sampleRate))*(noise-soft);
      slow+=(1-Math.exp(-2*Math.PI*(hz*1.9)/ctx.sampleRate))*(noise-slow);
      const friction=(noise-soft)*.82+(soft-slow)*.24;
+     const phase=2*Math.PI*(hz*t-hz*.30*t*t/duration);
+     const squeak=(Math.sin(phase)+.22*Math.sin(phase*2.03+.2))*.20;
      const shoeEnvelope=Math.min(1,t/.0035)*Math.exp(-t*24)*(1-u);
-     data[i]=friction*shoeEnvelope;
+     data[i]=(friction*.78+squeak)*shoeEnvelope;
     }else if(name==='kick'){
      // Pancada grave da bola com ataque seco e um contato de pele bem curto.
      soft+=(1-Math.exp(-2*Math.PI*1800/ctx.sampleRate))*(noise-soft);slow+=(1-Math.exp(-2*Math.PI*160/ctx.sampleRate))*(noise-slow);
