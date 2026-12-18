@@ -127,6 +127,17 @@ class Room:
         for p in self.players:
             p.room = None
             p.send(json.dumps(dict(type="error", message=reason)))
+            # Libera o ticket imediatamente quando a sala termina. Sem isso,
+            # uma nova busca pode chegar antes do fechamento do WebSocket antigo
+            # e ser recusada como se o jogador ainda estivesse em outra partida.
+            identity = nickname_by_ticket.get(p.nickname_ticket)
+            if identity is not None and identity.get("game_ws") is p.ws:
+                identity["game_ws"] = None
+                async def close_stopped_socket(ws):
+                    await asyncio.sleep(0.15)  # dá tempo de enviar o motivo do encerramento
+                    if not ws.closed:
+                        await ws.close()
+                asyncio.create_task(close_stopped_socket(p.ws))
         self.players.clear()
 
     async def _write_input(self, message):
