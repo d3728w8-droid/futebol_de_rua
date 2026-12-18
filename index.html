@@ -5758,7 +5758,7 @@ function closeOnlineRoom(reason='leave'){
  if(session?.dedicated)$('publicLobbyChatMessages').replaceChildren();
  $('publicLobbyChatTitle').textContent='Conversas';
  if(!session)return;
- stopOnlineClock(session);clearTimeout(session.timeout);clearTimeout(session.startTimer);
+ stopOnlineClock(session);clearTimeout(session.timeout);clearTimeout(session.startTimer);clearTimeout(session.connectionTimeout);
  signalOnline(session,{type:'bye',reason});
  for(const link of session.links.values()){
   if(link.internetConnection?.open){try{link.internetConnection.send('{"type":"leaveInternet"}');}catch{}}
@@ -6869,7 +6869,9 @@ function connectMatchServer(kind,size,code='',limits=null,retried=false){
  $('roomFormats').disabled=true;$('modePicker').hidden=true;$('quickSearch').hidden=true;
  $('cancelSearch').hidden=false;
  setOnlineStatus('Conectando ao servidor…');
+ session.connectionTimeout=setTimeout(()=>fail('O servidor demorou para responder. A busca foi cancelada; tente novamente.'),15000);
  ws.onopen=()=>{
+  clearTimeout(session.connectionTimeout);session.connectionTimeout=null;
   ws.send(JSON.stringify({type:kind,size,code,limits:session.limits,ticket,visual:readLocalPlayerVisual()}));
   session.maintenanceTimer=setInterval(()=>{if(ws.readyState===1)ws.send(JSON.stringify({type:'ping',sent:performance.now()}));},2000);
  };
