@@ -487,11 +487,23 @@
   <button id="courtNight" type="button" aria-pressed="true">Noite</button>
  </div>
 </section>
-#nicknameGate{background:#142521;color:#fff8e8;border:1px solid #72918a;border-radius:14px;padding:22px;width:min(340px,92vw)}
-#nicknameGate::backdrop{background:#07110dc9}
-#nicknameForm{display:grid;gap:12px}#nicknameForm label{font-size:1.2rem;font-weight:700}
-#nicknameForm input{width:100%;padding:10px;font:inherit;border-radius:6px}#nicknameStatus:empty{display:none}
+<style id="nickname-gate-style">
+#nicknameGate{width:min(520px,calc(100vw - 32px));max-width:520px;max-height:calc(100dvh - 32px);margin:auto;padding:clamp(20px,4vw,30px);overflow:auto;color:#fff8e8;background:linear-gradient(145deg,#1c302b 0%,#101c19 100%);border:1px solid #e9c77e;border-radius:20px;box-shadow:0 24px 80px #000b,inset 0 1px 0 #fff2}
+#nicknameGate::backdrop{background:#07110de0;backdrop-filter:blur(7px)}
+#nicknameForm{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#nicknamePrompt{font-size:clamp(19px,3vw,25px);font-weight:800;letter-spacing:-.35px;color:#ffe3a2}
+#nicknameForm input{width:100%;min-width:0;min-height:52px;padding:13px 15px;color:#fff8e8;background:#0c1714;border:1px solid #c99f55;border-radius:12px;outline:none;font:600 17px system-ui;box-shadow:inset 0 2px 8px #0006}
+#nicknameForm input::placeholder{color:#aab8ae}
+#nicknameForm input:focus{border-color:#ffe2a0;box-shadow:0 0 0 3px #e9c77e35,inset 0 2px 8px #0006}
+#nicknameStatus{min-height:0;color:#ffd0bd;font-size:13px;font-weight:600}
+#nicknameStatus:empty{display:none}
+#nicknameSubmit,#nicknameOffline{min-height:48px;padding:12px 18px;border:1px solid #f6d995;border-radius:12px;color:#241b0c;background:linear-gradient(115deg,#ffe7a3 0%,#e9c77e 48%,#c99b4d 100%);box-shadow:0 3px 0 #80602e,inset 0 1px 0 #fff9;font:800 15px system-ui;letter-spacing:.2px}
+#nicknameSubmit:active,#nicknameOffline:active{transform:translateY(1px);box-shadow:0 2px 0 #80602e}
+#nicknameSubmit:disabled{opacity:.55}
+#nicknameOffline{color:#fff2d0;background:#263b32;border-color:#b99a60;box-shadow:none}
 .courtNickname{position:fixed;left:0;top:0;pointer-events:none;user-select:none;color:white;font:bold clamp(10px,1.55vmin,12px)/1.1 system-ui;-webkit-text-stroke:2px #131819;paint-order:stroke fill;text-shadow:0 1px 2px #111;white-space:nowrap;z-index:2}
+@media(orientation:landscape) and (min-width:700px){#nicknameForm{grid-template-columns:minmax(0,1fr) minmax(190px,1.15fr);align-items:center;gap:14px}#nicknamePrompt,#nicknameStatus,#nicknameSubmit,#nicknameOffline{grid-column:1/-1}}
+@media(max-width:420px){#nicknameGate{padding:20px;border-radius:16px}#nicknameForm input{min-height:48px}}
 </style>
 <dialog id="nicknameGate" aria-labelledby="nicknamePrompt"><form id="nicknameForm">
 <label id="nicknamePrompt" for="nicknameInput">Coloque seu apelido</label>
