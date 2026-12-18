@@ -2677,7 +2677,13 @@ function initGameplayAudio(){
      }
      const breath=Math.min(1,t/.022)*Math.exp(-t*7)*(1-u)**2;
      data[i]=Math.tanh(voice*.65+low*mix)*breath;
-    }else if(name.startsWith('shoe')){\n     // Rangido curto de borracha no piso: tom descendente com raspagem leve.\n     soft+=(1-Math.exp(-2*Math.PI*3200/ctx.sampleRate))*(noise-soft);\n     const phase=2*Math.PI*(hz*t-hz*.30*t*t/duration),squeal=Math.sin(phase)+.30*Math.sin(phase*2.03+.2)+.12*Math.sin(phase*3.01+.5);\n     const scrape=(noise-soft)*Math.exp(-t*15)*.16,shoeEnvelope=Math.min(1,t/.009)*Math.exp(-t*7.5)*(1-u);\n     data[i]=(squeal*.62+scrape)*shoeEnvelope;\n    }else if(name==='kick'){
+    }else if(name.startsWith('shoe')){
+     // Rangido curto de borracha no piso: tom descendente com raspagem leve.
+     soft+=(1-Math.exp(-2*Math.PI*3200/ctx.sampleRate))*(noise-soft);
+     const phase=2*Math.PI*(hz*t-hz*.30*t*t/duration),squeal=Math.sin(phase)+.30*Math.sin(phase*2.03+.2)+.12*Math.sin(phase*3.01+.5);
+     const scrape=(noise-soft)*Math.exp(-t*15)*.16,shoeEnvelope=Math.min(1,t/.009)*Math.exp(-t*7.5)*(1-u);
+     data[i]=(squeal*.62+scrape)*shoeEnvelope;
+    }else if(name==='kick'){
      // Pancada grave da bola com ataque seco e um contato de pele bem curto.
      soft+=(1-Math.exp(-2*Math.PI*1800/ctx.sampleRate))*(noise-soft);slow+=(1-Math.exp(-2*Math.PI*160/ctx.sampleRate))*(noise-slow);
      const attack=Math.min(1,t/.0018),phase=2*Math.PI*(70*t+1.7*(1-Math.exp(-t*48))),body=Math.sin(phase)*Math.exp(-t*40)*.73;
