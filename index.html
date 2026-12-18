@@ -5946,7 +5946,7 @@ function sendOnlineState(session,only=null,fresh=false){
    &&a.kick<0&&a.step<0&&!a.bodyTackle&&!defensiveBaseHeld(a)&&!rules?.pause&&rules?.winner==null;
   const remoteLink=match.online?.host?[...match.online.links.values()].find(link=>link.slot===a.onlineSlot):null;
   const sprinting=(isHumanActor(a)&&(keys.ShiftLeft||keys.ShiftRight))||!!remoteLink?.sprinting;
-  packet.motion[slot]=canPredict?(a.juggle?3:a.combo>=0?2:sprinting?4:1):0;
+  packet.motion[slot]=canPredict?(a.juggle?3:a.combo>=0?2:sprinting?4:isHumanActor(a)&&a.scratch.movement.lengthSq()>.01?5:1):0;
   packet.charge[slot*2]=a.charge?(a.charge.kind==='pass'?2:1):0;
   packet.charge[slot*2+1]=a.charge?Math.round(matchChargePower(a.charge)*600):0;
  }
@@ -5990,7 +5990,7 @@ function smoothOnlinePosition(current,target,weight,maxStep){
  if(distance>0)current.lerp(target,Math.min(weight,maxStep/distance));
 }
 function animateOwnPlayer(session,state,actor,move,dt){
- const moving=move.lengthSq()>.01,fast=state.motion[session.localSlot]===4,owns=state.owner===session.localSlot;
+ const moving=move.lengthSq()>.01,fast=state.motion[session.localSlot]===4||state.motion[session.localSlot]===5,owns=state.owner===session.localSlot;
  const direction=moving?Math.atan2(move.x,move.z):actor.angle;
  const turn=Math.atan2(Math.sin(direction-actor.angle),Math.cos(direction-actor.angle));
  updateMatchTurn(actor,turn,fast,moving,dt);
@@ -6054,10 +6054,10 @@ function renderOnlineState(session,dt,move){
  }
  const preview=session.localActionPose;
  if(preview&&(motion===3||snap||state.pause||state.winner!=null||preview.round!==state.round||
-  preview.kind==='stepover'&&(state.owner!==local||motion!==1||performance.now()-preview.at>.92)||
+  preview.kind==='stepover'&&(state.owner!==local||(motion!==1&&motion!==5)||performance.now()-preview.at>.92)||
   preview.kind!=='stepover'&&performance.now()-preview.at>320))session.localActionPose=null;
  const localPose=session.dedicated&&!(actorLocal.hitPoseUntil>performance.now())&&!juggleSample&&!snap&&!state.pause&&state.winner==null&&
-  (motion===1||motion===4||!!session.localActionPose&&motion===2&&session.localActionPose.kind==='combat');
+  (motion===1||motion===4||motion===5||!!session.localActionPose&&motion===2&&session.localActionPose.kind==='combat');
  if(localPose){actorLocal.rig.pel.rotation.z=0;animateOwnPlayer(session,state,actorLocal,move,dt);}
  else actorLocal.turnAnim=null;
  session.nodes.forEach((nodes,slot)=>nodes.forEach((node,index)=>{
@@ -6135,7 +6135,7 @@ function renderOnlineState(session,dt,move){
     const opposing=correction.dot(move)/Math.sqrt(move.lengthSq())/distance;
     if(opposing>0)step=Math.min(step,dt*speed*Math.sqrt(move.lengthSq())*.55/opposing);
    }
-   if(session.dedicated&&(motion===1||motion===3||motion===4))step=Math.min(step,dt*(moving?speed*.16:2.5));
+   if(session.dedicated&&(motion===1||motion===3||motion===4||motion===5))step=Math.min(step,dt*(moving?speed*.16:2.5));
    desired.addScaledVector(correction,-step/distance);
   }
   matchMove(actor,desired.sub(previous).setY(0));
