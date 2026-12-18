@@ -6075,7 +6075,7 @@ function renderOnlineState(session,dt,move){
   if(sample&&(slot!==local||index>0)){
    blendNode(node,sample.a.pose[slot],sample.b.pose[slot],index*7,sample.t,sample.extra,sample.b.stamp-sample.a.stamp);return;
   }
-  if(sample&&slot===local&&index===0&&(!motion||!move||move.lengthSq()<.0001)){
+  if(sample&&slot===local&&index===0&&!motion){
    // A raiz do jogador local não deve voltar ao relógio atrasado da interpolação
    // remota quando o servidor confirma a parada. Use o snapshot mais recente.
    p.fromArray(state.pose[local]);
