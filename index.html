@@ -4391,9 +4391,9 @@ function tryDefensiveBaseDisarm(a){
  if(!carrier||carrier===a||carrier.team===a.team)return false;
  const dx=carrier.rig.g.position.x-a.rig.g.position.x,dz=carrier.rig.g.position.z-a.rig.g.position.z;
  const gap=Math.hypot(dx,dz);if(gap>1.28||gap<.001)return false;
- // Na base defensiva, o corpo fica de lado para a bola; considera o alinhamento lateral para o desarme.
- const sideFacing=Math.abs(dx*Math.cos(a.angle)-dz*Math.sin(a.angle))/gap;
- if(sideFacing<.65||carrier.air||carrier.step>=0||football.position.y>groundY+.72)return false;
+ // O contato próximo deve funcionar mesmo quando o defensor chega pela frente;
+ // exigir alinhamento lateral fazia o desarme falhar em aproximações comuns.
+ if(carrier.air||carrier.step>=0||football.position.y>groundY+.72)return false;
  // Interrompe somente a condução da bola; não aplica dano nem altera a pose do agachamento.
  clearMatchCharge(carrier);carrier.chest=-1;carrier.armed=false;carrier.firstShotUntil=0;
  match.owner=null;match.ballRelease=null;match.lastTouch=carrier.team;
