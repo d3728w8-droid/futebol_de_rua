@@ -2665,7 +2665,7 @@ function initGameplayAudio(){
      const confirm=name==='menuConfirm',next=confirm?Math.max(0,t-.045):0;
      const first=Math.sin(2*Math.PI*hz*t)*Math.exp(-t*52);
      const second=next>0?Math.sin(2*Math.PI*hz*1.5*next)*Math.min(1,next/.004)*Math.exp(-next*48):0;
-     data[i]=(first+second*.8)*Math.min(1,t/.003)*(1-u)*.13;
+     data[i]=(first+second*.8)*Math.min(1,t/.003)*(1-u)*.28;
     }else if(name==='pain'){
      // Gemido breve sintetizado com harmônicos de voz e uma saída de ar.
      const phase=2*Math.PI*hz*(t+.12*t*t/duration-.24*t*t*t/(duration*duration));
@@ -2840,7 +2840,7 @@ function setupGameplayAudio(){
   document.addEventListener('keydown',unlockAudio,{capture:true});
   document.addEventListener('click',e=>{if(!panel.hidden&&!controls.contains(e.target))setOpen(false);});
   document.addEventListener('click',e=>{
-   const button=e.target?.closest?.('#courtPreview button, #gameModes button, #keyboardGuide button, #onlineLobby button');
+   const button=e.target?.closest?.('button, [role="button"], input[type="button"], input[type="submit"]');
    if(!button||button.disabled)return;
    const confirm=['lobbyTrain','lobbyCpu','lobbyKeyboard','lobbyMobile','duelRematch'].includes(button.id);
    playMenuSound(confirm?'menuConfirm':'menuTap');
