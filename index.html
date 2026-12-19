@@ -3170,21 +3170,21 @@ function tryChestControl(){}
 
 function ensureFreeSprintTrail(){
  if(freeSprintTrail)return freeSprintTrail;
- const group=new T.Group();group.name='Rastro_Corrida_Treino_Livre';group.position.set(0,.78,-.62);
+ const group=new T.Group();group.name='Rastro_Corrida_Treino_Livre';
  const streaks=[];
  for(let i=0;i<5;i++){
-  const material=new T.MeshBasicMaterial({color:i===2?0xffffff:0x55cfff,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,toneMapped:false});
-  const mesh=new T.Mesh(new T.PlaneGeometry(i===2?.16:.12,1.15+(i%2)*.22),material);
-  mesh.position.set((i-2)*.19,0,-i*.018);mesh.rotation.z=(i-2)*-.09;mesh.renderOrder=20;group.add(mesh);streaks.push(mesh);
+  const material=new T.MeshBasicMaterial({color:i===2?0xffffff:0x36cfff,transparent:true,opacity:0,depthWrite:false,depthTest:false,side:T.DoubleSide,toneMapped:false});
+  const mesh=new T.Mesh(new T.PlaneGeometry(i===2?.20:.15,1.35+(i%2)*.24),material);
+  mesh.position.set((i-2)*.22,0,0);mesh.renderOrder=999;group.add(mesh);streaks.push(mesh);
  }
- testPlayer.g.add(group);freeSprintTrail={group,streaks,timer:0,duration:2.4};return freeSprintTrail;
+ world.add(group);freeSprintTrail={group,streaks,timer:0};return freeSprintTrail;
 }
 let freeSprintTrail=null,freeSprintHeldPrev=false,freeSprintBurst=0;
 function updateFreeSprintEffect(dt,moving,baseTorsoX){
  const held=!!(free&&(keys.ShiftLeft||keys.ShiftRight));
  if(held&&!freeSprintHeldPrev){
   freeSprintBurst=1;
-  ensureFreeSprintTrail().timer=2.4;
+  ensureFreeSprintTrail().timer=2.6;
  }
  freeSprintHeldPrev=held;
  freeSprintBurst=Math.max(0,freeSprintBurst-dt*2.1);
@@ -3193,13 +3193,20 @@ function updateFreeSprintEffect(dt,moving,baseTorsoX){
  if(freeSprintTrail){
   const trail=freeSprintTrail;
   trail.timer=Math.max(0,trail.timer-dt);
-  const strength=trail.timer>0?Math.min(1,trail.timer/.55):0;
+  const strength=trail.timer>0?Math.min(1,trail.timer/.7):0;
+  const angle=playerAngle;
+  trail.group.position.set(
+   testPlayer.g.position.x-Math.sin(angle)*.72,
+   testPlayer.g.position.y+1.0,
+   testPlayer.g.position.z-Math.cos(angle)*.72
+  );
+  trail.group.rotation.set(0,angle,0);
   trail.group.visible=!!free&&trail.timer>0;
   for(let i=0;i<trail.streaks.length;i++){
    const streak=trail.streaks[i],phase=performance.now()*.009+i*1.35;
-   streak.material.opacity=strength*(i===2?.92:.72);
-   streak.scale.y=.88+.22*Math.sin(phase);
-   streak.position.x=(i-2)*(.19+.025*Math.sin(phase));
+   streak.material.opacity=strength*(i===2?1:.82);
+   streak.scale.y=.92+.20*Math.sin(phase);
+   streak.position.x=(i-2)*(.22+.035*Math.sin(phase));
   }
  }
 }
