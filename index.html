@@ -6143,11 +6143,13 @@ function renderOnlineState(session,dt,move){
    const excess=Math.max(0,distance-lead);
    // A reconciliação muito lenta fazia a raiz local ficar atrás do estado
    // confirmado, dando a impressão de o atleta deslizar/ser puxado no Online.
-   const correctionStep=distance*(1-Math.exp(-dt*(moving?8:14)))+excess*(1-Math.exp(-dt*16));
+   const correctionStep=distance*(1-Math.exp(-dt*(moving?1.2:10)))+excess*(1-Math.exp(-dt*12));
    let step=Math.min(correctionStep,dt*(speed+2));
    if(moving&&(replay||distance<2.0)){
+    // A correção de rede não pode cancelar o comando de direção local.
+    // Limita a compensação no sentido do movimento para manter resposta imediata.
     const opposing=correction.dot(move)/Math.sqrt(move.lengthSq())/distance;
-    if(opposing>0)step=Math.min(step,dt*speed*Math.sqrt(move.lengthSq())*.85/opposing);
+    if(opposing>0)step=Math.min(step,dt*speed*Math.sqrt(move.lengthSq())*.20/opposing);
    }
    if(session.dedicated&&(motion===1||motion===3||motion===4))step=Math.min(step,dt*(moving?speed*.90:4.5));
    desired.addScaledVector(correction,-step/distance);
