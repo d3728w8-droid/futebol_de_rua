@@ -6862,7 +6862,7 @@ function connectMatchServer(kind,size,code='',limits=null,retried=false){
  session.connectionTimeout=setTimeout(()=>fail('O servidor demorou para responder. A busca foi cancelada; tente novamente.'),15000);
  ws.onopen=()=>{
   clearTimeout(session.connectionTimeout);session.connectionTimeout=null;
-  ws.send(JSON.stringify({type:kind,size,code,limits:session.limits,ticket,visual:readLocalPlayerVisual()}));
+  ws.send(JSON.stringify({type:kind,size,code,limits:session.limits,ticket,fresh:true,visual:readLocalPlayerVisual()}));
   session.maintenanceTimer=setInterval(()=>{if(ws.readyState===1)ws.send(JSON.stringify({type:'ping',sent:performance.now()}));},2000);
  };
  ws.onclose=()=>fail('A conexão com o servidor terminou. Você pode entrar novamente.');
