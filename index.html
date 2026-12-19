@@ -5762,6 +5762,11 @@ function closeOnlineRoom(reason='leave'){
  $('publicLobbyChatTitle').textContent='Conversas';
  if(!session)return;
  stopOnlineClock(session);clearTimeout(session.timeout);clearTimeout(session.startTimer);clearTimeout(session.connectionTimeout);
+ // A sala dedicada precisa receber a saída explícita antes de o socket ser fechado.
+ if(session.dedicated){
+  const link=session.links.get('servidor');
+  if(link?.channel?.readyState==='open'){try{link.channel.send(JSON.stringify({type:'leave'}));}catch{}}
+ }
  signalOnline(session,{type:'bye',reason});
  for(const link of session.links.values()){
   if(link.internetConnection?.open){try{link.internetConnection.send('{"type":"leaveInternet"}');}catch{}}
