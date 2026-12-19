@@ -449,7 +449,8 @@ async def play(request):
 
         # Reattach the same player/slot if this ticket reconnects during a live match.
         resumed_room = next((room for room in rooms.values()
-            if room.running and any(player.nickname_ticket == ticket for player in room.players)), None)
+            if room.running and any(player.nickname_ticket == ticket and not player.disconnected
+                                    for player in room.players)), None)
         resumed_player = next((player for player in resumed_room.players
             if player.nickname_ticket == ticket), None) if resumed_room else None
         # One permanent ID can occupy only one active online slot, even with different nicknames/tabs.
@@ -481,6 +482,11 @@ async def play(request):
             if not isinstance(m,dict):
                 break
             r, kind = p.room, m.get('type')
+            if kind == 'leave':
+                # Saída voluntária: libera o ID imediatamente para uma nova partida.
+                # O slot antigo permanece neutro até a regra de desconexão decidir o W.O.
+                p.disconnected = True
+                break
             if kind == 'ping':
                 p.send(json.dumps(dict(type='pong',sent=m.get('sent'))))
             elif kind == 'team' and not r.quick and not r.task and r.size==2:
