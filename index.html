@@ -6216,6 +6216,23 @@ function renderOnlineBall(session,state,dt,snap,sample=null){
    position.applyQuaternion(session.rotation.invert()).applyQuaternion(root.quaternion);
   }
   position.add(root.position);
+ }else if(sample&&!snap&&from.owner!==to.owner){
+  // Na troca de posse, não alterna de uma vez entre a posição livre da bola
+  // e o ponto preso ao jogador: mistura os dois referenciais no mesmo intervalo.
+  position.fromArray(from.ball).lerp(session.blendPoint.fromArray(to.ball),t);
+  const attachOwner=to.owner!=null?to.owner:from.owner;
+  if(attachOwner!=null){
+   const attachState=to.owner!=null?to:from;
+   const attachRoot=match.actors[attachOwner].rig.g;
+   const attachPoint=session.ballAttachPoint??(session.ballAttachPoint=new T.Vector3());
+   attachPoint.fromArray(attachState.ball).sub(session.point.fromArray(attachState.pose[attachOwner]));
+   if(attachOwner===session.localSlot){
+    session.rotation.fromArray(attachState.pose[attachOwner],3).normalize();
+    attachPoint.applyQuaternion(session.rotation.invert()).applyQuaternion(attachRoot.quaternion);
+   }
+   attachPoint.add(attachRoot.position);
+   position.lerp(attachPoint,to.owner!=null?t:1-t);
+  }
  }else if(sample&&!snap){
   position.fromArray(from.ball).lerp(session.blendPoint.fromArray(to.ball),t);
   const span=(to.stamp-from.stamp)/1000,v0=from.ballVelocity,v1=to.ballVelocity;
