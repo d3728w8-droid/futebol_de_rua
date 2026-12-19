@@ -3170,34 +3170,37 @@ function tryChestControl(){}
 
 function ensureFreeSprintTrail(){
  if(freeSprintTrail)return freeSprintTrail;
- const group=new T.Group();group.name='Efeito_Arrancada_Treino_Livre';group.position.set(0,.92,-.43);
- const geometry=new T.PlaneGeometry(.065,.9),streaks=[];
- for(let i=0;i<3;i++){
-  const material=new T.MeshBasicMaterial({color:i===1?0xffffff:0x9bdfff,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,toneMapped:false});
-  const mesh=new T.Mesh(geometry,material);mesh.position.set((i-1)*.24,0,-i*.035);mesh.rotation.z=(i-1)*-.12;mesh.renderOrder=5;group.add(mesh);streaks.push(mesh);
+ const group=new T.Group();group.name='Rastro_Corrida_Treino_Livre';group.position.set(0,.78,-.62);
+ const streaks=[];
+ for(let i=0;i<5;i++){
+  const material=new T.MeshBasicMaterial({color:i===2?0xffffff:0x55cfff,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,toneMapped:false});
+  const mesh=new T.Mesh(new T.PlaneGeometry(i===2?.16:.12,1.15+(i%2)*.22),material);
+  mesh.position.set((i-2)*.19,0,-i*.018);mesh.rotation.z=(i-2)*-.09;mesh.renderOrder=20;group.add(mesh);streaks.push(mesh);
  }
- testPlayer.g.add(group);freeSprintTrail={group,streaks,strength:0};return freeSprintTrail;
+ testPlayer.g.add(group);freeSprintTrail={group,streaks,timer:0,duration:2.4};return freeSprintTrail;
 }
 let freeSprintTrail=null,freeSprintHeldPrev=false,freeSprintBurst=0;
 function updateFreeSprintEffect(dt,moving,baseTorsoX){
- const held=!!(free&&(keys.ShiftLeft||keys.ShiftRight)),active=held&&moving;
- if(held&&!freeSprintHeldPrev)freeSprintBurst=1;
+ const held=!!(free&&(keys.ShiftLeft||keys.ShiftRight));
+ if(held&&!freeSprintHeldPrev){
+  freeSprintBurst=1;
+  ensureFreeSprintTrail().timer=2.4;
+ }
  freeSprintHeldPrev=held;
  freeSprintBurst=Math.max(0,freeSprintBurst-dt*2.1);
  if(!free)freeSprintBurst=0;
- if(freeSprintBurst>0){
-  testPlayer.tor.rotation.x=baseTorsoX+.34*freeSprintBurst;
- }
- if(active&&!freeSprintTrail)ensureFreeSprintTrail();
+ if(freeSprintBurst>0)testPlayer.tor.rotation.x=baseTorsoX+.34*freeSprintBurst;
  if(freeSprintTrail){
-  const fade=1-Math.exp(-dt*(active?15:8));
-  freeSprintTrail.strength=T.MathUtils.lerp(freeSprintTrail.strength,active?1:0,fade);
-  for(let i=0;i<freeSprintTrail.streaks.length;i++){
-   const streak=freeSprintTrail.streaks[i],phase=performance.now()*.006+i*1.8;
-   streak.material.opacity=freeSprintTrail.strength*(i===1?.48:.34);
-   streak.scale.y=.82+.18*Math.sin(phase);
+  const trail=freeSprintTrail;
+  trail.timer=Math.max(0,trail.timer-dt);
+  const strength=trail.timer>0?Math.min(1,trail.timer/.55):0;
+  trail.group.visible=!!free&&trail.timer>0;
+  for(let i=0;i<trail.streaks.length;i++){
+   const streak=trail.streaks[i],phase=performance.now()*.009+i*1.35;
+   streak.material.opacity=strength*(i===2?.92:.72);
+   streak.scale.y=.88+.22*Math.sin(phase);
+   streak.position.x=(i-2)*(.19+.025*Math.sin(phase));
   }
-  freeSprintTrail.group.visible=!!free;
  }
 }
 function updateTestPlayer(dt,inactive=false,lockMotion=false){if(!testPlayer)return;playerTime+=dt;pickupDelay=Math.max(0,pickupDelay-dt);
