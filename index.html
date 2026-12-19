@@ -3179,14 +3179,14 @@ function ensureFreeSprintTrail(){
  testPlayer.g.add(group);freeSprintTrail={group,streaks,strength:0};return freeSprintTrail;
 }
 let freeSprintTrail=null,freeSprintHeldPrev=false,freeSprintBurst=0;
-function updateFreeSprintEffect(dt,moving){
+function updateFreeSprintEffect(dt,moving,baseTorsoX){
  const held=!!(free&&(keys.ShiftLeft||keys.ShiftRight)),active=held&&moving;
  if(held&&!freeSprintHeldPrev)freeSprintBurst=1;
  freeSprintHeldPrev=held;
  freeSprintBurst=Math.max(0,freeSprintBurst-dt*2.1);
  if(!free)freeSprintBurst=0;
  if(freeSprintBurst>0){
-  testPlayer.tor.rotation.x+=.34*freeSprintBurst;
+  testPlayer.tor.rotation.x=baseTorsoX+.34*freeSprintBurst;
  }
  if(active&&!freeSprintTrail)ensureFreeSprintTrail();
  if(freeSprintTrail){
@@ -3218,7 +3218,7 @@ function updateTestPlayer(dt,inactive=false,lockMotion=false){if(!testPlayer)ret
   if(!inactive&&!mateOwns)updateBall(dt);
   if(!lockMotion&&!mateOwns&&mateChest<0&&pickupDelay<=0&&playerKick<0&&chestControl<0&&football.position.y<.55&&new T.Line3(previous,football.position).closestPointToPoint(testPlayer.g.position,true,new T.Vector3()).distanceTo(testPlayer.g.position)<.85){ownsBall=true;attachBall();}}
  if(ownsBall){ballShadow.position.set(football.position.x,groundY+.004,football.position.z);ballShadow.scale.setScalar(1);ballShadow.material.opacity=.42;if(moving){football.rotation.x+=input.z*dt*(autoReceive?5.2:fast?4.4:2.3)/ballRadius;football.rotation.z-=input.x*dt*(autoReceive?5.2:fast?4.4:2.3)/ballRadius}}
- window.NetTestAvatar.pose(testPlayer,playerTime,moving,fast,playerKick,chestControl,ownsBall);if(free){updateFreeSprintEffect(dt,moving);testPlayer.tor.rotation.x+=0;}if(!free&&!inactive)target.lerp(testPlayer.g.position.clone().add(new T.Vector3(0,1,0)),Math.min(1,dt*7));
+ window.NetTestAvatar.pose(testPlayer,playerTime,moving,fast,playerKick,chestControl,ownsBall);if(free){const sprintTorsoBase=testPlayer.tor.rotation.x;updateFreeSprintEffect(dt,moving,sprintTorsoBase);}if(!free&&!inactive)target.lerp(testPlayer.g.position.clone().add(new T.Vector3(0,1,0)),Math.min(1,dt*7));
 }
 let inactiveState={angle:0,time:0,kicked:false,lift:0,kind:'shot',chest:-1,cooldown:0},selectedPlayer=1;
 function swapPlayerState(){
