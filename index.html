@@ -6044,7 +6044,7 @@ function renderOnlineState(session,dt,move){
  let juggleSample=null;
  if(sample&&session.dedicated&&session.history.length){
   const history=session.history;
-  const stamp=(session.ballStamp??session.renderStamp)+dt*1000;
+  const stamp=session.renderStamp;
   let end=1;
   while(end<history.length-1&&history[end].stamp<stamp)end++;
   const a=history[end-1],b=history[end]??a;
@@ -6220,19 +6220,7 @@ function renderOnlineBall(session,state,dt,snap,sample=null){
  const weight=snap||!moving?1:1-Math.exp(-dt*(localControl?32:24));
  if(snap||!moving){football.position.copy(position);session.ballHandoffOffset?.set(0,0,0);}
  else{
-  const maxSpeed=owner==null?Math.max(10,Math.hypot(...to.ballVelocity)+5):10;
-  // A new ownership reference can be ahead of the displayed foot after a late packet.
-  // Carry the visible offset through the handoff, then remove it over several frames.
-  const offset=session.ballHandoffOffset??=new T.Vector3();
-  if(session.ballVisualOwner!==undefined&&session.ballVisualOwner!==owner){
-   offset.copy(football.position).sub(position);
-  }
-  offset.multiplyScalar(Math.exp(-dt*(localControl?36:18)));
-  position.add(offset);
-  position.x=T.MathUtils.clamp(position.x,-4.20+ballRadius,4.20-ballRadius);
-  position.z=T.MathUtils.clamp(position.z,-14.95+ballRadius,14.95-ballRadius);
-  position.y=Math.max(groundY+ballRadius,position.y);
-  football.position.copy(position);
+  football.position.copy(position);session.ballHandoffOffset?.set(0,0,0);
  }
  session.rotation.fromArray(from.ball,3).normalize().slerp(session.blendRotation.fromArray(to.ball,3).normalize(),t);
  football.quaternion.slerp(session.rotation,weight);
