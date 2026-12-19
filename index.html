@@ -3019,10 +3019,13 @@ function buildBallBodyColliders(maxDistance=Infinity){
   const add=(p,r)=>{let sphere=spheres[count++];if(!sphere){sphere={p:new T.Vector3(),r};spheres.push(sphere);}sphere.p.copy(p);sphere.r=r*scale;};
   const chain=(from,to,r,steps)=>{const start=ballBodyScratch.start.setFromMatrixPosition(from.matrixWorld),end=ballBodyScratch.end.setFromMatrixPosition(to.matrixWorld);for(let i=0;i<=steps;i++)add(ballBodyScratch.offset.copy(start).lerp(end,i/steps),r);};
   chain(m.pel,m.chest,.145,3);chain(m.chest,m.neck,.13,2);add(ballBodyScratch.start.setFromMatrixPosition(m.head.matrixWorld),.135);
-  // During a buffered low touch, the contact solver owns the receiving leg.
-  // Its visual wind-up must not bounce the ball away before the real foot test.
-  const receiving=canMatchJuggle(a)&&ballVelocity.y<-.15&&football.position.y<groundY+1.1&&matchJuggleReach(a,football.position);
-  if(!receiving)for(let leg=0;leg<2;leg++){chain(m.th[leg],m.kn[leg],.085,3);chain(m.kn[leg],m.an[leg],.063,3);add(ballBodyScratch.start.setFromMatrixPosition(m.an[leg].matrixWorld),.08);}
+  // Quando a bola está baixa e livre, o teste de domínio no fim do passo
+  // deve receber o contato do pé; não deixe a colisão corporal afastá-la antes.
+  const footReceiving=!match.owner&&!defensiveBaseHeld(a)&&a.cooldown<=0&&a.kick<0&&a.combo<0&&
+   match.pickupDelay<=0&&football.position.y<groundY+ballRadius+.30&&
+   Math.hypot(root.x-football.position.x,root.z-football.position.z)<footControlReach()+.38;
+  const jugglingReceiving=canMatchJuggle(a)&&ballVelocity.y<-.15&&football.position.y<groundY+1.1&&matchJuggleReach(a,football.position);
+  if(!footReceiving&&!jugglingReceiving)for(let leg=0;leg<2;leg++){chain(m.th[leg],m.kn[leg],.085,3);chain(m.kn[leg],m.an[leg],.063,3);add(ballBodyScratch.start.setFromMatrixPosition(m.an[leg].matrixWorld),.08);}
   if(defensiveBaseHeld(a)){
    for(let arm=0;arm<2;arm++){chain(m.sh[arm],m.el[arm],.080,2);chain(m.el[arm],m.hands[arm],.070,2);}
    // Fecha a abertura central junto ao chão e ao tronco, sem criar parede invisível acima da cabeça.
@@ -6138,13 +6141,15 @@ function renderOnlineState(session,dt,move){
   const fresh=!session.dedicated||now-session.stateReceivedAt<150;
   if(fresh&&distance>0&&(!waitingForStop||distance>lead)){
    const excess=Math.max(0,distance-lead);
-   const correctionStep=distance*(1-Math.exp(-dt*(moving?1.2:10)))+excess*(1-Math.exp(-dt*12));
+   // A reconciliação muito lenta fazia a raiz local ficar atrás do estado
+   // confirmado, dando a impressão de o atleta deslizar/ser puxado no Online.
+   const correctionStep=distance*(1-Math.exp(-dt*(moving?8:14)))+excess*(1-Math.exp(-dt*16));
    let step=Math.min(correctionStep,dt*(speed+2));
    if(moving&&(replay||distance<2.0)){
     const opposing=correction.dot(move)/Math.sqrt(move.lengthSq())/distance;
-    if(opposing>0)step=Math.min(step,dt*speed*Math.sqrt(move.lengthSq())*.55/opposing);
+    if(opposing>0)step=Math.min(step,dt*speed*Math.sqrt(move.lengthSq())*.85/opposing);
    }
-   if(session.dedicated&&(motion===1||motion===3||motion===4))step=Math.min(step,dt*(moving?speed*.16:2.5));
+   if(session.dedicated&&(motion===1||motion===3||motion===4))step=Math.min(step,dt*(moving?speed*.90:4.5));
    desired.addScaledVector(correction,-step/distance);
   }
   matchMove(actor,desired.sub(previous).setY(0));
