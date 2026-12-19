@@ -5846,7 +5846,7 @@ function sendOnline(session,message,only=null){
   try{
    if(session.dedicated&&input&&Number.isFinite(message.x)&&Number.isFinite(message.z)){
     const history=session.moveHistory;
-    history.push({seq:message.inputSeq,at:now,x:message.x,z:message.z});
+    history.push({seq:message.inputSeq,at:now,x:message.x,z:message.z,sprint:message.sprint===true});
     if(history.length>100)history.shift();
    }
    channel.send(packet??=(message.type==='state'?encodeOnlineState(session,message):JSON.stringify(message)));
@@ -6087,38 +6087,47 @@ function renderOnlineState(session,dt,move){
   }
   if(slot!==local||index!==0||snap||!motion||!move){apply(node,state.pose[slot],index*7);return;}
   const actor=match.actors[local];
-  const speed=(motion===2?3.7:motion===4?4.4:2.3)*1.10*(state.owner===local?.85:MATCH_OFF_BALL_SPEED_MULTIPLIER);
-  const target=p.fromArray(state.pose[local]);
+  const speed=(motion===2?3.7:motion===4?4.4:2.3)*1.10*((sample?.a.owner??state.owner)===local?.85:MATCH_OFF_BALL_SPEED_MULTIPLIER);
+  const target=sample
+   ?p.fromArray(sample.a.pose[local]).lerp(session.blendPoint.fromArray(sample.b.pose[local]),sample.t)
+   :p.fromArray(state.pose[local]);
   const previous=session.previous.copy(node.position);
   const desired=session.predicted.copy(previous).addScaledVector(move,dt*speed);
   const moving=move.lengthSq()>.01;
   const hostLink=session.links.values().next().value;
   const roundTrip=T.MathUtils.clamp(hostLink?.rtt??65,0,180);
-  const now=performance.now(),age=T.MathUtils.clamp(now-session.stateReceivedAt,0,90);
+  const now=performance.now(),playbackAt=sample?session.renderStamp+(session.clockOffset||0):session.stateReceivedAt;
+  const age=T.MathUtils.clamp(now-playbackAt,0,180);
   const history=session.history,prior=history?.[history.length-2];
   const historyInputs=session.moveHistory;
-  const confirmed=state.moveAck?historyInputs.findIndex(cmd=>cmd.seq===state.moveAck):-1;
+  const replayState=sample?.a??state;
+  const confirmed=replayState.moveAck?historyInputs.findIndex(cmd=>cmd.seq===replayState.moveAck):-1;
   const replay=confirmed>=0;
   if(replay){
-   // moveAge é medido no relógio do servidor desde o recebimento do comando.
-   // Convertemos esse instante para o relógio local usando o offset dos snapshots;
-   // somar a idade ao horário de envio antecipava a previsão e causava correções para trás.
-   const start=state.stamp-state.moveAge+(session.clockOffset||0);
-   let cursor=Math.max(start,now-500);
+   // Recomeça no mesmo instante usado para desenhar os outros jogadores e a bola.
+   // Reaplica os comandos recebidos depois desse instante até o relógio atual.
+   let cursor=Math.max(playbackAt,now-500);
    const delta=session.unconfirmedMove.set(0,0,0);
    for(let i=confirmed;i<historyInputs.length;i++){
-    const cmd=historyInputs[i],finish=historyInputs[i+1]?.at??now;
-    if(finish<=cursor)continue;
-    const seconds=(finish-cursor)/1000;
-    delta.x+=cmd.x*seconds;delta.z+=cmd.z*seconds;cursor=finish;
+    const cmd=historyInputs[i],finish=historyInputs[i+1]?.at??now,begin=Math.max(cursor,cmd.at);
+    if(finish<=begin)continue;
+    const seconds=(finish-begin)/1000;
+    const commandSpeed=(cmd.sprint?4.4:(motion===2?3.7:2.3))*1.10*((sample?.a.owner??state.owner)===local?.85:MATCH_OFF_BALL_SPEED_MULTIPLIER);
+    delta.x+=cmd.x*seconds*commandSpeed;delta.z+=cmd.z*seconds*commandSpeed;cursor=finish;
    }
-   target.addScaledVector(delta,speed);
+   target.add(delta);
   }
-  if(!replay&&moving&&prior&&prior.round===state.round&&prior.motion[local]===motion){
+  if(!replay&&moving&&sample){
+   const span=sample.b.stamp-sample.a.stamp;
+   if(span>=12&&span<=150&&sample.a.motion[local]===sample.b.motion[local]){
+    const velocity=session.rootVelocity.fromArray(sample.b.pose[local]).sub(session.blendPoint.fromArray(sample.a.pose[local])).setY(0).multiplyScalar(1000/span);
+    if(velocity.dot(move)>0)target.addScaledVector(velocity.clampLength(0,speed),age/1000);
+   }
+  }else if(!replay&&moving&&prior&&prior.round===state.round&&prior.motion[local]===motion){
    const span=state.stamp-prior.stamp;
    if(span>=12&&span<=150){
     const velocity=session.rootVelocity.fromArray(state.pose[local]).sub(session.blendPoint.fromArray(prior.pose[local])).setY(0).multiplyScalar(1000/span);
-    if(velocity.dot(move)>0)target.addScaledVector(velocity.clampLength(0,speed),age/1000);
+    if(velocity.dot(move)>0)target.addScaledVector(velocity.clampLength(0,speed),Math.min(age,90)/1000);
    }
   }
   const correction=session.correction.copy(desired).sub(target).setY(0);
