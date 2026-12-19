@@ -6079,12 +6079,12 @@ function renderOnlineState(session,dt,move){
  if(preview&&(motion===3||snap||state.pause||state.winner!=null||preview.round!==state.round||
   preview.kind==='stepover'&&(state.owner!==local||motion!==1||performance.now()-preview.at>.92)||
   preview.kind!=='stepover'&&performance.now()-preview.at>320))session.localActionPose=null;
- const localPose=session.dedicated&&!(actorLocal.hitPoseUntil>performance.now())&&!juggleSample&&!snap&&!state.pause&&state.winner==null&&
+ const localPose=!session.dedicated&&!(actorLocal.hitPoseUntil>performance.now())&&!juggleSample&&!snap&&!state.pause&&state.winner==null&&
   (motion===1||motion===4||!!session.localActionPose&&motion===2&&session.localActionPose.kind==='combat');
  if(localPose){actorLocal.rig.pel.rotation.z=0;animateOwnPlayer(session,state,actorLocal,move,dt);}
  else actorLocal.turnAnim=null;
  session.nodes.forEach((nodes,slot)=>nodes.forEach((node,index)=>{
-  if(session.dedicated&&slot===local&&index>0&&!snap){
+  if(session.dedicated&&slot===local&&index>0&&!snap&&!sample){
    // A animação do jogador local é prevista neste cliente; não sobrescreva
    // os membros com a pose atrasada do snapshot autoritativo.
    if(localPose)return;
@@ -6095,7 +6095,7 @@ function renderOnlineState(session,dt,move){
   }
   // Membros seguem o mesmo relógio dos snapshots; a raiz local prevê o comando
   // imediatamente e reconcilia suavemente com o estado confirmado pelo servidor.
-  if(sample&&(slot!==local||index>0)){
+  if(sample&&(slot!==local||index>0||session.dedicated)){
    blendNode(node,sample.a.pose[slot],sample.b.pose[slot],index*7,sample.t,sample.extra,sample.b.stamp-sample.a.stamp);return;
   }
   if(sample&&slot===local&&index===0&&!motion){
