@@ -436,7 +436,18 @@ async def play(request):
         identity = nickname_by_ticket.get(ticket) if isinstance(ticket, str) else None
         if identity is None or identity.get("ws") is None or identity["ws"].closed:
             raise ValueError("Confirme seu apelido antes de entrar na sala.")
-        if identity.get("game_ws") is not None and not identity["game_ws"].closed:
+        # Uma nova busca iniciada no lobby abandona qualquer vaga anterior
+        # desse mesmo ticket, inclusive quando a queda de conexão ainda está na
+        # janela de reconexão da partida antiga.
+        if first.get("fresh") is True:
+            for room in list(rooms.values()):
+                for previous_player in room.players:
+                    if previous_player.nickname_ticket == ticket:
+                        previous_player.disconnected = True
+            previous_game_ws = identity.get("game_ws")
+            if previous_game_ws is not None and not previous_game_ws.closed:
+                await previous_game_ws.close()
+        elif identity.get("game_ws") is not None and not identity["game_ws"].closed:
             raise ValueError("Esse apelido já está conectado a uma partida.")
         p.nickname = identity["name"]
         p.nickname_ticket = ticket
