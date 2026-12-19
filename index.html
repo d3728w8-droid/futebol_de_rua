@@ -3021,9 +3021,18 @@ function buildBallBodyColliders(maxDistance=Infinity){
   chain(m.pel,m.chest,.145,3);chain(m.chest,m.neck,.13,2);add(ballBodyScratch.start.setFromMatrixPosition(m.head.matrixWorld),.135);
   // Quando a bola está baixa e livre, o teste de domínio no fim do passo
   // deve receber o contato do pé; não deixe a colisão corporal afastá-la antes.
+  // Detecta o encontro relativo previsto entre bola e jogador em movimento.
+  // Assim, as pernas não desviam a bola antes da verificação de domínio no fim do passo.
+  const footStart=a.scratch.footSweepStart||root;
+  const rx=football.position.x-footStart.x,rz=football.position.z-footStart.z;
+  const ex=football.position.x+ballVelocity.x*.08-root.x-rx;
+  const ez=football.position.z+ballVelocity.z*.08-root.z-rz;
+  const relativeLength=ex*ex+ez*ez;
+  const footT=relativeLength>1e-10?T.MathUtils.clamp(-(rx*ex+rz*ez)/relativeLength,0,1):0;
+  const sweptFootDistance=Math.hypot(rx+ex*footT,rz+ez*footT);
   const footReceiving=!match.owner&&!defensiveBaseHeld(a)&&a.cooldown<=0&&a.kick<0&&a.combo<0&&
-   match.pickupDelay<=0&&football.position.y<groundY+ballRadius+.30&&
-   Math.hypot(root.x-football.position.x,root.z-football.position.z)<footControlReach()+.38;
+   match.pickupDelay<=0&&football.position.y<groundY+ballRadius+.42&&
+   sweptFootDistance<footControlReach()+.38;
   const jugglingReceiving=canMatchJuggle(a)&&ballVelocity.y<-.15&&football.position.y<groundY+1.1&&matchJuggleReach(a,football.position);
   if(!footReceiving&&!jugglingReceiving)for(let leg=0;leg<2;leg++){chain(m.th[leg],m.kn[leg],.085,3);chain(m.kn[leg],m.an[leg],.063,3);add(ballBodyScratch.start.setFromMatrixPosition(m.an[leg].matrixWorld),.08);}
   if(defensiveBaseHeld(a)){
