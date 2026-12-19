@@ -3167,6 +3167,39 @@ function startChestVolley(){return false}
 function updateChestVolley(){}
 function playerChestPoint(){testPlayer.g.updateMatrixWorld(true);return testPlayer.tor.localToWorld(new T.Vector3(0,.43,testPlayer.fd*.214))}
 function tryChestControl(){}
+
+function ensureFreeSprintTrail(){
+ if(freeSprintTrail)return freeSprintTrail;
+ const group=new T.Group();group.name='Efeito_Arrancada_Treino_Livre';group.position.set(0,.92,-.43);
+ const geometry=new T.PlaneGeometry(.065,.9),streaks=[];
+ for(let i=0;i<3;i++){
+  const material=new T.MeshBasicMaterial({color:i===1?0xffffff:0x9bdfff,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,toneMapped:false});
+  const mesh=new T.Mesh(geometry,material);mesh.position.set((i-1)*.24,0,-i*.035);mesh.rotation.z=(i-1)*-.12;mesh.renderOrder=5;group.add(mesh);streaks.push(mesh);
+ }
+ testPlayer.g.add(group);freeSprintTrail={group,streaks,strength:0};return freeSprintTrail;
+}
+let freeSprintTrail=null,freeSprintHeldPrev=false,freeSprintBurst=0;
+function updateFreeSprintEffect(dt,moving){
+ const held=!!(free&&(keys.ShiftLeft||keys.ShiftRight)),active=held&&moving;
+ if(held&&!freeSprintHeldPrev)freeSprintBurst=1;
+ freeSprintHeldPrev=held;
+ freeSprintBurst=Math.max(0,freeSprintBurst-dt*2.1);
+ if(!free)freeSprintBurst=0;
+ if(freeSprintBurst>0){
+  testPlayer.tor.rotation.x+=.34*freeSprintBurst;
+ }
+ if(active&&!freeSprintTrail)ensureFreeSprintTrail();
+ if(freeSprintTrail){
+  const fade=1-Math.exp(-dt*(active?15:8));
+  freeSprintTrail.strength=T.MathUtils.lerp(freeSprintTrail.strength,active?1:0,fade);
+  for(let i=0;i<freeSprintTrail.streaks.length;i++){
+   const streak=freeSprintTrail.streaks[i],phase=performance.now()*.006+i*1.8;
+   streak.material.opacity=freeSprintTrail.strength*(i===1?.48:.34);
+   streak.scale.y=.82+.18*Math.sin(phase);
+  }
+  freeSprintTrail.group.visible=!!free;
+ }
+}
 function updateTestPlayer(dt,inactive=false,lockMotion=false){if(!testPlayer)return;playerTime+=dt;pickupDelay=Math.max(0,pickupDelay-dt);
  const x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+mobileMove.x,z=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-mobileMove.y,input=new T.Vector3(Math.cos(yaw)*x-Math.sin(yaw)*z,0,-Math.sin(yaw)*x-Math.cos(yaw)*z);if(input.length()>1)input.normalize();let autoReceive=false;
  if(!lockMotion&&!inactive&&!ownsBall&&!mateOwns&&playerKick<0&&chestControl<0&&pickupDelay<=0&&input.lengthSq()<.01){
@@ -3185,7 +3218,7 @@ function updateTestPlayer(dt,inactive=false,lockMotion=false){if(!testPlayer)ret
   if(!inactive&&!mateOwns)updateBall(dt);
   if(!lockMotion&&!mateOwns&&mateChest<0&&pickupDelay<=0&&playerKick<0&&chestControl<0&&football.position.y<.55&&new T.Line3(previous,football.position).closestPointToPoint(testPlayer.g.position,true,new T.Vector3()).distanceTo(testPlayer.g.position)<.85){ownsBall=true;attachBall();}}
  if(ownsBall){ballShadow.position.set(football.position.x,groundY+.004,football.position.z);ballShadow.scale.setScalar(1);ballShadow.material.opacity=.42;if(moving){football.rotation.x+=input.z*dt*(autoReceive?5.2:fast?4.4:2.3)/ballRadius;football.rotation.z-=input.x*dt*(autoReceive?5.2:fast?4.4:2.3)/ballRadius}}
- window.NetTestAvatar.pose(testPlayer,playerTime,moving,fast,playerKick,chestControl,ownsBall);if(!free&&!inactive)target.lerp(testPlayer.g.position.clone().add(new T.Vector3(0,1,0)),Math.min(1,dt*7));
+ window.NetTestAvatar.pose(testPlayer,playerTime,moving,fast,playerKick,chestControl,ownsBall);if(free){updateFreeSprintEffect(dt,moving);testPlayer.tor.rotation.x+=0;}if(!free&&!inactive)target.lerp(testPlayer.g.position.clone().add(new T.Vector3(0,1,0)),Math.min(1,dt*7));
 }
 let inactiveState={angle:0,time:0,kicked:false,lift:0,kind:'shot',chest:-1,cooldown:0},selectedPlayer=1;
 function swapPlayerState(){
@@ -3841,36 +3874,7 @@ function prepareMatchEffects(){}
 function spawnMatchSweat(){}
 function emitMatchSweat(){}
 function updateMatchSweat(){if(matchSweat.length){for(const drop of matchSweat)world.remove(drop.mesh);matchSweat.length=0;}sweatPool.length=0;}
-function ensureLocalSprintTrail(a){
- if(a.sprintTrail)return a.sprintTrail;
- const group=new T.Group();group.name='Efeito_Arrancada_Local';group.position.set(0,.92,-.42);
- const geometry=new T.PlaneGeometry(.055,.78),streaks=[];
- for(let i=0;i<3;i++){
-  const material=new T.MeshBasicMaterial({color:i===1?0xe8f7ff:0x8edcff,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,toneMapped:false});
-  const mesh=new T.Mesh(geometry,material);mesh.position.set((i-1)*.22,0,-i*.025);mesh.rotation.z=(i-1)*-.13;mesh.renderOrder=3;group.add(mesh);streaks.push(mesh);
- }
- a.rig.g.add(group);a.sprintTrail={group,streaks,strength:0};return a.sprintTrail;
-}
-function updateLocalSprintEffect(a,dt){
- const localOnly=!!(match?.local&&!match.training&&!match.online&&isHumanActor(a));
- const held=localOnly&&!!a.localSprintHeld,moving=held&&!!a.localSprintMoving&&!a.air&&!a.bodyTackle;
- if(!a.sprintHeldPrev&&held)a.sprintBurst=1;
- a.sprintHeldPrev=held;
- a.sprintBurst=Math.max(0,(a.sprintBurst||0)-dt*2.35);
- if(localOnly&&a.sprintBurst>0&&!a.air&&!a.bodyTackle&&a.combo<0&&a.kick<0&&a.step<0&&!defensiveBaseHeld(a)){
-  a.rig.tor.rotation.x+=.27*a.sprintBurst;
- }
- if(!a.sprintTrail&&moving)ensureLocalSprintTrail(a);
- if(a.sprintTrail){
-  const fx=a.sprintTrail,fade=1-Math.exp(-dt*(moving?18:9));
-  fx.strength=T.MathUtils.lerp(fx.strength,moving?1:0,fade);
-  for(let i=0;i<fx.streaks.length;i++){
-   const streak=fx.streaks[i],phase=performance.now()*.004+i*1.7;
-   streak.material.opacity=fx.strength*(i===1?.34:.23);
-   streak.scale.y=.88+.12*Math.sin(phase);
-  }
- }
-}
+
 function isMatchGuarding(a){return false;}
 function applyMatchDamage(victim,attacker,amount){
  if(!victim||victim.hp<=0)return;
@@ -5192,7 +5196,7 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
    fast=movement.lengthSq()>.01;
    if(human)updateMatchComboMovement(a,movement);
    const aiLevel=match.cpuMatch?(match.aiDifficulty||'medium'):'medium',aiSpeed=aiLevel==='easy'?.88:aiLevel==='hard'?1.12:1;
-   const remoteLink=match.online?.host?[...match.online.links.values()].find(link=>link.slot===a.onlineSlot):null;const remoteHuman=!!remoteLink;const sprinting=!!remoteLink?.sprinting||(human&&(!!keys.ShiftLeft||!!keys.ShiftRight));a.localSprintHeld=!!(match.local&&!match.training&&!match.online&&human&&sprinting);a.localSprintMoving=movement.lengthSq()>.01;
+   const remoteLink=match.online?.host?[...match.online.links.values()].find(link=>link.slot===a.onlineSlot):null;const remoteHuman=!!remoteLink;const sprinting=!!remoteLink?.sprinting||(human&&(!!keys.ShiftLeft||!!keys.ShiftRight));
    // No Online, R1/Shift reproduz a corrida do Treino livre (4.4); a animação rápida depende do sprint, não apenas do movimento.
    if(human||remoteHuman)fast=sprinting;
    const speed=(human||remoteHuman)?(sprinting?4.4:2.3):(fast?(match.owner===a?3.8:4.25)*aiSpeed:2.35*aiSpeed);const beforeMove=a.scratch.beforeMove.copy(a.rig.g.position);matchMove(a,a.scratch.step.copy(movement).multiplyScalar(dt*speed*1.10*(match.owner!==a&&!hasMatchChestBall(a)?MATCH_OFF_BALL_SPEED_MULTIPLIER:1)*matchPullSpeed(a)*(isMatchGuarding(a)?.90:1)*(match.owner===a?.85:1)*(a.step>=0?.65:1)));const traveled=a.rig.g.position.distanceTo(beforeMove);a.scratch.juggleVelocity.copy(a.rig.g.position).sub(beforeMove).setY(0).divideScalar(Math.max(.000001,dt));if(traveled>.0001){
@@ -5260,7 +5264,7 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
   else if(a.pullRecover!=null){a.pullRecover+=dt;if(!a.air&&a.combo<0&&a.kick<0)window.NetTestAvatar.pullPose(a.rig,a.pullRecover,true,!!a.rig.g.userData.lastMoving,a.time);if(a.pullRecover>=2.2)a.pullRecover=null;}
   if(a.hp>0&&a.minorHit){a.minorHit.clock+=dt;if(!a.air)window.NetTestAvatar.graze(a.rig,a.minorHit.clock,a.minorHit.kind,a.minorHit.lateral);if(a.minorHit.clock>=.65)a.minorHit=null;}
   updateInterruptedMatchAir(a,dt);
-  poseMatchJuggle(a,dt);updateLocalSprintEffect(a,dt);
+  poseMatchJuggle(a,dt);
  }
  // Resolve body overlap before attaching the carried ball.
  for(let i=0;i<match.actors.length;i++)for(let j=i+1;j<match.actors.length;j++){const a=match.actors[i],b=match.actors[j];if(a.air||b.air||(a.hp===0&&b.hp===0))continue;const d=runtimeScratch.separation.copy(b.rig.g.position).sub(a.rig.g.position);d.y=0;const distance=d.length(),as=a.scratch.footSweepStart,bs=b.scratch.footSweepStart,rx=as.x-bs.x,rz=as.z-bs.z,ex=(a.rig.g.position.x-b.rig.g.position.x)-rx,ez=(a.rig.g.position.z-b.rig.g.position.z)-rz,travel=ex*ex+ez*ez,t=travel>1e-10?T.MathUtils.clamp(-(rx*ex+rz*ez)/travel,0,1):0,sx=rx+ex*t,sz=rz+ez*t,sweptContact=sx*sx+sz*sz<.62*.62,overlap=distance<.62&&distance>.00001;if(overlap||sweptContact){if((match.cpuMatch||match.online?.host)&&match.bodyContactCooldown<=0&&(match.owner===a||match.owner===b)){releaseMatchBallOnPlayerContact(match.owner,match.owner===a?b:a);}if(overlap){if(a.hp>0)matchMove(a,runtimeScratch.push.copy(d).multiplyScalar(-(.62-distance)/distance*(b.hp===0?1:.5)));if(b.hp>0)matchMove(b,d.multiplyScalar((.62-distance)/distance*(a.hp===0?1:.5)));}}}
