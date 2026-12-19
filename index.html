@@ -2911,7 +2911,7 @@ function streetFence(){
 function tree(x,z){cylinder(.15,2.4,x,1.2,z,new T.MeshStandardMaterial({color:0x6b5540,roughness:1}));for(let i=0;i<5;i++){const mesh=new T.Mesh(new T.IcosahedronGeometry(.9+rand()*.5,1),new T.MeshStandardMaterial({color:[0x57764a,0x456c40,0x66804a][i%3],roughness:1}));mesh.position.set(x+(rand()-.5),2.6+rand()*.9,z+(rand()-.5));mesh.castShadow=true;world.add(mesh)}}
 let football=null,ballShadow=null,ballVelocity=new T.Vector3(),ballSpin=new T.Vector3(),ballPaused=false;
 const ballRadius=.13,groundY=-.03;
-const carriedBallRoll={owner:null,root:new T.Vector3(),ball:new T.Vector3(),axis:new T.Vector3(),delta:new T.Vector3()};
+const carriedBallRoll={owner:null,root:new T.Vector3(),ball:new T.Vector3(),axis:new T.Vector3(),delta:new T.Vector3(),blendFrom:new T.Vector3(),blendAt:0,blending:false,blendDuration:.12};
 
 function resetBall(){football.position.set(0,groundY+ballRadius,0);football.quaternion.identity();ballVelocity.set(0,0,0);ballSpin.set(0,0,0);ballPaused=false;$('pauseBall').textContent='Pausar';}
 function launchBall(kind){resetBall();const power=Number($('power').value)||10;
@@ -4172,6 +4172,7 @@ function attachMatchBall(a){
  s.previous.copy(roll.owner===a?roll.ball:football.position);
  football.position.copy(a.rig.g.position);football.position.x+=Math.sin(a.angle)*(dribbleReach+lead);football.position.z+=Math.cos(a.angle)*(dribbleReach+lead);football.position.y=groundY+ballRadius;
  if(constrainCarriedBallAtGoal(a)){
+  roll.blending=false;
   // Solta a bola na última posição segura e limpa a posse/ações antes de
   // qualquer comando de chute poder ser processado.
   football.position.copy(s.previous);
@@ -4184,6 +4185,11 @@ function attachMatchBall(a){
   ballSpin.set(ballVelocity.z/ballRadius,0,-ballVelocity.x/ballRadius);
   ballShadow.position.set(football.position.x,groundY+.004,football.position.z);
   return;
+ }
+ if(roll.blending){
+  const t=T.MathUtils.clamp((a.time-roll.blendAt)/roll.blendDuration,0,1),smooth=t*t*(3-2*t);
+  football.position.lerpVectors(roll.blendFrom,football.position,smooth);
+  if(t>=1)roll.blending=false;
  }
  ballVelocity.set(0,0,0);
  if(roll.owner===a&&roll.root.distanceToSquared(a.rig.g.position)>.000001){
@@ -4809,7 +4815,7 @@ function recoverMatchBall(a){
   const {opponent}=match.afterComputerGoal;
   match.afterComputerGoal=null;opponent.aiMotion=null;
  }
- playGameplaySound('touch',football.position,.45);a.balanceWindow=0;match.owner=a;match.pickupDelay=.2;a.cooldown=.4;a.steal=.9;a.armed=false;if(a.team===0&&!match.online){match.controlled=a;refreshMatchCharge();match.selectionDelay=.35;}attachMatchBall(a);}
+ playGameplaySound('touch',football.position,.45);a.balanceWindow=0;carriedBallRoll.blendFrom.copy(football.position);carriedBallRoll.blendAt=a.time;carriedBallRoll.blending=true;match.owner=a;match.pickupDelay=.2;a.cooldown=.4;a.steal=.9;a.armed=false;if(a.team===0&&!match.online){match.controlled=a;refreshMatchCharge();match.selectionDelay=.35;}attachMatchBall(a);}
 function hasMatchChestBall(a){return !match.owner&&a.chest>=0&&!a.air&&football.position.y<2.4&&Math.hypot(football.position.x-a.rig.g.position.x,football.position.z-a.rig.g.position.z)<1.1;}
 function interruptMatchFootballAction(a){
  const airborne=!!a.air;
