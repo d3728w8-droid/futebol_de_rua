@@ -3859,49 +3859,21 @@ function matchKnockdownDuration(){return match?.cpuMatch?5:RECOVERY_SECONDS;}
 function poseMatchKnockdown(a){
  const rig=a.rig,duration=matchKnockdownDuration(),t=duration-a.stun;
  const fall=T.MathUtils.smoothstep(t,0,a.tackleKnockdown?.10:.55);
- const sit=T.MathUtils.smoothstep(t,a.tackleKnockdown?.35:.68,a.tackleKnockdown?.82:1.18);
  const rise=T.MathUtils.smoothstep(t,3.65,duration);
- const tilt=1.48*fall*(1-sit),sitHold=sit*(1-rise);
+ // The player remains lying on the ground until the final recovery phase.
+ const lying=fall*(1-rise),tilt=1.48*lying;
  const brace=fall*(1-T.MathUtils.smoothstep(t,.62,1.02));
  window.NetTestAvatar.pose(rig,a.time,false,false,-1,-1,false);
  rig.pel.rotation.z=tilt;
- rig.pel.position.y=.93*Math.cos(tilt)+.20*Math.sin(tilt)-.43*sitHold;
- rig.tor.rotation.x+=.48*sitHold;
- rig.th[0].rotation.x+=rig.sgn*(.42*brace+.88*sitHold);
- rig.kn[0].rotation.x-=rig.sgn*(.75*brace+1.18*sitHold);
- rig.th[1].rotation.x+=rig.sgn*.68*sitHold;
- rig.kn[1].rotation.x-=rig.sgn*1.02*sitHold;
- rig.sh[0].rotation.x+=rig.sgn*(.68*brace+.28*sitHold);
- rig.el[0].rotation.x+=rig.sgn*.92*brace*(1-sit);
- rig.sh[0].rotation.z-=.36*brace*sitHold;
- // Keep both feet planted in front of the seated body; solve the knees toward
- // floor-level ankle targets instead of letting the default pose clip the turf.
- if(match?.cpuMatch&&sitHold>.001){
-  rig.g.updateMatrixWorld(true);
-  const rootQ=rig.g.getWorldQuaternion(new T.Quaternion());
-  const forward=new T.Vector3(0,0,rig.fd).applyQuaternion(rootQ);
-  const side=new T.Vector3(1,0,0).applyQuaternion(rootQ);
-  for(let i=0;i<2;i++){
-   const upper=rig.th[i],lower=rig.kn[i],ankle=rig.an[i];
-   const hip=upper.getWorldPosition(new T.Vector3());
-   const target=rig.g.localToWorld(new T.Vector3(i===0?-.14:.14,.045,rig.fd*.43));
-   const a=.41*rig.g.scale.y,b=.40*rig.g.scale.y,dir=target.clone().sub(hip);
-   const distance=Math.max(.05,Math.min(a+b-.001,dir.length()));dir.normalize();
-   const bend=forward.clone().addScaledVector(dir,-forward.dot(dir));
-   if(bend.lengthSq()<1e-8)bend.copy(side);
-   bend.normalize();
-   const along=(a*a-b*b+distance*distance)/(2*distance);
-   const height=Math.sqrt(Math.max(0,a*a-along*along));
-   const knee=hip.clone().addScaledVector(dir,along).addScaledVector(bend,height);
-   const down=new T.Vector3(0,-1,0);
-   upper.quaternion.copy(upper.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(new T.Quaternion().setFromUnitVectors(down,knee.clone().sub(hip).normalize())));
-   rig.g.updateMatrixWorld(true);
-   lower.quaternion.copy(upper.getWorldQuaternion(new T.Quaternion()).invert().multiply(new T.Quaternion().setFromUnitVectors(down,target.clone().sub(knee).normalize())));
-   rig.g.updateMatrixWorld(true);
-   ankle.quaternion.copy(lower.getWorldQuaternion(new T.Quaternion()).invert().multiply(rootQ));
-  }
-  rig.g.updateMatrixWorld(true);
- }
+ rig.pel.position.y=.93*Math.cos(tilt)+.20*Math.sin(tilt);
+ rig.tor.rotation.x+=.12*lying;
+ rig.th[0].rotation.x+=rig.sgn*.20*lying;
+ rig.kn[0].rotation.x-=rig.sgn*.32*lying;
+ rig.th[1].rotation.x+=rig.sgn*.20*lying;
+ rig.kn[1].rotation.x-=rig.sgn*.32*lying;
+ rig.sh[0].rotation.x+=rig.sgn*(.68*brace+.18*lying);
+ rig.el[0].rotation.x+=rig.sgn*.92*brace;
+ rig.sh[0].rotation.z-=.20*brace*lying;
 }
 function recoverPlayerHealth(a,dt){
  a.stun=Math.max(0,a.stun-dt);
