@@ -128,7 +128,8 @@ class Room:
         self.move_flush_task = None
 
     def counts(self):
-        return [sum(p.team == team for p in self.players) for team in (0, 1)]
+        teams = 3 if self.size == 3 else 2
+        return [sum(p.team == team for p in self.players) for team in range(teams)]
 
     def publish(self):
         roster = [[p.nickname for p in self.players if p.team == team] for team in (0, 1)]
@@ -139,11 +140,15 @@ class Room:
 
     def add(self, p):
         counts = self.counts()
-        p.team = secrets.choice([0, 1]) if counts[0] == counts[1] else counts.index(min(counts))
+        if self.size == 3:
+            p.team = len(self.players)  # Cada jogador ocupa um lado individual.
+        else:
+            p.team = secrets.choice([0, 1]) if counts[0] == counts[1] else counts.index(min(counts))
         p.room = self
         self.players.append(p)
         self.publish()
-        if len(self.players) == 2*self.size:
+        capacity = 3 if self.size == 3 else 2*self.size
+        if len(self.players) == capacity:
             self.task = asyncio.create_task(self.simulate())
 
     def stop(self, reason):
@@ -410,10 +415,10 @@ def admit(p, m):
     kind, size = m.get('type'), m.get('size')
     if kind == 'join':
         room = rooms.get(str(m.get('code','')).upper())
-        if not room or room.quick or room.task:
+        if not room or room.quick or room.task or len(room.players) >= (3 if room.size == 3 else 2*room.size):
             raise ValueError('Sala indisponível. Confira o código ou crie outra sala.')
     else:
-        if kind not in ('quick','create') or type(size) != int or size not in (1,2):
+        if kind not in ('quick','create') or type(size) != int or size not in ((1,2) if kind == 'quick' else (1,2,3)):
             raise ValueError('Formato inválido.')
         room = next((r for r in rooms.values() if r.quick and kind=='quick' and r.size==size and not r.task),None)
         if not room:
@@ -438,6 +443,8 @@ async def expire_disconnected_player(p, disconnected_ws):
     room = p.room
     if room is not None and p in room.players and room.running:
         p.disconnected = True
+        if room.size == 3:  # No modo livre, os outros jogadores continuam.
+            return
         if room.championship_scored or room.forfeit_winner in (0, 1):
             return
         # 1x1: one disconnected player forfeits. 2x2: only a fully
