@@ -466,7 +466,6 @@
   <div id="lobbyLocalMenu" role="group" aria-label="Modos locais" hidden>
    <button id="lobbyTrain" type="button">Treino livre</button>
    <button id="lobbyCpu" type="button">1×1 contra o Rafa</button>
-   <button id="lobbyKeyboard" type="button">1×1 no mesmo teclado</button>
   </div>
   <dialog id="rafaDifficulty" aria-labelledby="rafaDifficultyTitle">
    <h2 id="rafaDifficultyTitle">ESCOLHA A DIFICULDADE</h2>
@@ -2842,7 +2841,7 @@ function setupGameplayAudio(){
   document.addEventListener('click',e=>{
    const button=e.target?.closest?.('button, [role="button"], input[type="button"], input[type="submit"]');
    if(!button||button.disabled)return;
-   const confirm=['lobbyTrain','lobbyCpu','lobbyKeyboard','lobbyMobile','duelRematch'].includes(button.id);
+   const confirm=['lobbyTrain','lobbyCpu','lobbyMobile','duelRematch'].includes(button.id);
    playMenuSound(confirm?'menuConfirm':'menuTap');
   },true);
   document.addEventListener('visibilitychange',syncLobbyMusic);
@@ -7282,7 +7281,7 @@ function setupCourtPreview(){
   visualMenu.hidden=!opening;
   visualButton.setAttribute('aria-expanded',String(opening));
  };
- for(const [id,mode] of [['lobbyTrain','modeTrain'],['lobbyKeyboard','modeLocal']]){
+ for(const [id,mode] of [['lobbyTrain','modeTrain']]){
   $(id).onclick=()=>$(mode).onclick();
  }
  $('lobbyCpu').onclick=()=>{showLocal(false);rafaDifficulty.showModal();};
