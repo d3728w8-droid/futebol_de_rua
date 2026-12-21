@@ -523,7 +523,7 @@
  <fieldset id="roomFormats"><legend>Formato da partida</legend>
   <label><input type="radio" name="roomSize" value="1" checked><span><b>1×1</b> Duelo</span></label>
   <label><input type="radio" name="roomSize" value="2"><span><b>2×2</b> Duplas</span></label>
-  <label><input type="radio" name="roomSize" value="3"><span><b>3 jogadores</b> Livre · cada um por si</span></label>
+  <label id="roomFreeFormat"><input type="radio" name="roomSize" value="3"><span><b>3 jogadores</b> Livre · cada um por si</span></label>
  </fieldset>
  <fieldset id="roomRules"><legend>Regras da partida</legend>
   <label for="roomGoalType">Tipo de trave <select id="roomGoalType" style="background:#252b28;color:#fff;border:1px solid #87938a;border-radius:6px;padding:8px"><option value="small">Travinha</option><option value="large">Trave</option></select></label>
@@ -6992,6 +6992,8 @@ function lobbyChoice(mode){
  $('modePicker').hidden=!home;$('onlineRoomActions').hidden=mode!=='private';
  $('onlineJoinForm').hidden=true;$('onlineRoomInfo').hidden=true;$('onlineTeams').hidden=true;
  $('roomFormats').hidden=home;$('roomFormats').disabled=false;$('roomRules').hidden=mode!=='private';
+ const freeFormat=$('roomFreeFormat');if(freeFormat)freeFormat.hidden=mode!=='private';
+ if(quick&&$('roomFormats').querySelector('input:checked')?.value==='3'){$('roomFormats').querySelector('input[value="1"]').checked=true;drawRoomCourt(1);}
  showRoomRules(false);$('cancelSearch').hidden=true;$('quickSearch').hidden=!quick;
  $('onlineLobbyTitle').textContent=home?'Multiplayer':quick?'Partida rápida':'Sala personalizada';
  setOnlineStatus(home?'Escolha como jogar.':quick?'Escolha o formato para buscar jogadores.':'Crie uma sala ou entre com o código de um amigo.');
