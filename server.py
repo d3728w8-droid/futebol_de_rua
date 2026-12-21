@@ -21,6 +21,35 @@ nickname_by_key = {}
 championship_players = {}  # Pontuação e ranking vivem apenas nesta temporada do processo.
 NICKNAME_GRACE_SECONDS = 30
 
+def online_player_count():
+    # Conta identidades conectadas, não abas ou salas.
+    return len({
+        record.get("player_id")
+        for record in nickname_by_ticket.values()
+        if record.get("player_id")
+        and record.get("ws") is not None
+        and not record["ws"].closed
+    })
+
+
+async def publish_online_count():
+    payload = {"type": "online_count", "count": online_player_count()}
+    stale = []
+    for record in list(nickname_by_ticket.values()):
+        ws = record.get("ws")
+        if ws is None or ws.closed:
+            continue
+        try:
+            await ws.send_json(payload)
+        except Exception:
+            stale.append((record, ws))
+    for record, ws in stale:
+        if record.get("ws") is ws:
+            record["ws"] = None
+            record["disconnected_at"] = time.monotonic()
+
+
+
 
 def award_championship_result(players, winner):
     player_ids = [p.player_id for p in players]
@@ -315,12 +344,14 @@ async def claim_nickname(request):
         profile["name"] = record["name"]
         profile["visual"] = visual
         await ws.send_json({"name": record["name"], "ticket": record["ticket"], "playerId": player_id})
+        await publish_online_count()
         async for msg in ws:
             if msg.type == WSMsgType.TEXT and msg.data.strip().lower() == "leave":
                 if nickname_by_ticket.get(record["ticket"]) is record:
                     nickname_by_ticket.pop(record["ticket"], None)
                     if nickname_by_key.get(record["key"]) is record:
                         nickname_by_key.pop(record["key"], None)
+                await publish_online_count()
                 break
             if msg.type in (WSMsgType.ERROR, WSMsgType.CLOSE, WSMsgType.CLOSED):
                 break
@@ -331,6 +362,7 @@ async def claim_nickname(request):
         if record is not None and nickname_by_ticket.get(record["ticket"]) is record and record.get("ws") is ws:
             record["ws"] = None
             record["disconnected_at"] = time.monotonic()
+            await publish_online_count()
     return ws
 
 
