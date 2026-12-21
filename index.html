@@ -5040,7 +5040,8 @@ function defendMatchGoal(defender,attacker,intercept){
 function planMatchPositions(){
  const plans=match.positionPlans,intercept=matchIntercept();plans.clear();match.pressers=match.pressers||[null,null];
  for(let team=0;team<2;team++){
-  const forward=team?1:-1,members=match.teams[team],carrier=match.owner,hasBall=carrier?.team===team,old=match.pressers[team];
+  const members=match.teams[team];if(!members)continue;
+  const forward=team?1:-1,carrier=match.owner,hasBall=carrier?.team===team,old=match.pressers[team];
   let chaser=null,best=Infinity;
   for(const a of members){if(a.air||a.stun>0)continue;const distance=a.rig.g.position.distanceTo(intercept)-(old===a?.65:0);if(distance<best){chaser=a;best=distance;}}
   match.pressers[team]=chaser;
