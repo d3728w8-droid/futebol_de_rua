@@ -4107,6 +4107,7 @@ function updateRoomClock(session,stamp){
   hudText('scoreClock',Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'));
  }
  if(seconds===0&&session.host){
+  if(match.online?.size===3){rules.pause=0;return;}
   rules.winner=rules.score[0]===rules.score[1]?2:Number(rules.score[1]>rules.score[0]);
   rules.pause=0;paintDuelScore();
  }
@@ -4127,10 +4128,10 @@ function paintDuelScore(){
  const cpu=!!match?.cpuMatch;
  // A partida contra o computador é um jogo completo: placar e relógio
  // permanecem visíveis durante toda a gameplay, inclusive após os gols.
- hudHidden('scoreClock',match?.online?.size===3||!(rules?.timed||match?.online?.limits.minutes));
+ hudHidden('scoreClock',!(rules?.timed||match?.online?.limits.minutes));
  if(rules?.timed){const seconds=Math.ceil(rules.remaining);hudText('scoreClock',Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'));}
- hudHidden('duelScorePanel',!rules);
- hudHidden('duelScore',!rules);
+ hudHidden('duelScorePanel',!rules||match?.online?.size===3);
+ hudHidden('duelScore',!rules||match?.online?.size===3);
  hudHidden('duelRematch',!!match?.online||rules?.winner==null);
  if(rules){
   const [caio,rafa]=rules.score;
@@ -4172,7 +4173,7 @@ function checkComputerGoal(previous,current){
 }
 function checkDuelGoal(previous,current){
  const rules=match?.duelRules;
- if(!rules||rules.pause>0||rules.winner!=null||match.owner)return false;
+ if(!rules||match.online?.size===3||rules.pause>0||rules.winner!=null||match.owner)return false;
  for(const side of [-1,1]){
   if((match.training&&side===1)||!crossedGoalLine(previous,current,side))continue;
   const scorer=side<0?0:1;
@@ -7688,7 +7689,7 @@ function frame(t){requestAnimationFrame(frame);const frameTime=(t-last)/1000||0,
 if(globalThis.simulationOnly){
  globalThis.startSimulation=(size,limits)=>{
   const links=new Map();
-  for(let slot=0;slot<size*2;slot++){
+  for(let slot=0;slot<(size===3?3:size*2);slot++){
    const link={id:slot,slot,move:new T.Vector3(),ready:true,gameReady:true,
     channel:{readyState:'open',bufferedAmount:0,send:data=>emitPacket(slot,data)}};
    links.set(slot,link);
