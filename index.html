@@ -136,7 +136,7 @@
 .roomCircle,.roomBox{position:absolute;top:50%;transform:translateY(-50%);border:1px solid #dfddbd}.roomCircle{width:21%;aspect-ratio:1;border-radius:50%;left:39.5%}.roomBox{width:16%;height:48%}.roomBox.home{left:-1px}.roomBox.away{right:-1px}
 .roomKit{position:absolute;width:22px;height:22px;transform:translate(-50%,-50%);background:#ffd477;clip-path:polygon(27% 4%,40% 2%,50% 13%,60% 2%,73% 4%,100% 30%,82% 48%,73% 39%,76% 98%,24% 98%,27% 39%,18% 48%,0 30%);top:50%}
 .roomKit.home{left:29%}.roomKit.away{left:71%;background:#a3e4eb}.roomKit.extra{display:none}
-#roomCourtView[data-size="2"] .roomKit{top:32%}#roomCourtView[data-size="2"] .roomKit.extra{display:block;top:70%}
+#roomCourtView[data-size="2"] .roomKit{top:32%}#roomCourtView[data-size="2"] .roomKit.extra{display:block;top:70%}#roomCourtView .roomKit.free{display:none;background:#d8b4f8}#roomCourtView[data-size="3"] .roomKit.home{left:28%;top:30%}#roomCourtView[data-size="3"] .roomKit.away{left:72%;top:30%}#roomCourtView[data-size="3"] .roomKit.extra{display:none}#roomCourtView[data-size="3"] .roomKit.free{display:block;left:50%;top:72%}
 #roomCourtView.inRoom .roomKit:not(.occupied){opacity:.25}
 .roomBall{position:absolute;top:50%;left:50%;width:9px;height:9px;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 40% 38%,#333 0 20%,#fff 25% 65%,#999);box-shadow:1px 2px 2px #0008}
 #roomFormats{border:0;margin:0;padding:0;display:flex;gap:6px}#roomFormats[hidden],#roomRules[hidden]{display:none}#roomFormats legend{font-size:13px;margin-bottom:6px;color:#dadfd6}#roomFormats label{flex:1;position:relative;cursor:pointer}#roomFormats input{position:absolute;opacity:0}
@@ -517,7 +517,7 @@
  </div>
  <div id="roomCourtLayout"><div id="roomCourtView" data-size="1" aria-hidden="true">
   <div class="roomPitch"><i class="roomCircle"></i><i class="roomBox home"></i><i class="roomBox away"></i>
-   <i class="roomKit home"></i><i class="roomKit home extra"></i><i class="roomKit away"></i><i class="roomKit away extra"></i><i class="roomBall"></i>
+   <i class="roomKit home"></i><i class="roomKit home extra"></i><i class="roomKit away"></i><i class="roomKit away extra"></i><i class="roomKit free"></i><i class="roomBall"></i>
   </div>
  </div><div class="roomDesk">
  <fieldset id="roomFormats"><legend>Formato da partida</legend>
