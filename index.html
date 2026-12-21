@@ -6969,7 +6969,8 @@ function connectMatchServer(kind,size,code='',limits=null,retried=false){
    }
    if(msg.type==='waiting'){
     session.size=msg.size;session.code=msg.code||'';session.limits=roomLimits(msg.limits);
-    drawRoomCourt(msg.size,msg.teams);
+    drawRoomCourt(msg.size,msg.size===3?null:msg.teams);
+    $('onlineLobbyTitle').textContent=msg.size===3?'Livre · 3 jogadores':msg.size+'×'+msg.size+' online';
     $('onlineRoomInfo').hidden=!msg.code;$('onlineShareCode').value=session.code;
     if(msg.code){showRoomRules(true,session.limits);$('roomRules').hidden=false;}
     $('onlineTeams').hidden=!msg.code||msg.size!==2;
