@@ -3855,24 +3855,25 @@ function updatePlayerHealthBar(a){
  fill.material=a.hp<=10?healthBarAssets.red:a.hp<=20?healthBarAssets.orange:healthBarAssets.yellow;
  fill.visible=ratio>0;fill.scale.x=.50*ratio;fill.position.x=(ratio-1)*.25;
 }
+function matchKnockdownDuration(){return match?.cpuMatch?5:RECOVERY_SECONDS;}
 function poseMatchKnockdown(a){
- const rig=a.rig,t=RECOVERY_SECONDS-a.stun;
- const fall=T.MathUtils.smoothstep(t,0,a.tackleKnockdown?.10:.38);
- const rise=T.MathUtils.smoothstep(t,a.tackleKnockdown?.82:.55,RECOVERY_SECONDS);
- const tilt=1.48*fall*(1-rise);
- const brace=fall*(1-T.MathUtils.smoothstep(t,1.05,1.45));
- const crouch=Math.sin(Math.PI*rise);
+ const rig=a.rig,duration=matchKnockdownDuration(),t=duration-a.stun;
+ const fall=T.MathUtils.smoothstep(t,0,a.tackleKnockdown?.10:.55);
+ const sit=T.MathUtils.smoothstep(t,a.tackleKnockdown?.35:.68,a.tackleKnockdown?.82:1.18);
+ const rise=T.MathUtils.smoothstep(t,3.65,duration);
+ const tilt=1.48*fall*(1-sit),sitHold=sit*(1-rise);
+ const brace=fall*(1-T.MathUtils.smoothstep(t,.62,1.02));
  window.NetTestAvatar.pose(rig,a.time,false,false,-1,-1,false);
  rig.pel.rotation.z=tilt;
- rig.pel.position.y=.93*Math.cos(tilt)+.20*Math.sin(tilt)-.20*crouch;
- rig.tor.rotation.x+=.26*crouch;
- rig.th[0].rotation.x+=rig.sgn*(.42*brace+.74*crouch);
- rig.kn[0].rotation.x-=rig.sgn*(.75*brace+1.15*crouch);
- rig.th[1].rotation.x+=rig.sgn*.58*crouch;
- rig.kn[1].rotation.x-=rig.sgn*.96*crouch;
- rig.sh[0].rotation.x+=rig.sgn*.68*brace;
- rig.el[0].rotation.x+=rig.sgn*.92*brace*(1-rise);
- rig.sh[0].rotation.z-=.36*brace*crouch;
+ rig.pel.position.y=.93*Math.cos(tilt)+.20*Math.sin(tilt)-.43*sitHold;
+ rig.tor.rotation.x+=.48*sitHold;
+ rig.th[0].rotation.x+=rig.sgn*(.42*brace+.88*sitHold);
+ rig.kn[0].rotation.x-=rig.sgn*(.75*brace+1.18*sitHold);
+ rig.th[1].rotation.x+=rig.sgn*.68*sitHold;
+ rig.kn[1].rotation.x-=rig.sgn*1.02*sitHold;
+ rig.sh[0].rotation.x+=rig.sgn*(.68*brace+.28*sitHold);
+ rig.el[0].rotation.x+=rig.sgn*.92*brace*(1-sit);
+ rig.sh[0].rotation.z-=.36*brace*sitHold;
 }
 function recoverPlayerHealth(a,dt){
  a.stun=Math.max(0,a.stun-dt);
@@ -3894,7 +3895,7 @@ function applyMatchDamage(victim,attacker,amount){
  victim.hp=Math.max(0,victim.hp-damage);victim.healthBarUntil=now+2500;
  if(computerVictim)victim.aiHitShieldUntil=now+780;
  if(victim.hp===0){
-  victim.stun=RECOVERY_SECONDS;victim.tackleKnockdown=tackle;cancelMatchCombo(victim);stopMatchPull(victim);
+  victim.stun=matchKnockdownDuration();victim.tackleKnockdown=tackle;cancelMatchCombo(victim);stopMatchPull(victim);
   victim.bodyTackle=null;victim.step=-1;victim.chest=-1;
  }
  victim.damage=null;victim.minorHit=null;victim.knockback.set(0,0,0);
