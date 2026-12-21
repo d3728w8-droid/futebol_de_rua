@@ -335,7 +335,8 @@
 }
 </style>
 <section id="courtPreview" aria-label="Prévia da quadra" hidden>
- <button id="lobbySettings" type="button" aria-label="Configurações do lobby" aria-haspopup="dialog" aria-controls="keyboardGuide"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m10 3-.6 2.5-2 .9L5.2 5 3 7.2l1.4 2.2-.9 2L1 12l.6 3 2.6.2 1.2 1.7-.7 2.5 2.6 1.6 1.9-1.7 2.1.2 1.4 2.2 2.9-.7.2-2.6 1.7-1.2 2.5.7 1.6-2.6-1.7-1.9.2-2.1L22 9.9l-.7-2.9-2.6-.2-1.2-1.7.7-2.5L15.6 1l-1.9 1.7-2.1-.2Z" transform="translate(1 1) scale(.92)"/><circle cx="12" cy="12" r="3.2"/></svg></button><button id="lobbyChatButton" type="button" aria-label="Abrir chat do lobby" title="Chat do lobby" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/></svg></button>
+ <button id="lobbySettings" type="button" aria-label="Configurações do lobby" aria-haspopup="dialog" aria-controls="keyboardGuide"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m10 3-.6 2.5-2 .9L5.2 5 3 7.2l1.4 2.2-.9 2L1 12l.6 3 2.6.2 1.2 1.7-.7 2.5 2.6 1.6 1.9-1.7 2.1.2 1.4 2.2 2.9-.7.2-2.6 1.7-1.2 2.5.7 1.6-2.6-1.7-1.9.2-2.1L22 9.9l-.7-2.9-2.6-.2-1.2-1.7.7-2.5L15.6 1l-1.9 1.7-2.1-.2Z" transform="translate(1 1) scale(.92)"/><circle cx="12" cy="12" r="3.2"/></svg></button><div id="onlinePlayerCount" role="status" aria-live="polite" aria-label="0 jogadores online"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span id="onlinePlayerCountValue">0</span><span class="onlinePlayerCountLabel">online</span></div>
+ <button id="lobbyChatButton" type="button" aria-label="Abrir chat do lobby" title="Chat do lobby" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/></svg></button>
  <div class="lobbyContent">
   <h1 class="lobbyTitle">Futebol <span>de Rua</span></h1>
   <button id="lobbyPlay" type="button" aria-expanded="false" aria-controls="lobbyLocalMenu">Jogar local <span aria-hidden="true">→</span></button>
@@ -2164,6 +2165,19 @@ window.NetTestAvatar={rainbowContact,prepareRainbow,rainbow:applyRainbow,gaze:ap
 </style>
 
 <style>
+/* Contador global de jogadores, imediatamente à esquerda do chat. */
+#onlinePlayerCount{
+ position:absolute;top:max(16px,calc(env(safe-area-inset-top) + 4px));
+ right:calc(max(12px,env(safe-area-inset-right)) + 106px);z-index:2;
+ display:flex;align-items:center;justify-content:center;gap:5px;
+ min-width:78px;height:36px;box-sizing:border-box;padding:0 9px;
+ border:1px solid #ffffff35;border-radius:9px;background:#182825ed;color:#e9f3ec;
+ font:700 12px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none;
+}
+#onlinePlayerCount svg{width:17px;height:17px;flex:none;color:#8fe0ae}
+#onlinePlayerCountValue{font-weight:800}
+#onlinePlayerCount .onlinePlayerCountLabel{color:#bfd9ce;font-weight:600}
+@media(max-width:390px){#onlinePlayerCount{min-width:68px;right:calc(max(12px,env(safe-area-inset-right)) + 104px);gap:3px;padding:0 6px;font-size:11px}}
 /* Botão de chat do lobby, alinhado à esquerda da engrenagem. */
 #lobbyChatButton{
  position:absolute;
@@ -7351,6 +7365,12 @@ function getStablePlayerId(){
 }
 nickname.playerId=getStablePlayerId();
 let publicLobbyChatSocket=null,publicChatRetry=null,privateChatSocket=null,privateChatRetry=null,privateChatTarget=null,privateChatUnreadCount=0;
+function paintOnlinePlayerCount(value){
+ const count=Number.isFinite(value)?Math.max(0,Math.floor(value)):0;
+ const node=$('onlinePlayerCountValue'),wrap=$('onlinePlayerCount');
+ if(node)node.textContent=String(count);
+ if(wrap)wrap.setAttribute('aria-label',count+' '+(count===1?'jogador online':'jogadores online'));
+}
 function closePublicLobbyChatSocket(){
  clearTimeout(publicChatRetry);publicChatRetry=null;
  if(publicLobbyChatSocket){const ws=publicLobbyChatSocket;publicLobbyChatSocket=null;try{ws.close()}catch{}}
@@ -7584,7 +7604,9 @@ function setupNickname(){
   ws.onopen=()=>ws.send(JSON.stringify({name,ticket:resume,playerId:nickname.playerId,visual:readLocalPlayerVisual()}));
   ws.onmessage=e=>{
    if(nickname.socket!==ws)return;
-   clearTimeout(timeout);const m=JSON.parse(e.data);
+   const m=JSON.parse(e.data);
+   if(m.type==='online_count'){paintOnlinePlayerCount(m.count);return;}
+   clearTimeout(timeout);
    if(m.error){denied=true;openNicknameGate();status.textContent=m.error;offline.hidden=true;submit.disabled=false;input.disabled=false;ws.close();return;}
    accepted=true;resume=nickname.ticket=m.ticket;localSave(m.name);connectPrivateChatSocket();
    try{sessionStorage.setItem('street.ticket',resume);}catch{}
