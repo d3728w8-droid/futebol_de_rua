@@ -6586,7 +6586,7 @@ function updateOnlineMatch(session,dt){
  if(session.state&&now-session.stateReceivedAt>350)requestOnlineRefresh(session);
  // Send stop/release inputs immediately; a coarse threshold can leave the host using the last direction briefly.
  const sprint=!!keys.ShiftLeft||!!keys.ShiftRight,changed=move.distanceToSquared(session.lastMove)>1e-8||sprint!==!!session.lastSprint;
- const heartbeat=session.dedicated?90:33;
+ const heartbeat=33;
  if(now>=session.sendAt||(changed&&now>=session.sendAt-heartbeat+8)){
   session.sendAt=now+heartbeat;
   session.lastMove.copy(move);session.lastSprint=sprint;
