@@ -132,7 +132,7 @@ class Room:
         return [sum(p.team == team for p in self.players) for team in range(teams)]
 
     def publish(self):
-        roster = [[p.nickname for p in self.players if p.team == team] for team in (0, 1)]
+        roster = [[p.nickname for p in self.players if p.team == team] for team in range(3 if self.size == 3 else 2)]
         for p in self.players:
             p.send(json.dumps(dict(type="waiting", size=self.size, limits=self.limits,
                 count=len(self.players), teams=self.counts(), team=p.team, roster=roster,
