@@ -523,6 +523,7 @@
  <fieldset id="roomFormats"><legend>Formato da partida</legend>
   <label><input type="radio" name="roomSize" value="1" checked><span><b>1×1</b> Duelo</span></label>
   <label><input type="radio" name="roomSize" value="2"><span><b>2×2</b> Duplas</span></label>
+  <label><input type="radio" name="roomSize" value="3"><span><b>3 jogadores</b> Livre · cada um por si</span></label>
  </fieldset>
  <fieldset id="roomRules"><legend>Regras da partida</legend>
   <label for="roomGoalType">Tipo de trave <select id="roomGoalType" style="background:#252b28;color:#fff;border:1px solid #87938a;border-radius:6px;padding:8px"><option value="small">Travinha</option><option value="large">Trave</option></select></label>
@@ -3997,12 +3998,12 @@ function readLocalPlayerVisual(){
 function collectOnlinePlayerVisuals(session){
  const visuals={};
  visuals[session.localSlot]=readLocalPlayerVisual();
- for(const link of session.links.values())if(Number.isInteger(link.slot)&&link.slot>=0&&link.slot<session.size*2)visuals[link.slot]=normalizePlayerVisual(link.visual);
+ for(const link of session.links.values())if(Number.isInteger(link.slot)&&link.slot>=0&&link.slot<(session.size===3?3:session.size*2))visuals[link.slot]=normalizePlayerVisual(link.visual);
  return visuals;
 }
 function applyOnlinePlayerVisuals(session,visuals){
- const size=session.size===2?2:1;
- const count=size*2;
+ const size=session.size===3?3:session.size===2?2:1;
+ const count=session.size===3?3:size*2;
  const list=Array.from({length:count},(_,slot)=>{
   const supplied=Array.isArray(visuals)?visuals[slot]:visuals?.[slot]??visuals?.[String(slot)];
   // O jogador deste aparelho mantém a aparência local; os demais slots
@@ -4029,7 +4030,7 @@ function applyOnlinePlayerVisuals(session,visuals){
   }
  }
  for(let slot=0;slot<count;slot++){
-  const team=Math.floor(slot/size),index=slot%size;
+  const team=session.size===3?slot:Math.floor(slot/size),index=session.size===3?0:slot%size;
   const player=index===0?matchTestPlayers[team]:onlineTeamPartners[team];
   const appearance=list[slot].appearance,uniform=list[slot].uniform;
   // Cada atleta recebe um conjunto visual completo. Limpar o objeto antes
@@ -4085,9 +4086,11 @@ function restoreLocalPlayerVisuals(){
 let localAIDifficulty='medium';
 const matchTestPlayers=[
  {...defaultPlayerLook},
+ {...defaultPlayerLook},
  {...defaultPlayerLook}
 ];
 const onlineTeamPartners=[
+ {...defaultPlayerLook},
  {...defaultPlayerLook},
  {...defaultPlayerLook}
 ];
@@ -4109,7 +4112,7 @@ function updateRoomClock(session,stamp){
  }
 }
 function newGoalRules(first,timed=false){return {score:[0,0],pause:0,conceded:null,winner:null,first,timed,remaining:timed?300:0,shownSeconds:timed?300:null};}
-function startMatch(size,training=false,local=false,duelTouch=false,first=0,online=null){if(size!==1&&!(online&&size===2))return;if(!online)restoreLocalPlayerVisuals();closeWarmup();leaveMatch();miniGoals(online?.limits.goalType||"small");$('courtPreview').hidden=true;syncLobbyMusic();$('modeLobby').hidden=false;const cpuMatch=!training&&!local&&!online&&size===1;if(cpuMatch){const rafa=matchTestPlayers[1];Object.assign(rafa,{name:'RAFA',skin:'#8a5638',hs:8,hc:'#10131b',bd:1,tat:0,h:1.035,w:.98,eye:'#315b48',team:'shirt',top:'tee',bottom:'shorts',footwear:'shoes',c1:'#123b4a',c2:'#f2b632',p:1,boot:'#111111',boot2:'#f2b632',sockColor:'#f2b632'});}const actors=[];for(let team=0;team<(training?1:2);team++)for(let i=0;i<size;i++){
+function startMatch(size,training=false,local=false,duelTouch=false,first=0,online=null){if(size!==1&&!(online&&(size===2||size===3)))return;if(!online)restoreLocalPlayerVisuals();closeWarmup();leaveMatch();miniGoals(online?.limits.goalType||"small");$('courtPreview').hidden=true;syncLobbyMusic();$('modeLobby').hidden=false;const cpuMatch=!training&&!local&&!online&&size===1;if(cpuMatch){const rafa=matchTestPlayers[1];Object.assign(rafa,{name:'RAFA',skin:'#8a5638',hs:8,hc:'#10131b',bd:1,tat:0,h:1.035,w:.98,eye:'#315b48',team:'shirt',top:'tee',bottom:'shorts',footwear:'shoes',c1:'#123b4a',c2:'#f2b632',p:1,boot:'#111111',boot2:'#f2b632',sockColor:'#f2b632'});}const actors=[],teamCount=training?1:online&&size===3?3:2,playersPerTeam=online&&size===3?1:size;for(let team=0;team<teamCount;team++)for(let i=0;i<playersPerTeam;i++){
  const player=i===0?matchTestPlayers[team]:onlineTeamPartners[team],rig=getCourtRig(team,i);rig.g.visible=true;rig.g.name=player.name;world.add(rig.g);actors.push({rig,scratch:makeActorScratch(),ballBody:makeBallBodyPool(),visualVisible:true,team,index:i,onlineSlot:actors.length,time:0,angle:team?0:Math.PI,kick:-1,kind:'shot',lift:0,fired:false,cooldown:0,steal:0,combo:-1,comboStep:0,comboNext:0,comboQueue:0,comboGrace:0,hits:new Set(),stun:0,chest:-1,air:null,armed:false,hp:PLAYER_MAX_HP,damage:null,knockback:new T.Vector3(),healthBar:null});}
  for(const actor of actors){
   actor.contactShadow=createPlayerShadow(actor.team*3+actor.index);
@@ -4117,14 +4120,14 @@ function startMatch(size,training=false,local=false,duelTouch=false,first=0,onli
  }
  if(!local||online)document.body.classList?.add('mobilePlaying');
  if(duelTouch)document.body.classList?.add('duelTouch');
- match={size,training,local,duelTouch,online,cpuMatch,aiDifficulty:cpuMatch?localAIDifficulty:'medium',bodyContactCooldown:0,duelRules:online&&(online.limits.goals||online.limits.minutes)?newGoalRules(first):!training&&!online?newGoalRules(first,true):null,actors,owner:null,controlled:actors[0],charge:null,pickupDelay:0,selectionDelay:0,lastTouch:0,positionPlans:new Map(),punchAims:[],teams:[actors.filter(a=>a.team===0),actors.filter(a=>a.team===1)]};world.add(football);world.add(ballShadow);football.visible=true;ballShadow.visible=true;ballPaused=false;free=false;resetMatchPositions(first);configureMatchGraphics();prepareMatchEffects();matchVisibility.ready=false;updatePlayerShadows();paintDuelScore();if(!training&&!online){$('duelScorePanel').hidden=false;$('duelScore').hidden=false;$('scoreClock').hidden=false;}setStreetCameraSide(0);pitch=.78;distance=22;target.copy(match.controlled.rig.g.position).lerp(football.position,.52);target.y=.45;showMatchScore();$('matchHint').hidden=false;$(duelTouch?'modeDuelTouch':local?'modeLocal':training?'modeTrain':'mode'+size).classList.add('selected');warmMatchResources(sweatPool[0],matchSweatGeometry);
+ match={size,training,local,duelTouch,online,cpuMatch,aiDifficulty:cpuMatch?localAIDifficulty:'medium',bodyContactCooldown:0,duelRules:online&&(online.limits.goals||online.limits.minutes)?newGoalRules(first):!training&&!online?newGoalRules(first,true):null,actors,owner:null,controlled:actors[0],charge:null,pickupDelay:0,selectionDelay:0,lastTouch:0,positionPlans:new Map(),punchAims:[],teams:Array.from({length:teamCount},(_,team)=>actors.filter(a=>a.team===team))};world.add(football);world.add(ballShadow);football.visible=true;ballShadow.visible=true;ballPaused=false;free=false;resetMatchPositions(first);configureMatchGraphics();prepareMatchEffects();matchVisibility.ready=false;updatePlayerShadows();paintDuelScore();if(!training&&!online){$('duelScorePanel').hidden=false;$('duelScore').hidden=false;$('scoreClock').hidden=false;}setStreetCameraSide(0);pitch=.78;distance=22;target.copy(match.controlled.rig.g.position).lerp(football.position,.52);target.y=.45;showMatchScore();$('matchHint').hidden=false;$(duelTouch?'modeDuelTouch':local?'modeLocal':training?'modeTrain':'mode'+size)?.classList.add('selected');warmMatchResources(sweatPool[0],matchSweatGeometry);
 }
 function paintDuelScore(){
  const rules=match?.duelRules;
  const cpu=!!match?.cpuMatch;
  // A partida contra o computador é um jogo completo: placar e relógio
  // permanecem visíveis durante toda a gameplay, inclusive após os gols.
- hudHidden('scoreClock',!(rules?.timed||match?.online?.limits.minutes));
+ hudHidden('scoreClock',match?.online?.size===3||!(rules?.timed||match?.online?.limits.minutes));
  if(rules?.timed){const seconds=Math.ceil(rules.remaining);hudText('scoreClock',Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'));}
  hudHidden('duelScorePanel',!rules);
  hudHidden('duelScore',!rules);
@@ -4186,7 +4189,7 @@ function checkDuelGoal(previous,current){
  return false;
 }
 function duelPlayPaused(){return match?.duelRules&&(match.duelRules.pause>0||match.duelRules.winner!=null);}
-function resetMatchPositions(possession=0){if(!match)return;match.stuckGoalTime=0;match.stuckGoalSide=0;if(match.online){match.online.round++;for(const link of match.online.links.values())link.move.set(0,0,0);}mobileMove.set(0,0);duelMoves.forEach(move=>move.set(0,0));keys={};match.afterComputerGoal=null;match.ballRelease=null;match.pull=null;match.ePress=null;match.secondPress=null;clearMatchCharge();match.pickupDelay=.15;match.selectionDelay=.25;resetBall();for(const a of match.actors){const x=match.size===1?0:match.size===2?(a.index===0?-1.35:1.35):[-2.25,0,2.25][a.index],z=(a.team? -1:1)*(3.2+(a.index%2)*2.0);a.rig.g.position.set(x,groundY,z);a.rig.g.rotation.set(0,a.team?0:Math.PI,0,'XYZ');a.angle=a.team?0:Math.PI;a.kick=-1;a.step=-1;a.stepCooldown=0;a.balanceWindow=0;a.aiMotion=null;a.footballPlay=null;a.carryTarget=null;a.nextFootballDecision=0;a.specialReady=0;a.seekFootball=0;a.minorHit=null;a.pullRecover=null;a.pullVulnerableUntil=0;a.turnAnim=null;a.juggle=null;a.juggleNextLeg=null;a.markCode=null;a.bodyTackle=null;a.tackleNext=0;a.aiComboTarget=null;a.aiComboRemaining=0;a.aiThreatTarget=null;a.aiThreatUntil=0;a.lastCombatPress=-100;a.combatFocus=null;a.combo=-1;a.comboDisarm=false;a.comboStep=0;a.comboNext=0;a.comboQueue=0;a.comboGrace=0;a.chest=-1;a.air=null;a.interruptedAir=null;a.armed=false;a.firstShotUntil=0;a.stun=0;a.hp=PLAYER_MAX_HP;a.healthBarUntil=0;a.aiHitShieldUntil=0;a.aiDodgeNext=0;a.aiDodgeUntil=0;a.aiDodgeTarget=null;a.hitPoseUntil=0;a.rig.pel.rotation.z=0;a.rig.pel.position.y=.93;a.damage=null;a.damageRecoveryUntil=0;a.knockback.set(0,0,0);a.cooldown=.25;a.steal=.7;a.guardBreak=0;a.guardRecovery=0;a.guardPressure=0;a.hits.clear();a.rig.c={};a.rig.juggleApplied=false;updatePlayerHealthBar(a);}
+function resetMatchPositions(possession=0){if(!match)return;match.stuckGoalTime=0;match.stuckGoalSide=0;if(match.online){match.online.round++;for(const link of match.online.links.values())link.move.set(0,0,0);}mobileMove.set(0,0);duelMoves.forEach(move=>move.set(0,0));keys={};match.afterComputerGoal=null;match.ballRelease=null;match.pull=null;match.ePress=null;match.secondPress=null;clearMatchCharge();match.pickupDelay=.15;match.selectionDelay=.25;resetBall();for(const a of match.actors){const x=match.size===3?[-2.25,2.25,0][a.team]:match.size===1?0:match.size===2?(a.index===0?-1.35:1.35):[-2.25,0,2.25][a.index],z=match.size===3?[4,-4,0][a.team]:(a.team?-1:1)*(3.2+(a.index%2)*2.0),angle=match.size===3?[Math.PI,0,Math.PI/2][a.team]:(a.team?0:Math.PI);a.rig.g.position.set(x,groundY,z);a.rig.g.rotation.set(0,angle,0,'XYZ');a.angle=angle;a.kick=-1;a.step=-1;a.stepCooldown=0;a.balanceWindow=0;a.aiMotion=null;a.footballPlay=null;a.carryTarget=null;a.nextFootballDecision=0;a.specialReady=0;a.seekFootball=0;a.minorHit=null;a.pullRecover=null;a.pullVulnerableUntil=0;a.turnAnim=null;a.juggle=null;a.juggleNextLeg=null;a.markCode=null;a.bodyTackle=null;a.tackleNext=0;a.aiComboTarget=null;a.aiComboRemaining=0;a.aiThreatTarget=null;a.aiThreatUntil=0;a.lastCombatPress=-100;a.combatFocus=null;a.combo=-1;a.comboDisarm=false;a.comboStep=0;a.comboNext=0;a.comboQueue=0;a.comboGrace=0;a.chest=-1;a.air=null;a.interruptedAir=null;a.armed=false;a.firstShotUntil=0;a.stun=0;a.hp=PLAYER_MAX_HP;a.healthBarUntil=0;a.aiHitShieldUntil=0;a.aiDodgeNext=0;a.aiDodgeUntil=0;a.aiDodgeTarget=null;a.hitPoseUntil=0;a.rig.pel.rotation.z=0;a.rig.pel.position.y=.93;a.damage=null;a.damageRecoveryUntil=0;a.knockback.set(0,0,0);a.cooldown=.25;a.steal=.7;a.guardBreak=0;a.guardRecovery=0;a.guardPressure=0;a.hits.clear();a.rig.c={};a.rig.juggleApplied=false;updatePlayerHealthBar(a);}
  match.owner=match.actors.find(a=>a.team===(match.training?0:possession)&&a.index===0);match.controlled=match.online?match.actors[match.online.localSlot]:match.actors.find(a=>a.team===0&&a.index===0);attachMatchBall(match.owner);}
 const carriedGoalBarrierScratch={previous:new T.Vector3(),closest:new T.Vector3(),normal:new T.Vector3(),delta:new T.Vector3(),local:new T.Vector3(),best:new T.Vector3(),sample:new T.Vector3()};
 function constrainCarriedBallAtGoal(a){
@@ -6634,9 +6637,9 @@ function drawRoomCourt(size,counts=null){
 }
 function paintOnlineRoom(session,connected,teams=[0,0]){
  setOnlineJoinForm(false);
- const size=session.size,capacity=size*2,missing=capacity-connected;
- $('onlineLobbyTitle').textContent=size+'×'+size+' online';
- drawRoomCourt(size,size===2?teams:[1,connected>1?1:0]);
+ const size=session.size,capacity=size===3?3:size*2,missing=capacity-connected;
+ $('onlineLobbyTitle').textContent=size===3?'Livre · 3 jogadores':size+'×'+size+' online';
+ drawRoomCourt(size,size===2?teams:size===3?null:[1,connected>1?1:0]);
  showRoomRules(true,session.limits);
  const formats=$('roomFormats');formats.disabled=true;
  formats.querySelector('input[value="'+size+'"]').checked=true;
@@ -6662,7 +6665,7 @@ function publishOnlineRoom(session,rejected=null){
  for(const link of links){
   sendOnline(session,{type:'lobby',limits:session.limits,size:session.size,connected,teams,team:link.team,teamFull:link===rejected},link);
  }
- if(connected!==session.size*2||(session.size===2&&teams.some(count=>count!==2))){
+ if(connected!==(session.size===3?3:session.size*2)||(session.size===2&&teams.some(count=>count!==2))){
   clearTimeout(session.startTimer);session.startTimer=null;
   return;
  }
@@ -6974,7 +6977,8 @@ function connectMatchServer(kind,size,code='',limits=null,retried=false){
      $(id).setAttribute('aria-pressed',String(msg.team===i));
     }
     const teams=(msg.roster||[]).map(team=>team.join(' + ')||'…').join(' × ');
-    setOnlineStatus((teams?teams+' · ':'')+msg.count+'/'+(2*msg.size)+' jogadores · '+(msg.count===2*msg.size?'Preparando a partida…':'Aguardando jogadores…'));return;
+    const capacity=msg.size===3?3:2*msg.size;
+    setOnlineStatus((msg.size===3?'Livre · ':'')+(teams?teams+' · ':'')+msg.count+'/'+capacity+' jogadores · '+(msg.count===capacity?'Preparando a partida…':'Aguardando jogadores…'));return;
    }
   }
   receiveOnlineData(session,event,link);
