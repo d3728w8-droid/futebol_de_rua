@@ -2854,7 +2854,7 @@ function setupGameplayAudio(){
   document.addEventListener('click',e=>{if(!panel.hidden&&!controls.contains(e.target))setOpen(false);});
   document.addEventListener('click',e=>{
    const button=e.target?.closest?.('button, [role="button"], input[type="button"], input[type="submit"]');
-   if(!button||button.disabled)return;
+   if(!button||button.disabled||match)return;
    const confirm=['lobbyTrain','lobbyCpu','lobbyMobile','duelRematch'].includes(button.id);
    playMenuSound(confirm?'menuConfirm':'menuTap');
   },true);
