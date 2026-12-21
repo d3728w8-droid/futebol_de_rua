@@ -6624,9 +6624,11 @@ function showRoomRules(locked,limits=null){
   $('roomGoalType').value=limits.goalType||'small';
   $('roomMinutes').value=limits.minutes||5;
  }
+ const free=Number($('roomFormats').querySelector('input:checked')?.value)===3;
  $('roomRules').disabled=locked;
  $('roomLimits').hidden=false;
- $('roomRuleHint').textContent='A partida termina quando o tempo acabar. Os gols continuam no placar.';
+ $('roomMinutes').parentElement.firstChild.textContent=free?'Cronômetro (min)':'Tempo de jogo (min)';
+ $('roomRuleHint').textContent=free?'Modo livre: cada jogador joga por si, sem equipes ou placar.':'A partida termina quando o tempo acabar. Os gols continuam no placar.';
 }
 function drawRoomCourt(size,counts=null){
  const court=$('roomCourtView');
@@ -6971,6 +6973,7 @@ function connectMatchServer(kind,size,code='',limits=null,retried=false){
     session.size=msg.size;session.code=msg.code||'';session.limits=roomLimits(msg.limits);
     drawRoomCourt(msg.size,msg.size===3?null:msg.teams);
     $('onlineLobbyTitle').textContent=msg.size===3?'Livre · 3 jogadores':msg.size+'×'+msg.size+' online';
+    const selectedFormat=$('roomFormats').querySelector('input[value="'+msg.size+'"]');if(selectedFormat)selectedFormat.checked=true;
     $('onlineRoomInfo').hidden=!msg.code;$('onlineShareCode').value=session.code;
     if(msg.code){showRoomRules(true,session.limits);$('roomRules').hidden=false;}
     $('onlineTeams').hidden=!msg.code||msg.size!==2;
