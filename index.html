@@ -3855,7 +3855,7 @@ function updatePlayerHealthBar(a){
  fill.material=a.hp<=10?healthBarAssets.red:a.hp<=20?healthBarAssets.orange:healthBarAssets.yellow;
  fill.visible=ratio>0;fill.scale.x=.50*ratio;fill.position.x=(ratio-1)*.25;
 }
-function matchKnockdownDuration(){return match?.cpuMatch?5:RECOVERY_SECONDS;}
+function matchKnockdownDuration(){return 5;}
 function poseMatchKnockdown(a){
  const rig=a.rig,duration=matchKnockdownDuration(),t=duration-a.stun;
  const fall=T.MathUtils.smoothstep(t,0,a.tackleKnockdown?.10:.55);
