@@ -141,7 +141,7 @@ class Room:
     def add(self, p):
         counts = self.counts()
         if self.size == 3:
-            p.team = len(self.players)  # Cada jogador ocupa um lado individual.
+            p.team = next(team for team in range(3) if all(player.team != team for player in self.players))
         else:
             p.team = secrets.choice([0, 1]) if counts[0] == counts[1] else counts.index(min(counts))
         p.room = self
