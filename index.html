@@ -603,7 +603,7 @@
 <input id="gameVolumeSlider" type="range" min="0" max="100" step="1" value="50" aria-label="Volume dos efeitos">
 <button id="gameSoundMute">Silenciar</button>
 </div>
-</div></div><span id="matchScore" hidden></span></div><div id="matchHint" hidden aria-hidden="true"></div><div id="onlineConnectionNotice" hidden role="status" aria-live="polite"></div>
+</div></div><span id="matchScore" hidden></span></div><div id="matchHint" hidden aria-hidden="true"></div><div id="kingNetTimer" hidden aria-live="assertive" aria-atomic="true"></div><div id="onlineConnectionNotice" hidden role="status" aria-live="polite"></div>
 <style>
 #matchHint{display:none!important}#mobileControls,#rotatePhone{display:none}
 @media(pointer:coarse){body.mobilePlaying #mobileControls{display:block;position:fixed;inset:0;z-index:40;pointer-events:none;user-select:none;-webkit-user-select:none}
@@ -4159,21 +4159,27 @@ function createKingNet(){
  world.add(group);match.kingNetMesh=group;match.kingNetNet=net;
 }
 function updateKingNetPoint(dt){
- if(!match?.kingNet||!match.duelRules||match.duelRules.pause>0||match.duelRules.winner!=null)return;
- if(match.owner){match.kingNetPointClock=0;match.kingNetPointSide=0;return;}
- const p=football.position,speed=Math.hypot(ballVelocity.x,ballVelocity.z);
+ const timer=$('kingNetTimer');
+ if(!match?.kingNet||!match.duelRules||match.duelRules.winner!=null){if(timer)timer.hidden=true;return;}
+ const rules=match.duelRules;
+ if(rules.pause>0){if(timer)timer.hidden=true;return;}
+ const p=football.position;
+ // A contagem segue o lado da quadra inclusive enquanto o jogador domina a bola.
  const side=p.z>ballRadius?1:p.z< -ballRadius?-1:0;
- if(p.y<=groundY+ballRadius+.035&&side&&speed<.62&&Math.abs(ballVelocity.y)<.35){
+ if(side){
   if(match.kingNetPointSide!==side){match.kingNetPointSide=side;match.kingNetPointClock=0;}
-  match.kingNetPointClock+=dt;
-  if(match.kingNetPointClock>=2.4){
-   const scorer=side>0?1:0,rules=match.duelRules;
+  match.kingNetPointClock=(match.kingNetPointClock||0)+dt;
+  const remaining=Math.max(0,5-match.kingNetPointClock);
+  if(timer){timer.hidden=false;timer.classList.toggle('urgent',remaining<=2);timer.innerHTML='<span>DEVOLVA A BOLA</span><strong>'+remaining.toFixed(1)+'</strong><small>SEGUNDOS</small>';}
+  if(remaining<=0){
+   const scorer=side>0?0:1;
    rules.score[scorer]++;rules.conceded=1-scorer;
    if(rules.score[scorer]>=5)rules.winner=scorer;
    rules.pause=1.35;match.kingNetPointClock=0;match.kingNetPointSide=0;
+   if(timer)timer.hidden=true;
    clearMatchCharge();stopMatchPull();paintDuelScore();
   }
- }else{match.kingNetPointClock=0;match.kingNetPointSide=side;}
+ }else if(timer)timer.hidden=true;
 }
 function startMatch(size,training=false,local=false,duelTouch=false,first=0,online=null,kingNet=false){if(size!==1&&!(online&&(size===2||size===3)))return;if(!online)restoreLocalPlayerVisuals();closeWarmup();leaveMatch();miniGoals(kingNet?'none':online?.limits.goalType||"small");$('courtPreview').hidden=true;syncLobbyMusic();$('modeLobby').hidden=false;const cpuMatch=kingNet||(!training&&!local&&!online&&size===1);if(cpuMatch){const rafa=matchTestPlayers[1];Object.assign(rafa,{name:'RAFA',skin:'#8a5638',hs:8,hc:'#10131b',bd:1,tat:0,h:1.035,w:.98,eye:'#315b48',team:'shirt',top:'tee',bottom:'shorts',footwear:'shoes',c1:'#123b4a',c2:'#f2b632',p:1,boot:'#111111',boot2:'#f2b632',sockColor:'#f2b632'});}const actors=[],teamCount=training?1:online&&size===3?3:2,playersPerTeam=online&&size===3?1:size;for(let team=0;team<teamCount;team++)for(let i=0;i<playersPerTeam;i++){
  const player=i===0?matchTestPlayers[team]:onlineTeamPartners[team],rig=getCourtRig(team,i);rig.g.visible=true;rig.g.name=player.name;world.add(rig.g);actors.push({rig,scratch:makeActorScratch(),ballBody:makeBallBodyPool(),visualVisible:true,team,index:i,onlineSlot:actors.length,time:0,angle:team?0:Math.PI,kick:-1,kind:'shot',lift:0,fired:false,cooldown:0,steal:0,combo:-1,comboStep:0,comboNext:0,comboQueue:0,comboGrace:0,hits:new Set(),stun:0,chest:-1,air:null,armed:false,hp:PLAYER_MAX_HP,damage:null,knockback:new T.Vector3(),healthBar:null});}
@@ -7986,4 +7992,9 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
  #publicLobbyChatInput{min-width:0;min-height:30px;padding:4px 6px;font-size:12px}
  #publicLobbyChatForm button{min-width:48px;min-height:30px;padding:4px 5px;font-size:10px}
 }
+</style>
+<style id="king-net-timer-style">
+#kingNetTimer{position:fixed;top:max(12px,calc(env(safe-area-inset-top) + 8px));left:50%;transform:translateX(-50%);z-index:65;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:116px;padding:7px 22px 8px;border:2px solid #f2cf79;border-radius:14px;background:linear-gradient(145deg,#172923f5,#080f0df5);color:#fff8e8;box-shadow:0 5px 22px #0009,0 0 18px #f2cf7940;text-align:center;font-family:system-ui,sans-serif;pointer-events:none}
+#kingNetTimer[hidden]{display:none}#kingNetTimer span{font-size:10px;font-weight:900;letter-spacing:.13em;color:#f2cf79;white-space:nowrap}#kingNetTimer strong{font-size:clamp(36px,7vw,54px);font-weight:950;line-height:1.02;font-variant-numeric:tabular-nums;text-shadow:0 2px 8px #0008}#kingNetTimer small{font-size:9px;font-weight:800;letter-spacing:.2em;color:#e7e2d5}#kingNetTimer.urgent{border-color:#ff6262;box-shadow:0 5px 22px #0009,0 0 20px #ff454580}#kingNetTimer.urgent span,#kingNetTimer.urgent strong{color:#ff7777}
+@media(max-width:600px){#kingNetTimer{top:max(8px,calc(env(safe-area-inset-top) + 5px));min-width:102px;padding:5px 17px 6px}#kingNetTimer strong{font-size:40px}}
 </style>
