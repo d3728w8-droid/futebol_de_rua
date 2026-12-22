@@ -4755,7 +4755,8 @@ function planKingNetAICarry(a){
   a.kingNetShotTarget=new T.Vector3(lane,groundY,4.2+Math.random()*4.0);
  }
  const target=a.kingNetShotTarget;
- const launch=a.scratch.carry.set(T.MathUtils.clamp(target.x*.45,-1.8,1.8),groundY,-2.8);
+ // Mantém o Rafa afastado da rede para preparar a devolução.
+ const launch=a.scratch.carry.set(T.MathUtils.clamp(target.x*.38,-1.65,1.65),groundY,-4.8);
  if(p.distanceTo(launch)<.62&&a.kick<0&&a.cooldown<=0){
   const dx=target.x-football.position.x,dz=target.z-football.position.z;
   startMatchKick(a,'shot',.66);
@@ -5133,8 +5134,19 @@ function planMatchPositions(){
   match.pressers[team]=chaser;
   const anchor=hasBall?carrier:chaser,base=carrier?carrier.rig.g.position:intercept;
   let supports=0;for(const a of members)if(a!==anchor)supports++;
-  if(!hasBall&&chaser){const opponent=match.size===1&&!isHumanActor(chaser)?match.controlled:null;
-   plans.set(chaser,chaser.scratch.plan.copy(opponent?defendMatchGoal(chaser,opponent,intercept):intercept));
+  if(!hasBall&&chaser){
+   if(match.kingNet&&team===1&&!isHumanActor(chaser)){
+    // O Rafa só acompanha a queda no próprio lado; não persegue a bola
+    // enquanto ela ainda está na quadra do adversário nem encosta na rede.
+    const waiting=intercept.z<-.9
+     ?chaser.scratch.plan.set(intercept.x,groundY,T.MathUtils.clamp(intercept.z,-10.5,-3.8))
+     :chaser.scratch.plan.set(T.MathUtils.clamp(football.position.x*.35,-2.2,2.2),groundY,-5.8);
+    waiting.x=T.MathUtils.clamp(waiting.x,-3.25,3.25);
+    plans.set(chaser,waiting);
+   }else{
+    const opponent=match.size===1&&!isHumanActor(chaser)?match.controlled:null;
+    plans.set(chaser,chaser.scratch.plan.copy(opponent?defendMatchGoal(chaser,opponent,intercept):intercept));
+   }
   }
   const opponents=match.teams[1-team];let i=0;
   for(const a of members){if(a===anchor)continue;
