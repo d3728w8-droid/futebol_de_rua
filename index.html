@@ -61,6 +61,10 @@
 #onlineJoinForm label{display:grid;gap:5px;min-width:0;font-size:13px}
 #onlineRoomCode,#onlineShareCode{box-sizing:border-box;width:100%;min-height:40px;padding:8px;color:#fff8e8;background:#101b18;border:1px solid #fff5;border-radius:5px;font:inherit}
 #onlineModeLabel{display:flex;align-items:center;justify-content:space-between;margin-top:14px;font-size:14px}
+#quickModePicker{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+#quickModePicker[hidden]{display:none}
+#quickModePicker button{min-height:48px;font-weight:900;letter-spacing:.04em;border:1px solid #e9c77e99}
+#quickModePicker button[aria-pressed="true"]{background:#e9c77e;color:#171b17;border-color:#e9c77e}
 #onlineTeamSize{min-height:36px;padding:0 12px;background:#101b18;color:#fff8e8;border:1px solid #fff5;border-radius:5px;font:inherit}
 #onlineRoomInfo{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;margin-top:12px}
 #onlineRoomInfo[hidden]{display:none}
@@ -521,6 +525,10 @@
    <i class="roomKit home"></i><i class="roomKit home extra"></i><i class="roomKit away"></i><i class="roomKit away extra"></i><i class="roomKit free"></i><i class="roomBall"></i>
   </div>
  </div><div class="roomDesk">
+ <div id="quickModePicker" hidden aria-label="Escolher modalidade">
+  <button id="quickKingNet" type="button" aria-pressed="false">REI DA REDE</button>
+  <button id="quickFutsal" type="button" aria-pressed="false">FUTSAL</button>
+ </div>
  <fieldset id="roomFormats"><legend>Formato da partida</legend>
   <label><input type="radio" name="roomSize" value="1" checked><span><b>1×1</b> Duelo</span></label>
   <label><input type="radio" name="roomSize" value="2"><span><b>2×2</b> Duplas</span></label>
@@ -4158,6 +4166,16 @@ function createKingNet(){
  net.g.position.z=-.025;net.w=4.12;net.h=1.62;net.d=.05;
  world.add(group);match.kingNetMesh=group;match.kingNetNet=net;
 }
+function updateKingNetOnlineTimer(dt){
+ const timer=$('kingNetTimer'),session=match?.online;
+ if(!match?.kingNet||!session||session.host){if(timer)timer.hidden=true;return;}
+ const p=football.position,side=p.z>ballRadius?1:p.z< -ballRadius?-1:0;
+ if(!side){if(timer)timer.hidden=true;return;}
+ if(session.kingNetTimerSide!==side){session.kingNetTimerSide=side;session.kingNetTimerClock=0;}
+ session.kingNetTimerClock=(session.kingNetTimerClock||0)+dt;
+ const remaining=Math.max(0,5-session.kingNetTimerClock);
+ if(timer){timer.hidden=false;timer.classList.toggle('urgent',remaining<=2);timer.innerHTML='<span>DEVOLVA A BOLA</span><strong>'+remaining.toFixed(1)+'</strong><small>SEGUNDOS</small>';}
+}
 function updateKingNetPoint(dt){
  const timer=$('kingNetTimer');
  if(!match?.kingNet||!match.duelRules||match.duelRules.winner!=null){if(timer)timer.hidden=true;return;}
@@ -6466,7 +6484,7 @@ function beginOnlineMatch(session,light){
  session.history=[];session.clockOffset=Infinity;session.renderStamp=NaN;session.renderAt=NaN;session.refreshAt=-Infinity;session.renderDelay=80;session.sample={};session.rootVelocity=new T.Vector3();session.accumulator=0;
  $('onlineLobby').close();
  daylight(light);
- try{startMatch(session.size,false,true,false,0,session);}
+ try{startMatch(session.size,false,true,false,0,session,session.mode==='kingnet');}
  catch(error){session.initializing=false;console.error('Falha ao preparar a partida',error);onlineExit(session,'Não foi possível preparar os gráficos da partida. Reabra o jogo e tente novamente.');return false;}
  session.nodes=match.actors.map(onlineNodes);
  const readyAt=performance.now();session.initializing=false;session.simAt=readyAt;session.maintenanceAt=readyAt;
@@ -7015,12 +7033,12 @@ function newOnlineRoom(host,code,size=1,limits=null){
   setOnlineStatus('Não foi possível abrir a conexão neste navegador.');
  }
 }
-function connectMatchServer(kind,size,code='',limits=null,retried=false){
+function connectMatchServer(kind,size,code='',limits=null,retried=false,mode='futsal'){
  if(!/^https?:$/.test(location.protocol)){
   setOnlineStatus('Abra o jogo pelo link do Render para buscar uma partida online.');return;
  }
  if(!nickname.ticket||nickname.socket?.readyState!==1){
-  nickname.pendingSearch=()=>connectMatchServer(kind,size,code,limits,retried);
+  nickname.pendingSearch=()=>connectMatchServer(kind,size,code,limits,retried,mode);
   if(nickname.name){
    setOnlineStatus('Reconectando seu apelido para entrar na partida…');
    if(!nickname.socket||nickname.socket.readyState>=2)nickname.claim(nickname.name);
@@ -7035,7 +7053,7 @@ function connectMatchServer(kind,size,code='',limits=null,retried=false){
   get readyState(){return ws.readyState===1?'open':'closed';},
   get bufferedAmount(){return ws.bufferedAmount;},send:data=>ws.send(data),close:()=>ws.close()
  }};
- const session=onlineSession={dedicated:true,host:false,code,size,localSlot:0,held:{},active:false,
+ const session=onlineSession={dedicated:true,host:false,code,size,mode:mode==='kingnet'?'kingnet':'futsal',localSlot:0,held:{},active:false,
   limits:roomLimits(limits),links:new Map([[link.id,link]]),point:new T.Vector3(),rotation:new T.Quaternion()};
  session.sendStarted=()=>{
   if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'started',slot:session.localSlot}));
@@ -7048,7 +7066,7 @@ function connectMatchServer(kind,size,code='',limits=null,retried=false){
  session.connectionTimeout=setTimeout(()=>fail('O servidor demorou para responder. A busca foi cancelada; tente novamente.'),15000);
  ws.onopen=()=>{
   clearTimeout(session.connectionTimeout);session.connectionTimeout=null;
-  ws.send(JSON.stringify({type:kind,size,code,limits:session.limits,ticket,fresh:true,visual:readLocalPlayerVisual()}));
+  ws.send(JSON.stringify({type:kind,size,code,mode:session.mode,limits:session.limits,ticket,fresh:true,visual:readLocalPlayerVisual()}));
   session.maintenanceTimer=setInterval(()=>{if(ws.readyState===1)ws.send(JSON.stringify({type:'ping',sent:performance.now()}));},2000);
  };
  ws.onclose=()=>fail('A conexão com o servidor terminou. Você pode entrar novamente.');
@@ -7072,14 +7090,15 @@ function connectMatchServer(kind,size,code='',limits=null,retried=false){
    }
    if(msg.type==='clock'){session.endsAt=msg.endsAt;return;}
    if(msg.type==='start'){
+    session.mode=msg.mode==='kingnet'?'kingnet':'futsal';
     session.names=msg.names;
     // O servidor envia uma lista ordenada por slot (0..3 no 2x2).
     if(Array.isArray(msg.visuals))session.visuals=msg.visuals;
    }
    if(msg.type==='waiting'){
-    session.size=msg.size;session.code=msg.code||'';session.limits=roomLimits(msg.limits);
+    session.size=msg.size;session.mode=msg.mode==='kingnet'?'kingnet':'futsal';session.code=msg.code||'';session.limits=roomLimits(msg.limits);
     drawRoomCourt(msg.size,msg.size===3?null:msg.teams);
-    $('onlineLobbyTitle').textContent=msg.size===3?'Livre · 3 jogadores':msg.size+'×'+msg.size+' online';
+    $('onlineLobbyTitle').textContent=(session.mode==='kingnet'?'REI DA REDE':'FUTSAL')+' · '+msg.size+'×'+msg.size;
     const selectedFormat=$('roomFormats').querySelector('input[value="'+msg.size+'"]');if(selectedFormat)selectedFormat.checked=true;
     $('onlineRoomInfo').hidden=!msg.code;$('onlineShareCode').value=session.code;
     if(msg.code){showRoomRules(true,session.limits);$('roomRules').hidden=false;}
@@ -7096,17 +7115,21 @@ function connectMatchServer(kind,size,code='',limits=null,retried=false){
   receiveOnlineData(session,event,link);
  };
 }
+let quickMode='';
 function lobbyChoice(mode){
  nickname.pendingSearch=null;
  const home=mode==='home',quick=mode==='quick';
+ if(quick)quickMode='';
  $('modePicker').hidden=!home;$('onlineRoomActions').hidden=mode!=='private';
  $('onlineJoinForm').hidden=true;$('onlineRoomInfo').hidden=true;$('onlineTeams').hidden=true;
- $('roomFormats').hidden=home;$('roomFormats').disabled=false;$('roomRules').hidden=mode!=='private';
+ $('quickModePicker').hidden=!quick;
+ $('quickKingNet').setAttribute('aria-pressed','false');$('quickFutsal').setAttribute('aria-pressed','false');
+ $('roomFormats').hidden=home||quick;$('roomFormats').disabled=false;$('roomRules').hidden=mode!=='private';
  const freeFormat=$('roomFreeFormat');if(freeFormat)freeFormat.hidden=mode!=='private';
  if(quick&&$('roomFormats').querySelector('input:checked')?.value==='3'){$('roomFormats').querySelector('input[value="1"]').checked=true;drawRoomCourt(1);}
- showRoomRules(false);$('cancelSearch').hidden=true;$('quickSearch').hidden=!quick;
+ showRoomRules(false);$('cancelSearch').hidden=true;$('quickSearch').hidden=true;
  $('onlineLobbyTitle').textContent=home?'Multiplayer':quick?'Partida rápida':'Sala personalizada';
- setOnlineStatus(home?'Escolha como jogar.':quick?'Escolha o formato para buscar jogadores.':'Crie uma sala ou entre com o código de um amigo.');
+ setOnlineStatus(home?'Escolha como jogar.':quick?'Escolha REI DA REDE ou FUTSAL.':'Crie uma sala ou entre com o código de um amigo.');
 }
 
 function setupOnlineLobby(){
@@ -7124,7 +7147,21 @@ function setupOnlineLobby(){
  };
  $('pickQuick').onclick=()=>lobbyChoice('quick');
  $('pickPrivate').onclick=()=>lobbyChoice('private');
- $('quickSearch').onclick=()=>connectMatchServer('quick',size());
+ const chooseQuickMode=mode=>{
+  quickMode=mode;
+  $('quickKingNet').setAttribute('aria-pressed',String(mode==='kingnet'));
+  $('quickFutsal').setAttribute('aria-pressed',String(mode==='futsal'));
+  $('roomFormats').hidden=false;
+  $('roomFormats').querySelector('input[value="1"]').checked=true;
+  $('roomFreeFormat').hidden=true;
+  drawRoomCourt(1);
+  $('quickSearch').hidden=false;
+  $('onlineLobbyTitle').textContent=mode==='kingnet'?'Rei da Rede':'Futsal';
+  setOnlineStatus('Escolha 1×1 ou 2×2 e aperte Buscar partida.');
+ };
+ $('quickKingNet').onclick=()=>chooseQuickMode('kingnet');
+ $('quickFutsal').onclick=()=>chooseQuickMode('futsal');
+ $('quickSearch').onclick=()=>connectMatchServer('quick',size(),'',null,false,quickMode);
  $('cancelSearch').onclick=()=>{closeOnlineRoom();lobbyChoice('home');};
  $('onlineLobbyClose').onclick=()=>dialog.close();
  dialog.addEventListener?.('close',()=>{nickname.pendingSearch=null;restoreChatFromOnlineLobby();});
@@ -7775,7 +7812,7 @@ function frame(t){requestAnimationFrame(frame);const frameTime=(t-last)/1000||0,
   if(match?.online?.host)advanceOnlineHost(match.online);
   return;
  }
- pollPad();adaptMatchResolution(frameTime);updateMatchSweat(dt);if(match?.online)updateOnlineMatch(match.online,dt);else if(match)updateMatch(dt);updatePlayerShadows();updateMobileActionRings?.();followMatchBall(dt);updateMatchVisualDetail(dt);updateGoalNets(dt);updateShadowBudget(dt);if(!match){
+ pollPad();adaptMatchResolution(frameTime);updateMatchSweat(dt);if(match?.online)updateOnlineMatch(match.online,dt);else if(match)updateMatch(dt);if(match?.kingNet&&match.online&&!match.online.host)updateKingNetOnlineTimer(dt);updatePlayerShadows();updateMobileActionRings?.();followMatchBall(dt);updateMatchVisualDetail(dt);updateGoalNets(dt);updateShadowBudget(dt);if(!match){
  if(lobbyWarmup.parent)animateWarmup(dt);
  const tan=Math.tan(camera.fov*Math.PI/360);
  distance=Math.max(30,15/(Math.max(.45,camera.aspect)*tan));
@@ -7801,14 +7838,14 @@ function frame(t){requestAnimationFrame(frame);const frameTime=(t-last)/1000||0,
  }
 }
 if(globalThis.simulationOnly){
- globalThis.startSimulation=(size,limits)=>{
+ globalThis.startSimulation=(size,limits,mode='futsal')=>{
   const links=new Map();
   for(let slot=0;slot<(size===3?3:size*2);slot++){
    const link={id:slot,slot,move:new T.Vector3(),ready:true,gameReady:true,
     channel:{readyState:'open',bufferedAmount:0,send:data=>emitPacket(slot,data)}};
    links.set(slot,link);
   }
-  const session=onlineSession={host:true,dedicated:true,size,limits:roomLimits(limits),localSlot:0,links,
+  const session=onlineSession={host:true,dedicated:true,size,mode:mode==='kingnet'?'kingnet':'futsal',limits:roomLimits(limits),localSlot:0,links,
    point:new T.Vector3(),rotation:new T.Quaternion(),held:{}};
   if(!beginOnlineMatch(session,'day'))throw Error('Falha na simulação');
   globalThis.beginClock=()=>{
