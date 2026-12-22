@@ -4171,31 +4171,19 @@ function updateKingNetOnlineTimer(dt){
  if(!match?.kingNet||!session||session.host||session.state?.pause>0||session.state?.winner!=null){if(timer)timer.hidden=true;return;}
  const now=performance.now();
  if(session.kingNetWarmupEndsAt){
-  const remaining=Math.max(0,Math.ceil((session.kingNetWarmupEndsAt-now)/1000));
-  if(remaining>0){
-   if(timer){timer.hidden=false;timer.classList.remove('urgent');timer.innerHTML='<span>PREPARAÇÃO · A PARTIDA COMEÇA EM</span><strong>'+remaining+'</strong><small>SEGUNDOS</small>';}
+  const prep=Math.max(0,Math.ceil((session.kingNetWarmupEndsAt-now)/1000));
+  if(prep>0){
+   if(timer){timer.hidden=false;timer.classList.remove('urgent');timer.innerHTML='<span>PREPARAÇÃO · A PARTIDA COMEÇA EM</span><strong>'+prep+'</strong><small>SEGUNDOS</small>';}
    hudHidden('scoreClock',true);return;
   }
   hudHidden('scoreClock',false);
   const seconds=Math.max(0,Math.ceil((session.kingNetMatchEndsAt-now)/1000));
   hudText('scoreClock',Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'));
  }
- if(!session.kingNetClientMoved){
-  const carrier=match.owner;
-  if(!carrier){if(timer)timer.hidden=true;return;}
-  if(!session.kingNetClientStartPos||session.kingNetClientCarrier!==carrier){
-   session.kingNetClientCarrier=carrier;
-   session.kingNetClientStartPos=carrier.rig.g.position.clone();
-  }
-  if(carrier.rig.g.position.distanceToSquared(session.kingNetClientStartPos)>.04)session.kingNetClientMoved=true;
-  if(!session.kingNetClientMoved){if(timer)timer.hidden=true;return;}
- }
- const p=football.position,side=p.z>ballRadius?1:p.z< -ballRadius?-1:0;
- if(!side){if(timer)timer.hidden=true;return;}
- if(session.kingNetTimerSide!==side){session.kingNetTimerSide=side;session.kingNetTimerClock=0;}
- session.kingNetTimerClock=(session.kingNetTimerClock||0)+dt;
- const remaining=Math.max(0,8-session.kingNetTimerClock);
- if(timer){timer.hidden=false;timer.classList.toggle('urgent',remaining<=2);timer.innerHTML='<span>DEVOLVA A BOLA</span><strong>'+remaining.toFixed(1)+'</strong><small>SEGUNDOS</small>';}
+ const synced=session.kingNetAuthoritativeTimer;
+ if(!synced||!synced.active){if(timer)timer.hidden=true;return;}
+ const remaining=synced.remaining;
+ if(timer){timer.hidden=false;timer.classList.toggle('urgent',remaining<=2);timer.innerHTML='<span>DEVOLVA A BOLA</span><strong>'+remaining+'</strong><small>SEGUNDOS</small>';}
 }
 function updateKingNetPoint(dt){
  const timer=$('kingNetTimer');
@@ -4225,7 +4213,7 @@ function updateKingNetPoint(dt){
   if(match.kingNetPointSide!==side){match.kingNetPointSide=side;match.kingNetPointClock=0;}
   match.kingNetPointClock=(match.kingNetPointClock||0)+dt;
   const duration=match.online?8:5,remaining=Math.max(0,duration-match.kingNetPointClock);
-  if(timer){timer.hidden=false;timer.classList.toggle('urgent',remaining<=2);timer.innerHTML='<span>DEVOLVA A BOLA</span><strong>'+remaining.toFixed(1)+'</strong><small>SEGUNDOS</small>';}
+  if(timer){timer.hidden=false;timer.classList.toggle('urgent',remaining<=2);timer.innerHTML='<span>DEVOLVA A BOLA</span><strong>'+Math.ceil(remaining)+'</strong><small>SEGUNDOS</small>';}
   if(remaining<=0){
    const scorer=side>0?0:1;
    rules.score[scorer]++;rules.conceded=1-scorer;
@@ -6737,6 +6725,12 @@ function advanceOnlineHost(session){
   const period=1000/30;
   session.sendAt+=period*(1+Math.floor((now-session.sendAt)/period));
   sendOnlineState(session);
+  if(session.mode==='kingnet'&&match?.kingNet){
+   const side=football.position.z>ballRadius?1:football.position.z< -ballRadius?-1:0;
+   const active=!!match.kingNetOfficialReset&&!match.kingNetAwaitingCarrierMove&&side!==0&&!(match.duelRules?.pause>0)&&match.duelRules?.winner==null;
+   const remaining=active?Math.max(0,Math.ceil(8-(match.kingNetPointClock||0))):0;
+   sendOnline(session,{type:'kingNetTimer',active,remaining,side:active?side:0});
+  }
  }
 }
 function updateOnlineMatch(session,dt){
@@ -7124,6 +7118,7 @@ function connectMatchServer(kind,size,code='',limits=null,retried=false,mode='fu
     showGameChatFeedMessage(msg);
     return;
    }
+   if(msg.type==='kingNetTimer'){session.kingNetAuthoritativeTimer={active:msg.active===true,remaining:Math.max(0,Number(msg.remaining)||0),side:msg.side||0};return;}
    if(msg.type==='clock'){session.endsAt=msg.endsAt;return;}
    if(msg.type==='warmup'&&session.mode==='kingnet'){
     session.kingNetWarmupEndsAt=performance.now()+Math.max(0,Number(msg.duration)||30000);
