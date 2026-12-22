@@ -3015,7 +3015,7 @@ function collideGoals(){
 }
 const netScratch={d:new T.Vector3(),relative:new T.Vector3(),delta:new T.Vector3()};
 function updateGoalNets(dt){const rate=useLightGraphics()?90:180,steps=Math.max(1,Math.ceil(dt*rate)),h=Math.min(dt/steps,1/rate);
- for(const net of goalNets){if(net.strength<=0)continue;
+ for(const net of [...goalNets,...(match?.kingNetNet?[match.kingNetNet]:[])]){if(net.strength<=0)continue;
   if(!visibleMatchPoint(net.g.position,2)){
    const pos=net.mesh.geometry.attributes.position;
    for(let i=0;i<net.nodes.length;i++){const n=net.nodes[i];n.p.copy(n.rest);n.v.set(0,0,0);pos.setXYZ(i,n.p.x,n.p.y,n.p.z);}
@@ -3099,7 +3099,25 @@ function collideBallBodies(previous,baseOnly=false,sweepT0=1,sweepT1=1,sweepDt=0
  match.pickupDelay=Math.max(match.pickupDelay,.28);hitActor.cooldown=Math.max(hitActor.cooldown,.28);match.lastTouch=hitActor.team;match.ballRelease=null;
  return true;
 }
-function collideKingNet(previous){if(!match?.kingNet)return;const p=football.position;if(Math.abs(p.x)>4.12||p.y>1.70||p.y<groundY)return;const crossed=(previous.z<0&&p.z>=0)||(previous.z>0&&p.z<=0);if(crossed||Math.abs(p.z)<ballRadius){const side=previous.z>=0?1:-1;p.z=side*(ballRadius+.012);if(ballVelocity.z*side<0)ballVelocity.z=-ballVelocity.z*.72;ballSpin.multiplyScalar(.82);}}
+function collideKingNet(previous){
+ const net=match?.kingNetNet;if(!net)return false;
+ const p=football.position,{local,closest,best,normal}=goalContact;
+ local.copy(p).sub(net.g.position);
+ if(Math.abs(local.x)>net.w+ballRadius||local.y<-.3||local.y>net.h+ballRadius||Math.abs(local.z)>net.d+ballRadius)return false;
+ let touched=false;
+ for(let pass=0;pass<3;pass++){
+  let distanceSq=ballRadius*ballRadius,face=null;
+  for(const triangle of net.collision){triangle.closestPointToPoint(local,closest);const d=local.distanceToSquared(closest);if(d<distanceSq){distanceSq=d;best.copy(closest);face=triangle;}}
+  if(!face)break;
+  touched=true;const distance=Math.sqrt(distanceSq);
+  if(distance>1e-8)normal.copy(local).sub(best).divideScalar(distance);
+  else{face.getNormal(normal);if(normal.dot(ballVelocity)>0)normal.negate();}
+  local.addScaledVector(normal,ballRadius-distance+.0002);p.copy(local).add(net.g.position);
+  const speed=ballVelocity.dot(normal);
+  if(speed<0){ballVelocity.addScaledVector(normal,-1.05*speed);ballSpin.multiplyScalar(.65);impactNet(net,normal.clone().negate(),-speed);}
+ }
+ return touched;
+}
 function updateBall(dt){if(!football||ballPaused)return;const probeStep=++juggleProbeStep;carriedBallRoll.owner=null;const reach=(ballVelocity.length()+9.81*dt)*dt;
  // Only build detailed colliders where this swept step can reach.
  buildBallBodyColliders(1.65+reach);
@@ -4129,13 +4147,16 @@ function updateRoomClock(session,stamp){
 function newGoalRules(first,timed=false){return {score:[0,0],pause:0,conceded:null,winner:null,first,timed,remaining:timed?300:0,shownSeconds:timed?300:null};}
 function createKingNet(){
  const group=new T.Group();group.name='Rede_Rei_da_Rede';group.position.set(0,0,0);
- const mesh=new T.Mesh(new T.PlaneGeometry(8.25,1.62,1,16),new T.MeshBasicMaterial({color:0x263d36,wireframe:true,transparent:true,opacity:.92,side:T.DoubleSide}));
- mesh.position.set(0,.81,0);group.add(mesh);
  const poleMat=new T.MeshStandardMaterial({color:0xe7dfc9,roughness:.58,metalness:.18});
  for(const x of [-4.15,4.15]){const pole=new T.Mesh(new T.CylinderGeometry(.055,.065,1.78,10),poleMat);pole.position.set(x,.89,0);group.add(pole);}
  const top=new T.Mesh(new T.CylinderGeometry(.025,.025,8.35,8),poleMat);top.rotation.z=Math.PI/2;top.position.set(0,1.68,0);group.add(top);
  const bottom=new T.Mesh(new T.CylinderGeometry(.018,.018,8.3,8),poleMat);bottom.rotation.z=Math.PI/2;bottom.position.set(0,.025,0);group.add(bottom);
- world.add(group);match.kingNetMesh=group;
+ const sideRails=[[-4.15,.05,0],[-4.15,1.68,0],[4.15,.05,0],[4.15,1.68,0]];
+ straightRail(sideRails[0],sideRails[1],poleMat,.035,group);straightRail(sideRails[2],sideRails[3],poleMat,.035,group);
+ const savedGoalSpec=goalSpec;goalSpec={w:4.12,h:1.62,d:.05};
+ const net=createFlexibleNet(group,1);goalSpec=savedGoalSpec;
+ net.g.position.z=-.025;net.w=4.12;net.h=1.62;net.d=.05;
+ world.add(group);match.kingNetMesh=group;match.kingNetNet=net;
 }
 function updateKingNetPoint(dt){
  if(!match?.kingNet||!match.duelRules||match.duelRules.pause>0||match.duelRules.winner!=null)return;
