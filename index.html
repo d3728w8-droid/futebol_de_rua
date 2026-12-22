@@ -5331,17 +5331,11 @@ function updateComputerMatchClock(dt){
 
 function updateMatch(dt){if(!match)return;
  const online=match.online,now=performance.now();
- if(online?.host&&online.mode==='futsal'&&online.warmupEndsAt){
-  if(now>=online.warmupEndsAt&&!online.futsalWarmupReset){
-   resetMatchPositions(0);online.futsalWarmupReset=true;online.futsalAwaitingCarrierMove=true;
-  }
-  if(online.futsalAwaitingCarrierMove){
-   const carrier=match.owner,move=carrier?matchMovementInput(carrier):null;
-   if(!carrier||!move||move.lengthSq()<1e-5)return;
-   online.futsalAwaitingCarrierMove=false;online.futsalOfficialStarted=true;
-   online.endsAt=now+Math.max(1,online.limits.minutes||5)*60000;online.shownSeconds=null;
-   for(const link of online.links?.values?.()||[])link.channel?.send?.(JSON.stringify({type:'clock',endsAt:online.endsAt}));
-  }
+ if(online?.host&&online.mode==='futsal'&&online.warmupEndsAt&&!online.futsalOfficialStarted&&now>=online.warmupEndsAt){
+  online.futsalOfficialStarted=true;
+  online.endsAt=online.warmupEndsAt+Math.max(1,online.limits.minutes||5)*60000;
+  online.shownSeconds=null;
+  for(const link of online.links?.values?.()||[])link.channel?.send?.(JSON.stringify({type:'clock',endsAt:online.endsAt}));
  }
  if(online?.host&&!(online.mode==='futsal'&&online.warmupEndsAt&&!online.futsalOfficialStarted))updateRoomClock(online,now);
  const rules=match.duelRules;
