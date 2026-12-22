@@ -111,8 +111,8 @@ class Player:
 
 
 class Room:
-    def __init__(self, size, limits, quick):
-        self.size, self.limits, self.quick = size, limits, quick
+    def __init__(self, size, limits, quick, mode="futsal"):
+        self.size, self.limits, self.quick, self.mode = size, limits, quick, mode
         while True:
             self.code = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6))
             if self.code not in rooms:
@@ -134,7 +134,7 @@ class Room:
     def publish(self):
         roster = [[p.nickname for p in self.players if p.team == team] for team in range(3 if self.size == 3 else 2)]
         for p in self.players:
-            p.send(json.dumps(dict(type="waiting", size=self.size, limits=self.limits,
+            p.send(json.dumps(dict(type="waiting", size=self.size, mode=self.mode, limits=self.limits,
                 count=len(self.players), teams=self.counts(), team=p.team, roster=roster,
                 code=None if self.quick else self.code)))
 
@@ -222,7 +222,7 @@ class Room:
         try:
             self.proc = await asyncio.create_subprocess_exec('node', str(ROOT/'simulation.cjs'),
                 stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
-            await self.input(dict(size=self.size, limits=self.limits))
+            await self.input(dict(size=self.size, limits=self.limits, mode=self.mode))
             ready = json.loads(await asyncio.wait_for(self.proc.stdout.readline(), 20))
             if not ready.get('ready'):
                 raise RuntimeError('Simulation startup failed')
@@ -233,7 +233,7 @@ class Room:
             visuals = [clean_visual(p.visual) for p in players]
             for slot, p in enumerate(players):
                 p.slot = slot
-                p.start_message = json.dumps(dict(type="start", size=self.size, light="day", slot=slot,
+                p.start_message = json.dumps(dict(type="start", size=self.size, mode=self.mode, light="day", slot=slot,
                     names=names, visuals=visuals, endsAt=ready['endsAt'], limits=self.limits))
                 p.send(p.start_message)
             deadline = time.monotonic()+30
@@ -413,6 +413,9 @@ def clean_visual(value):
 
 def admit(p, m):
     kind, size = m.get('type'), m.get('size')
+    mode = m.get('mode', 'futsal') if kind == 'quick' else 'futsal'
+    if kind == 'quick' and mode not in ('futsal', 'kingnet'):
+        raise ValueError('Modalidade inválida.')
     if kind == 'join':
         room = rooms.get(str(m.get('code','')).upper())
         if not room or room.quick or room.task or len(room.players) >= (3 if room.size == 3 else 2*room.size):
@@ -420,7 +423,7 @@ def admit(p, m):
     else:
         if kind not in ('quick','create') or type(size) != int or size not in ((1,2) if kind == 'quick' else (1,2,3)):
             raise ValueError('Formato inválido.')
-        room = next((r for r in rooms.values() if r.quick and kind=='quick' and r.size==size and not r.task),None)
+        room = next((r for r in rooms.values() if r.quick and kind=='quick' and r.size==size and r.mode==mode and not r.task),None)
         if not room:
             limits = DEFAULT if kind=='quick' else m.get('limits')
             if kind == 'quick':
@@ -429,7 +432,7 @@ def admit(p, m):
                 raise ValueError('Defina um tempo de partida entre 1 e 120 minutos.')
             # O placar registra os gols, mas nenhuma sala usa meta de gols para encerrar.
             limits = dict(goals=0, minutes=limits['minutes'], goalType=limits['goalType'])
-            room = Room(size,limits,kind=='quick')
+            room = Room(size,limits,kind=='quick',mode)
     room.add(p)
 
 
