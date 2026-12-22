@@ -735,20 +735,29 @@ body.duelTouch #gameModes button{padding:5px 8px;font-size:12px}
 @media(orientation:portrait){body.duelTouch #duelTouch{display:none}body.duelTouch #rotatePhone{display:grid;place-items:center;position:fixed;inset:0;z-index:60;background:#142522f5;color:white;text-align:center;padding:24px}}
 #onlineLobby [hidden]{display:none!important}#modePicker{display:flex;gap:8px}#modePicker button{flex:1}#quickSearch,#cancelSearch{margin-top:10px;width:100%}
 </style>
-<div id="rotatePhone" role="status">Gire o celular para jogar na horizontal.</div>
+<div id="rotatePhone" role="status">Gire o celular para a horizontal. Se não girar no iPhone, desative o Bloqueio de Orientação na Central de Controle e tente novamente.</div>
 <style>
 #gameMiniMap{position:fixed;z-index:18;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:184px;height:82px;display:block;pointer-events:none;opacity:1;filter:drop-shadow(0 1px 2px #0002)}
 #gameMiniMap[hidden]{display:none!important}
 @media(max-width:650px){#gameMiniMap{width:78px;height:35px;bottom:max(8px,env(safe-area-inset-bottom));opacity:.92}}
 </style><canvas id="gameMiniMap" aria-hidden="true" hidden></canvas><script>
-// A tela cheia é solicitada somente quando o jogador confirma o apelido.
-// A chamada ocorre diretamente no gesto do botão, sem forçar a orientação.
+// Solicita tela cheia e, quando o navegador oferece suporte, orientação horizontal.
+// O Safari no iPhone pode não permitir bloqueio de orientação em páginas web;
+// nesse caso, o jogador gira o aparelho manualmente.
 function enterGameFullscreen(){
- if(document.fullscreenElement)return;
  const root=document.documentElement;
- if(typeof root.requestFullscreen==='function'){
-  try{const result=root.requestFullscreen({navigationUI:'hide'});if(result&&typeof result.catch==='function')result.catch(()=>{});}catch(e){}
+ let fullscreen=null;
+ if(!document.fullscreenElement&&typeof root.requestFullscreen==='function'){
+  try{fullscreen=root.requestFullscreen({navigationUI:'hide'});}catch(e){}
  }
+ const lockLandscape=()=>{
+  const orientation=screen.orientation;
+  if(typeof orientation?.lock==='function'){
+   try{const result=orientation.lock('landscape');if(result&&typeof result.catch==='function')result.catch(()=>{});}catch(e){}
+  }
+ };
+ if(fullscreen&&typeof fullscreen.then==='function')fullscreen.then(lockLandscape).catch(()=>{});
+ else lockLandscape();
 }
 </script>
 <script>/**
