@@ -4169,6 +4169,18 @@ function createKingNet(){
 function updateKingNetOnlineTimer(dt){
  const timer=$('kingNetTimer'),session=match?.online;
  if(!match?.kingNet||!session||session.host||session.state?.pause>0||session.state?.winner!=null){if(timer)timer.hidden=true;return;}
+ const now=performance.now();
+ if(session.kingNetWarmupEndsAt){
+  const remaining=Math.max(0,Math.ceil((session.kingNetWarmupEndsAt-now)/1000));
+  if(remaining>0){
+   if(timer){timer.hidden=false;timer.classList.remove('urgent');timer.innerHTML='<span>PREPARAÇÃO · A PARTIDA COMEÇA EM</span><strong>'+remaining+'</strong><small>SEGUNDOS</small>';}
+   hudHidden('scoreClock',true);return;
+  }
+  if(timer)timer.hidden=true;
+  hudHidden('scoreClock',false);
+  const seconds=Math.max(0,Math.ceil((session.kingNetMatchEndsAt-now)/1000));
+  hudText('scoreClock',Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'));
+ }
  const p=football.position,side=p.z>ballRadius?1:p.z< -ballRadius?-1:0;
  if(!side){if(timer)timer.hidden=true;return;}
  if(session.kingNetTimerSide!==side){session.kingNetTimerSide=side;session.kingNetTimerClock=0;}
@@ -4180,6 +4192,7 @@ function updateKingNetPoint(dt){
  const timer=$('kingNetTimer');
  if(!match?.kingNet||!match.duelRules||match.duelRules.winner!=null){if(timer)timer.hidden=true;return;}
  const rules=match.duelRules;
+ if(match.online?.host&&match.online.warmupEndsAt&&performance.now()<match.online.warmupEndsAt){if(timer)timer.hidden=true;return;}
  if(rules.pause>0){if(timer)timer.hidden=true;return;}
  const p=football.position;
  // A contagem segue o lado da quadra inclusive enquanto o jogador domina a bola.
@@ -4192,7 +4205,7 @@ function updateKingNetPoint(dt){
   if(remaining<=0){
    const scorer=side>0?0:1;
    rules.score[scorer]++;rules.conceded=1-scorer;
-   if(rules.score[scorer]>=5)rules.winner=scorer;
+   if(!match.online&&rules.score[scorer]>=5)rules.winner=scorer;
    rules.pause=1.35;match.kingNetPointClock=0;match.kingNetPointSide=0;
    if(timer)timer.hidden=true;
    clearMatchCharge();stopMatchPull();paintDuelScore();
@@ -7089,6 +7102,12 @@ function connectMatchServer(kind,size,code='',limits=null,retried=false,mode='fu
     return;
    }
    if(msg.type==='clock'){session.endsAt=msg.endsAt;return;}
+   if(msg.type==='warmup'&&session.mode==='kingnet'){
+    session.kingNetWarmupEndsAt=performance.now()+Math.max(0,Number(msg.duration)||30000);
+    session.kingNetMatchEndsAt=session.kingNetWarmupEndsAt+Math.max(1,Number(msg.minutes)||5)*60000;
+    session.kingNetTimerSide=0;session.kingNetTimerClock=0;
+    return;
+   }
    if(msg.type==='start'){
     session.mode=msg.mode==='kingnet'?'kingnet':'futsal';
     session.names=msg.names;
@@ -7849,7 +7868,12 @@ if(globalThis.simulationOnly){
    point:new T.Vector3(),rotation:new T.Quaternion(),held:{}};
   if(!beginOnlineMatch(session,'day'))throw Error('Falha na simulação');
   globalThis.beginClock=()=>{
-   session.simAt=performance.now();session.endsAt=session.simAt+session.limits.minutes*60000;
+   session.simAt=performance.now();
+   if(session.mode==='kingnet'){
+    session.warmupEndsAt=session.simAt+30000;
+    session.endsAt=session.warmupEndsAt+session.limits.minutes*60000;
+    for(const link of links.values())link.channel.send(JSON.stringify({type:'warmup',duration:30000,minutes:session.limits.minutes}));
+   }else session.endsAt=session.simAt+session.limits.minutes*60000;
    for(const link of links.values())link.channel.send(JSON.stringify({type:'clock',endsAt:session.endsAt}));
   };
   globalThis.stepSimulation=()=>{
