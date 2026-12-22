@@ -4175,7 +4175,7 @@ function updateKingNetPoint(dt){
   }
  }else{match.kingNetPointClock=0;match.kingNetPointSide=side;}
 }
-function startMatch(size,training=false,local=false,duelTouch=false,first=0,online=null,kingNet=false){if(size!==1&&!(online&&(size===2||size===3)))return;if(!online)restoreLocalPlayerVisuals();closeWarmup();leaveMatch();miniGoals(kingNet?'none':online?.limits.goalType||"small");$('courtPreview').hidden=true;syncLobbyMusic();$('modeLobby').hidden=false;const cpuMatch=!training&&!local&&!online&&size===1;if(cpuMatch){const rafa=matchTestPlayers[1];Object.assign(rafa,{name:'RAFA',skin:'#8a5638',hs:8,hc:'#10131b',bd:1,tat:0,h:1.035,w:.98,eye:'#315b48',team:'shirt',top:'tee',bottom:'shorts',footwear:'shoes',c1:'#123b4a',c2:'#f2b632',p:1,boot:'#111111',boot2:'#f2b632',sockColor:'#f2b632'});}const actors=[],teamCount=training?1:online&&size===3?3:2,playersPerTeam=online&&size===3?1:size;for(let team=0;team<teamCount;team++)for(let i=0;i<playersPerTeam;i++){
+function startMatch(size,training=false,local=false,duelTouch=false,first=0,online=null,kingNet=false){if(size!==1&&!(online&&(size===2||size===3)))return;if(!online)restoreLocalPlayerVisuals();closeWarmup();leaveMatch();miniGoals(kingNet?'none':online?.limits.goalType||"small");$('courtPreview').hidden=true;syncLobbyMusic();$('modeLobby').hidden=false;const cpuMatch=kingNet||(!training&&!local&&!online&&size===1);if(cpuMatch){const rafa=matchTestPlayers[1];Object.assign(rafa,{name:'RAFA',skin:'#8a5638',hs:8,hc:'#10131b',bd:1,tat:0,h:1.035,w:.98,eye:'#315b48',team:'shirt',top:'tee',bottom:'shorts',footwear:'shoes',c1:'#123b4a',c2:'#f2b632',p:1,boot:'#111111',boot2:'#f2b632',sockColor:'#f2b632'});}const actors=[],teamCount=training?1:online&&size===3?3:2,playersPerTeam=online&&size===3?1:size;for(let team=0;team<teamCount;team++)for(let i=0;i<playersPerTeam;i++){
  const player=i===0?matchTestPlayers[team]:onlineTeamPartners[team],rig=getCourtRig(team,i);rig.g.visible=true;rig.g.name=player.name;world.add(rig.g);actors.push({rig,scratch:makeActorScratch(),ballBody:makeBallBodyPool(),visualVisible:true,team,index:i,onlineSlot:actors.length,time:0,angle:team?0:Math.PI,kick:-1,kind:'shot',lift:0,fired:false,cooldown:0,steal:0,combo:-1,comboStep:0,comboNext:0,comboQueue:0,comboGrace:0,hits:new Set(),stun:0,chest:-1,air:null,armed:false,hp:PLAYER_MAX_HP,damage:null,knockback:new T.Vector3(),healthBar:null});}
  for(const actor of actors){
   actor.contactShadow=createPlayerShadow(actor.team*3+actor.index);
@@ -4745,7 +4745,29 @@ function tryAIRainbow(a,rival){
  a.aiMotion=null;a.carryTarget=null;
  return true;
 }
+function planKingNetAICarry(a){
+ const p=a.rig.g.position;
+ if(!a.kingNetShotTarget){
+  const lanes=[-2.65,-1.35,0,1.35,2.65],last=a.kingNetLastLane;
+  let lane=lanes[Math.floor(Math.random()*lanes.length)];
+  if(lanes.length>1&&lane===last)lane=lanes[(lanes.indexOf(lane)+1+Math.floor(Math.random()*(lanes.length-1)))%lanes.length];
+  a.kingNetLastLane=lane;
+  a.kingNetShotTarget=new T.Vector3(lane,groundY,4.2+Math.random()*4.0);
+ }
+ const target=a.kingNetShotTarget;
+ const launch=a.scratch.carry.set(T.MathUtils.clamp(target.x*.45,-1.8,1.8),groundY,-2.8);
+ if(p.distanceTo(launch)<.62&&a.kick<0&&a.cooldown<=0){
+  const dx=target.x-football.position.x,dz=target.z-football.position.z;
+  startMatchKick(a,'shot',.66);
+  if(a.kick>=0){
+   a.angle=Math.atan2(dx,dz);a.rig.g.rotation.y=a.angle;a.lift=.66;
+   a.kingNetShotTarget=null;a.nextFootballDecision=a.time+1.2;
+  }
+ }
+ return launch;
+}
 function planAICarry(a){
+ if(match.kingNet&&a.team===1)return planKingNetAICarry(a);
  const p=a.rig.g.position,goal=a.team?13:-13,forward=a.team?1:-1;
  const nearest=match.actors.filter(b=>b.team!==a.team&&b.hp>0).sort((b,c)=>b.rig.g.position.distanceToSquared(p)-c.rig.g.position.distanceToSquared(p))[0];
  const pressure=nearest?nearest.rig.g.position.distanceTo(p):10,distance=Math.abs(goal-p.z);
@@ -7376,7 +7398,7 @@ function setupCourtPreview(){
   $(id).onclick=()=>$(mode).onclick();
  }
  $('lobbyCpu').onclick=()=>{showLocal(false);rafaDifficulty.showModal();};
- $('lobbyKingNet').onclick=()=>{showLocal(false);startMatch(1,false,true,false,0,null,true);};
+ $('lobbyKingNet').onclick=()=>{showLocal(false);startMatch(1,false,false,false,0,null,true);};
  $('rafaDifficultyBack').onclick=()=>rafaDifficulty.close();
  rafaDifficulty.querySelectorAll('[data-rafa-level]').forEach(button=>button.onclick=()=>{
   localAIDifficulty=button.dataset.rafaLevel;
