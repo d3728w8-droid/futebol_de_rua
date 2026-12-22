@@ -4168,18 +4168,20 @@ function createKingNet(){
 }
 function updateKingNetOnlineTimer(dt){
  const timer=$('kingNetTimer'),session=match?.online;
- if(!match?.kingNet||!session||session.host||session.state?.pause>0||session.state?.winner!=null){if(timer)timer.hidden=true;return;}
+ if(!session||session.host||session.state?.pause>0||session.state?.winner!=null){if(timer)timer.hidden=true;return;}
  const now=performance.now();
- if(session.kingNetWarmupEndsAt){
-  const prep=Math.max(0,Math.ceil((session.kingNetWarmupEndsAt-now)/1000));
+ if(session.warmupEndsAt){
+  const prep=Math.max(0,Math.ceil((session.warmupEndsAt-now)/1000));
   if(prep>0){
    if(timer){timer.hidden=false;timer.classList.remove('urgent');timer.innerHTML='<span>PREPARAÇÃO · A PARTIDA COMEÇA EM</span><strong>'+prep+'</strong><small>SEGUNDOS</small>';}
    hudHidden('scoreClock',true);return;
   }
   hudHidden('scoreClock',false);
-  const seconds=Math.max(0,Math.ceil((session.kingNetMatchEndsAt-now)/1000));
-  hudText('scoreClock',Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'));
+  const seconds=Math.max(0,Math.ceil(((session.matchEndsAt||session.endsAt||now)-now)/1000));
+  if(match.kingNet)hudText('scoreClock',Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'));
+  else if(session.mode==='futsal'&&!session.futsalOfficialStarted){if(timer)timer.hidden=true;return;}
  }
+ if(!match.kingNet){if(timer)timer.hidden=true;return;}
  const synced=session.kingNetAuthoritativeTimer;
  if(!synced||!synced.active){if(timer)timer.hidden=true;return;}
  const remaining=synced.remaining;
@@ -5328,7 +5330,20 @@ function updateComputerMatchClock(dt){
 }
 
 function updateMatch(dt){if(!match)return;
- if(match.online?.host)updateRoomClock(match.online,performance.now());
+ const online=match.online,now=performance.now();
+ if(online?.host&&online.mode==='futsal'&&online.warmupEndsAt){
+  if(now>=online.warmupEndsAt&&!online.futsalWarmupReset){
+   resetMatchPositions(0);online.futsalWarmupReset=true;online.futsalAwaitingCarrierMove=true;
+  }
+  if(online.futsalAwaitingCarrierMove){
+   const carrier=match.owner,move=carrier?matchMovementInput(carrier):null;
+   if(!carrier||!move||move.lengthSq()<1e-5)return;
+   online.futsalAwaitingCarrierMove=false;online.futsalOfficialStarted=true;
+   online.endsAt=now+Math.max(1,online.limits.minutes||5)*60000;online.shownSeconds=null;
+   for(const link of online.links?.values?.()||[])link.channel?.send?.(JSON.stringify({type:'clock',endsAt:online.endsAt}));
+  }
+ }
+ if(online?.host&&!(online.mode==='futsal'&&online.warmupEndsAt&&!online.futsalOfficialStarted))updateRoomClock(online,now);
  const rules=match.duelRules;
  // O cronômetro das partidas locais é de tempo corrido: continua durante
  // a breve reposição após um gol, evitando partidas maiores que 5 minutos.
@@ -7120,9 +7135,9 @@ function connectMatchServer(kind,size,code='',limits=null,retried=false,mode='fu
    }
    if(msg.type==='kingNetTimer'){session.kingNetAuthoritativeTimer={active:msg.active===true,remaining:Math.max(0,Number(msg.remaining)||0),side:msg.side||0};return;}
    if(msg.type==='clock'){session.endsAt=msg.endsAt;return;}
-   if(msg.type==='warmup'&&session.mode==='kingnet'){
-    session.kingNetWarmupEndsAt=performance.now()+Math.max(0,Number(msg.duration)||30000);
-    session.kingNetMatchEndsAt=session.kingNetWarmupEndsAt+Math.max(1,Number(msg.minutes)||5)*60000;
+   if(msg.type==='warmup'){
+    session.warmupEndsAt=performance.now()+Math.max(0,Number(msg.duration)||30000);
+    session.matchEndsAt=session.warmupEndsAt+Math.max(1,Number(msg.minutes)||5)*60000;
     session.kingNetTimerSide=0;session.kingNetTimerClock=0;
     return;
    }
@@ -7849,7 +7864,7 @@ function frame(t){requestAnimationFrame(frame);const frameTime=(t-last)/1000||0,
   if(match?.online?.host)advanceOnlineHost(match.online);
   return;
  }
- pollPad();adaptMatchResolution(frameTime);updateMatchSweat(dt);if(match?.online)updateOnlineMatch(match.online,dt);else if(match)updateMatch(dt);if(match?.kingNet&&match.online&&!match.online.host)updateKingNetOnlineTimer(dt);updatePlayerShadows();updateMobileActionRings?.();followMatchBall(dt);updateMatchVisualDetail(dt);updateGoalNets(dt);updateShadowBudget(dt);if(!match){
+ pollPad();adaptMatchResolution(frameTime);updateMatchSweat(dt);if(match?.online)updateOnlineMatch(match.online,dt);else if(match)updateMatch(dt);if(match?.online&&!match.online.host)updateKingNetOnlineTimer(dt);updatePlayerShadows();updateMobileActionRings?.();followMatchBall(dt);updateMatchVisualDetail(dt);updateGoalNets(dt);updateShadowBudget(dt);if(!match){
  if(lobbyWarmup.parent)animateWarmup(dt);
  const tan=Math.tan(camera.fov*Math.PI/360);
  distance=Math.max(30,15/(Math.max(.45,camera.aspect)*tan));
@@ -7887,11 +7902,9 @@ if(globalThis.simulationOnly){
   if(!beginOnlineMatch(session,'day'))throw Error('Falha na simulação');
   globalThis.beginClock=()=>{
    session.simAt=performance.now();
-   if(session.mode==='kingnet'){
-    session.warmupEndsAt=session.simAt+30000;
-    session.endsAt=session.warmupEndsAt+session.limits.minutes*60000;
-    for(const link of links.values())link.channel.send(JSON.stringify({type:'warmup',duration:30000,minutes:session.limits.minutes}));
-   }else session.endsAt=session.simAt+session.limits.minutes*60000;
+   session.warmupEndsAt=session.simAt+30000;
+   session.endsAt=session.warmupEndsAt+session.limits.minutes*60000;
+   for(const link of links.values())link.channel.send(JSON.stringify({type:'warmup',duration:30000,minutes:session.limits.minutes}));
    for(const link of links.values())link.channel.send(JSON.stringify({type:'clock',endsAt:session.endsAt}));
   };
   globalThis.stepSimulation=()=>{
