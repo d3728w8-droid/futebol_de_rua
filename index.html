@@ -5138,8 +5138,8 @@ function planMatchPositions(){
    if(match.kingNet&&team===1&&!isHumanActor(chaser)){
     // O Rafa só acompanha a queda no próprio lado; não persegue a bola
     // enquanto ela ainda está na quadra do adversário nem encosta na rede.
-    const waiting=intercept.z<-.9
-     ?chaser.scratch.plan.set(intercept.x,groundY,T.MathUtils.clamp(intercept.z,-10.5,-3.8))
+    const waiting=intercept.z<-.25
+     ?chaser.scratch.plan.set(intercept.x,groundY,T.MathUtils.clamp(intercept.z,-10.5,-1.15))
      :chaser.scratch.plan.set(T.MathUtils.clamp(football.position.x*.35,-2.2,2.2),groundY,-5.8);
     waiting.x=T.MathUtils.clamp(waiting.x,-3.25,3.25);
     plans.set(chaser,waiting);
