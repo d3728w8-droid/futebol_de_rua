@@ -4180,15 +4180,16 @@ function updateKingNetOnlineTimer(dt){
   const seconds=Math.max(0,Math.ceil((session.kingNetMatchEndsAt-now)/1000));
   hudText('scoreClock',Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'));
  }
- const carrier=match.owner;
- if(!carrier){if(timer)timer.hidden=true;return;}
- if(!session.kingNetClientStartPos||session.kingNetClientCarrier!==carrier){
-  session.kingNetClientCarrier=carrier;
-  session.kingNetClientStartPos=carrier.rig.g.position.clone();
-  session.kingNetClientMoved=false;
+ if(!session.kingNetClientMoved){
+  const carrier=match.owner;
+  if(!carrier){if(timer)timer.hidden=true;return;}
+  if(!session.kingNetClientStartPos||session.kingNetClientCarrier!==carrier){
+   session.kingNetClientCarrier=carrier;
+   session.kingNetClientStartPos=carrier.rig.g.position.clone();
+  }
+  if(carrier.rig.g.position.distanceToSquared(session.kingNetClientStartPos)>.04)session.kingNetClientMoved=true;
+  if(!session.kingNetClientMoved){if(timer)timer.hidden=true;return;}
  }
- if(!session.kingNetClientMoved&&carrier.rig.g.position.distanceToSquared(session.kingNetClientStartPos)>.04)session.kingNetClientMoved=true;
- if(!session.kingNetClientMoved){if(timer)timer.hidden=true;return;}
  const p=football.position,side=p.z>ballRadius?1:p.z< -ballRadius?-1:0;
  if(!side){if(timer)timer.hidden=true;return;}
  if(session.kingNetTimerSide!==side){session.kingNetTimerSide=side;session.kingNetTimerClock=0;}
