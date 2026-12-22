@@ -4180,9 +4180,10 @@ function updateKingNetOnlineTimer(dt){
   const seconds=Math.max(0,Math.ceil((session.kingNetMatchEndsAt-now)/1000));
   hudText('scoreClock',Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'));
  }
- const carrier=match.actors?.find(a=>a.team===0&&a.index===0);
+ const carrier=match.owner;
  if(!carrier){if(timer)timer.hidden=true;return;}
- if(!session.kingNetClientStartPos){
+ if(!session.kingNetClientStartPos||session.kingNetClientCarrier!==carrier){
+  session.kingNetClientCarrier=carrier;
   session.kingNetClientStartPos=carrier.rig.g.position.clone();
   session.kingNetClientMoved=false;
  }
