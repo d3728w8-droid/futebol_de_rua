@@ -38,7 +38,7 @@ readline.createInterface({input:process.stdin}).on('line',line=>{
  const m=JSON.parse(line);
  if(!prepared){
   prepared=true;
-  const endsAt=runtime.startSimulation(m.size,m.limits);
+  const endsAt=runtime.startSimulation(m.size,m.limits,m.mode);
   write({ready:true,endsAt});
  }else if(m.begin){runtime.beginClock();setInterval(runtime.stepSimulation,16);}
  else runtime.applyInput(m.slot,m.text);
