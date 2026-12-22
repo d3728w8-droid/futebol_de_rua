@@ -2866,7 +2866,7 @@ function setupGameplayAudio(){
   document.addEventListener('click',e=>{
    const button=e.target?.closest?.('button, [role="button"], input[type="button"], input[type="submit"]');
    if(!button||button.disabled||match)return;
-   const confirm=['lobbyTrain','lobbyCpu','lobbyMobile','duelRematch'].includes(button.id);
+   const confirm=['lobbyTrain','lobbyCpu','lobbyKingNet','lobbyMobile','duelRematch'].includes(button.id);
    playMenuSound(confirm?'menuConfirm':'menuTap');
   },true);
   document.addEventListener('visibilitychange',syncLobbyMusic);
@@ -3936,13 +3936,13 @@ function applyMatchDamage(victim,attacker,amount){
 function initializeGameModes(){for(let n=1;n<=1;n++)$('mode'+n).onclick=()=>startMatch(n);$('modeTrain').onclick=()=>startMatch(1,true);$('modeLocal').onclick=()=>startMatch(1,false,true);$('modeDuelTouch').onclick=()=>startMatch(1,false,true,true);
  $('duelRematch').onclick=()=>{
   if(match?.duelRules?.winner!=null&&!match.online){
-   const {size,training,local,duelTouch,duelRules}=match;
-   startMatch(size,training,local,duelTouch,training?0:1-duelRules.first);
+   const {size,training,local,duelTouch,duelRules,kingNet}=match;
+   startMatch(size,training,local,duelTouch,training?0:1-duelRules.first,null,kingNet);
   }
  };}
 
 function showMatchScore(){hudHidden('matchScore',true);hudText('matchScore','');}
-function leaveMatch(){closeGameSettings();clearDuelTouch();clearMobileControls();$('duelScorePanel').hidden=true;mobileMove.set(0,0);document.body.classList?.remove('mobilePlaying','duelTouch');camera.up.set(0,1,0);updateMatchSweat(0,true);if(match)for(const a of match.actors){world.remove(a.rig.g);world.remove(a.contactShadow);if(a.healthBar)world.remove(a.healthBar.g);a.nameTag?.remove();}match=null;miniGoals("small");keys={};$('modeTrain').classList.remove('selected');world.remove(football);world.remove(ballShadow);ballPaused=true;$('matchScore').hidden=true;$('matchHint').hidden=true;for(let n=1;n<=1;n++)$('mode'+n).classList.remove('selected');$('modeLocal').classList.remove('selected');$('modeDuelTouch').classList.remove('selected');}
+function leaveMatch(){if(match?.kingNetMesh)world.remove(match.kingNetMesh);closeGameSettings();clearDuelTouch();clearMobileControls();$('duelScorePanel').hidden=true;mobileMove.set(0,0);document.body.classList?.remove('mobilePlaying','duelTouch');camera.up.set(0,1,0);updateMatchSweat(0,true);if(match)for(const a of match.actors){world.remove(a.rig.g);world.remove(a.contactShadow);if(a.healthBar)world.remove(a.healthBar.g);a.nameTag?.remove();}match=null;miniGoals("small");keys={};$('modeTrain').classList.remove('selected');world.remove(football);world.remove(ballShadow);ballPaused=true;$('matchScore').hidden=true;$('matchHint').hidden=true;for(let n=1;n<=1;n++)$('mode'+n).classList.remove('selected');$('modeLocal').classList.remove('selected');$('modeDuelTouch').classList.remove('selected');}
 let playerShadowTexture=null;
 const playerShadowGeometry=new T.PlaneGeometry(.72,.46),playerShadowCache=[];
 function createPlayerShadow(slot){
