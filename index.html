@@ -5359,8 +5359,14 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
    ?nearestOnlineRival(a):null;
   if(!a.air&&a.stun<=0&&(a.kick<0||a.kick>(a.kind==='pass'?.14:.10)+.10)){
    if(a.bodyTackle||a.elastico){movement.set(0,0,0);fast=false;}
-   else if(human){movement.copy(markingMove(a,matchMovementInput(a)));fast=movement.lengthSq()>.01;
-
+   else if(human){
+    const remoteLink=match.online?.host?[...match.online.links.values()].find(link=>link.slot===a.onlineSlot):null;
+    const pressureHeld=match.owner!==a&&!hasMatchChestBall(a)&&(!!remoteLink?.sprinting||(a===match.controlled&&(!!keys.ShiftLeft||!!keys.ShiftRight)));
+    if(pressureHeld){
+     movement.copy(football.position).sub(a.rig.g.position);movement.y=0;
+     if(movement.lengthSq()>.0001)movement.normalize();else movement.set(0,0,0);
+    }else movement.copy(markingMove(a,matchMovementInput(a)));
+    fast=movement.lengthSq()>.01;
    }
    else{let destination;const goal=a.team?13:-13,forward=a.team?1:-1,teamOwner=match.owner&&match.owner.team===a.team,position=a.rig.g.position;
     if(defensiveBaseHeld(a)){
