@@ -4139,6 +4139,7 @@ function createKingNet(){
 }
 function updateKingNetPoint(dt){
  if(!match?.kingNet||!match.duelRules||match.duelRules.pause>0||match.duelRules.winner!=null)return;
+ if(match.owner){match.kingNetPointClock=0;match.kingNetPointSide=0;return;}
  const p=football.position,speed=Math.hypot(ballVelocity.x,ballVelocity.z);
  const side=p.z>ballRadius?1:p.z< -ballRadius?-1:0;
  if(p.y<=groundY+ballRadius+.035&&side&&speed<.62&&Math.abs(ballVelocity.y)<.35){
