@@ -5144,9 +5144,10 @@ function planMatchPositions(){
    if(match.kingNet&&team===1&&!isHumanActor(chaser)){
     // O Rafa só acompanha a queda no próprio lado; não persegue a bola
     // enquanto ela ainda está na quadra do adversário nem encosta na rede.
-    const waiting=intercept.z<-.25
-     ?chaser.scratch.plan.set(intercept.x,groundY,T.MathUtils.clamp(intercept.z,-10.5,-1.15))
-     :chaser.scratch.plan.set(T.MathUtils.clamp(football.position.x*.35,-2.2,2.2),groundY,-5.8);
+    const onRafaSide=football.position.z<-.25||intercept.z<-.25;
+    const waiting=onRafaSide
+     ?chaser.scratch.plan.set(T.MathUtils.clamp(intercept.x,-3.25,3.25),groundY,T.MathUtils.clamp(Math.min(intercept.z,football.position.z+.35),-10.5,-.85))
+     :chaser.scratch.plan.set(T.MathUtils.clamp(football.position.x*.55,-2.8,2.8),groundY,-4.9);
     waiting.x=T.MathUtils.clamp(waiting.x,-3.25,3.25);
     plans.set(chaser,waiting);
    }else{
@@ -5183,15 +5184,15 @@ function matchAIMovement(a,destination,dt){
  if(state.possession!==match.owner){state.possession=match.owner;state.sample=null;state.wait=0;}
  if(state.wait<=0){
   const level=match.cpuMatch?(match.aiDifficulty||'medium'):'medium';
-  const interval=match.cpuMatch?(level==='easy'?.29+Math.random()*.12:level==='hard'?.09+Math.random()*.06:.15+Math.random()*.09):.26+Math.random()*.16,point=s.point.copy(destination);
-  if(state.sample&&match.owner!==a){const estimate=s.estimate.copy(point).sub(state.sample).multiplyScalar(.12/Math.max(.2,state.interval||.3));if(estimate.length()>.55)estimate.setLength(.55);point.add(estimate);}
+  const interval=match.kingNet?.065+Math.random()*.045:match.cpuMatch?(level==='easy'?.29+Math.random()*.12:level==='hard'?.09+Math.random()*.06:.15+Math.random()*.09):.26+Math.random()*.16,point=s.point.copy(destination);
+  if(state.sample&&match.owner!==a){const estimate=s.estimate.copy(point).sub(state.sample).multiplyScalar((match.kingNet?.2:.12)/Math.max(.2,state.interval||.3));if(estimate.length()>(match.kingNet?.85:.55))estimate.setLength(match.kingNet?.85:.55);point.add(estimate);}
   state.sample=state.samplePoint.copy(destination);state.interval=interval;state.wait=interval;
   if(match.owner!==a){const error=match.cpuMatch?(level==='easy'?.48:level==='hard'?.07:.18):.4;point.x+=(Math.random()-.5)*error;point.z+=(Math.random()-.5)*error;}
   const limit=match.owner?12:14.25;point.x=T.MathUtils.clamp(point.x,-3.7,3.7);point.z=T.MathUtils.clamp(point.z,-limit,limit);state.target.copy(point);
  }
  const desired=s.desired.copy(state.target).sub(a.rig.g.position);desired.y=0;const gap=desired.length();
  if(gap>.18)desired.multiplyScalar(Math.min(1,gap/.9)/gap);else desired.set(0,0,0);matchSpacing(a,desired);
- const level=match.cpuMatch?(match.aiDifficulty||'medium'):'medium',cpuFactor=match.cpuMatch?(level==='easy'?.86:level==='hard'?1.38:1.18):1;const change=desired.sub(state.velocity),maxChange=dt*(change.dot(state.velocity)<0?3.3*cpuFactor:2.4*cpuFactor*(match.owner!==a&&!hasMatchChestBall(a)?1.25:1));
+ const level=match.cpuMatch?(match.aiDifficulty||'medium'):'medium',cpuFactor=match.kingNet?1.5:match.cpuMatch?(level==='easy'?.86:level==='hard'?1.38:1.18):1;const change=desired.sub(state.velocity),maxChange=dt*(change.dot(state.velocity)<0?3.3*cpuFactor:2.4*cpuFactor*(match.owner!==a&&!hasMatchChestBall(a)?1.25:1));
  if(change.length()>maxChange)change.setLength(maxChange);state.velocity.add(change);return s.result.copy(state.velocity);
 }
 
@@ -7994,7 +7995,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 </style>
 <style id="king-net-timer-style">
-#kingNetTimer{position:fixed;top:max(12px,calc(env(safe-area-inset-top) + 8px));left:50%;transform:translateX(-50%);z-index:65;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:116px;padding:7px 22px 8px;border:2px solid #f2cf79;border-radius:14px;background:linear-gradient(145deg,#172923f5,#080f0df5);color:#fff8e8;box-shadow:0 5px 22px #0009,0 0 18px #f2cf7940;text-align:center;font-family:system-ui,sans-serif;pointer-events:none}
-#kingNetTimer[hidden]{display:none}#kingNetTimer span{font-size:10px;font-weight:900;letter-spacing:.13em;color:#f2cf79;white-space:nowrap}#kingNetTimer strong{font-size:clamp(36px,7vw,54px);font-weight:950;line-height:1.02;font-variant-numeric:tabular-nums;text-shadow:0 2px 8px #0008}#kingNetTimer small{font-size:9px;font-weight:800;letter-spacing:.2em;color:#e7e2d5}#kingNetTimer.urgent{border-color:#ff6262;box-shadow:0 5px 22px #0009,0 0 20px #ff454580}#kingNetTimer.urgent span,#kingNetTimer.urgent strong{color:#ff7777}
-@media(max-width:600px){#kingNetTimer{top:max(8px,calc(env(safe-area-inset-top) + 5px));min-width:102px;padding:5px 17px 6px}#kingNetTimer strong{font-size:40px}}
+#kingNetTimer{position:fixed;top:max(8px,calc(env(safe-area-inset-top) + 5px));left:50%;transform:translateX(-50%);z-index:65;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;min-width:0;padding:4px 12px;border:1.5px solid #f2cf79;border-radius:10px;background:#101a16eF;color:#fff8e8;box-shadow:0 2px 10px #0007;text-align:center;font-family:system-ui,sans-serif;pointer-events:none}
+#kingNetTimer[hidden]{display:none}#kingNetTimer span{font-size:9px;font-weight:900;letter-spacing:.08em;color:#f2cf79;white-space:nowrap}#kingNetTimer strong{font-size:25px;font-weight:950;line-height:1;font-variant-numeric:tabular-nums}#kingNetTimer small{font-size:8px;font-weight:800;letter-spacing:.1em;color:#e7e2d5}
+#kingNetTimer.urgent{border-color:#ff6262}#kingNetTimer.urgent span,#kingNetTimer.urgent strong{color:#ff7777}
+@media(max-width:600px){#kingNetTimer{top:max(6px,calc(env(safe-area-inset-top) + 3px));gap:6px;padding:3px 9px;border-radius:8px}#kingNetTimer span{font-size:8px}#kingNetTimer strong{font-size:21px}#kingNetTimer small{font-size:7px}}
 </style>
