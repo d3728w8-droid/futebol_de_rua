@@ -4217,7 +4217,9 @@ function updateKingNetPoint(dt){
   const duration=match.online?8:5,remaining=Math.max(0,duration-match.kingNetPointClock);
   if(timer){timer.hidden=false;timer.classList.toggle('urgent',remaining<=2);timer.innerHTML='<span>DEVOLVA A BOLA</span><strong>'+Math.ceil(remaining)+'</strong><small>SEGUNDOS</small>';}
   if(remaining<=0){
-   const scorer=side>0?0:1;
+   // A bola parada no lado de um jogador dá o ponto ao adversário.
+   // Lado positivo (time 0 / você) => ponto do Rafa; lado negativo => ponto seu.
+   const scorer=side>0?1:0;
    rules.score[scorer]++;rules.conceded=1-scorer;
    if(!match.online&&rules.score[scorer]>=5)rules.winner=scorer;
    rules.pause=1.35;match.kingNetPointClock=0;match.kingNetPointSide=0;
