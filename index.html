@@ -5362,8 +5362,10 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
   if(!a.air&&a.stun<=0&&(a.kick<0||a.kick>(a.kind==='pass'?.14:.10)+.10)){
    if(a.bodyTackle||a.elastico){movement.set(0,0,0);fast=false;}
    else if(human){
-    const remoteLink=match.online?.host?[...match.online.links.values()].find(link=>link.slot===a.onlineSlot):null;
-    movement.copy(markingMove(a,matchMovementInput(a)));
+    // R1/Shift altera somente a velocidade; a direção vem exclusivamente do analógico/teclas.
+    // Não existe assistência para perseguir a bola quando o jogador está sem a posse.
+    const input=matchMovementInput(a);
+    movement.copy(defensiveBaseHeld(a)?input.set(0,0,0):input);
     fast=movement.lengthSq()>.01;
    }
    else{let destination;const goal=a.team?13:-13,forward=a.team?1:-1,teamOwner=match.owner&&match.owner.team===a.team,position=a.rig.g.position;
