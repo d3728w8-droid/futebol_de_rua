@@ -5334,8 +5334,11 @@ function updateComputerMatchClock(dt){
 function updateMatch(dt){if(!match)return;
  const online=match.online,now=performance.now();
  if(online?.host&&online.mode==='futsal'&&online.warmupEndsAt&&!online.futsalOfficialStarted&&now>=online.warmupEndsAt){
-  online.futsalOfficialStarted=true;
-  online.endsAt=online.warmupEndsAt+Math.max(1,online.limits.minutes||5)*60000;
+   // Reinício oficial sincronizado: o host reposiciona jogadores e bola.
+   // A nova rodada descarta comandos antigos e será replicada no próximo estado.
+   resetMatchPositions(0);
+   online.futsalOfficialStarted=true;
+   online.endsAt=now+Math.max(1,online.limits.minutes||5)*60000;
   online.shownSeconds=null;
   for(const link of online.links?.values?.()||[])link.channel?.send?.(JSON.stringify({type:'clock',endsAt:online.endsAt}));
  }
