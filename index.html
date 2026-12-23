@@ -7137,7 +7137,7 @@ function connectMatchServer(kind,size,code='',limits=null,retried=false,mode='fu
     return;
    }
    if(msg.type==='kingNetTimer'){session.kingNetAuthoritativeTimer={active:msg.active===true,remaining:Math.max(0,Number(msg.remaining)||0),side:msg.side||0};return;}
-   if(msg.type==='clock'){session.endsAt=msg.endsAt;if(session.mode==='futsal'&&session.warmupEndsAt&&performance.now()>=session.warmupEndsAt)session.futsalOfficialStarted=true;return;}
+   if(msg.type==='clock'){session.endsAt=msg.endsAt;if(session.mode==='futsal'){session.matchEndsAt=msg.endsAt;if(session.warmupEndsAt&&performance.now()>=session.warmupEndsAt)session.futsalOfficialStarted=true;}return;}
    if(msg.type==='warmup'){
     session.warmupEndsAt=performance.now()+Math.max(0,Number(msg.duration)||30000);
     session.matchEndsAt=session.warmupEndsAt+Math.max(1,Number(msg.minutes)||5)*60000;
