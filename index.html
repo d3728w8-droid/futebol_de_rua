@@ -1757,9 +1757,9 @@ const bicycleKeys=[
  [4.65,{thL:.12,knL:.24,thR:.12,knR:.24,aS:.18,hX:-.18}],
  [5.40,{thL:.12,knL:.24,thR:.12,knR:.24,aS:.18,hX:-.18}]
 ];
-function bicyclePose(time,out={}){
+function bicyclePose(time){
  let i=0;while(i<bicycleKeys.length-2&&time>bicycleKeys[i+1][0])i++;
- const [ta,a]=bicycleKeys[i],[tb,b]=bicycleKeys[i+1],h=tb-ta,u=Math.max(0,Math.min(1,(time-ta)/h)),u2=u*u,u3=u2*u;
+ const [ta,a]=bicycleKeys[i],[tb,b]=bicycleKeys[i+1],h=tb-ta,u=Math.max(0,Math.min(1,(time-ta)/h)),u2=u*u,u3=u2*u,out={};
  // Monotone cubic tangents retain joint velocity across key poses without overshoot.
  function tangent(j,key){if(j===0||j===bicycleKeys.length-1)return 0;const [t0,p]=bicycleKeys[j-1],[t1,q]=bicycleKeys[j],[t2,r]=bicycleKeys[j+1],d0=((q[key]??NEU[key])-(p[key]??NEU[key]))/(t1-t0),d1=((r[key]??NEU[key])-(q[key]??NEU[key]))/(t2-t1);if(d0*d1<=0)return 0;return Math.sign(d0)*Math.min(Math.abs((d0*(t2-t1)+d1*(t1-t0))/(t2-t0)),3*Math.min(Math.abs(d0),Math.abs(d1)))}
  for(const key in NEU)out[key]=(2*u3-3*u2+1)*(a[key]??NEU[key])+(u3-2*u2+u)*h*tangent(i,key)+(-2*u3+3*u2)*(b[key]??NEU[key])+(u3-u2)*h*tangent(i+1,key);
@@ -1828,14 +1828,13 @@ const rainbowKeys=[
  [1.98,{thL:.10,knL:.22,thR:.10,knR:.22,aS:.18,hX:.18}]
 ];
 function solveRainbowLeg(person,index,target){
- const upper=person.th[index],lower=person.kn[index],ankle=person.an[index],lengthA=.41*person.g.scale.y,lengthB=.40*person.g.scale.y;
- const s=person.rainbowSolveScratch||(person.rainbowSolveScratch={hip:new THREE.Vector3(),dir:new THREE.Vector3(),bend:new THREE.Vector3(),knee:new THREE.Vector3(),segment:new THREE.Vector3(),down:new THREE.Vector3(0,-1,0),rotation:new THREE.Quaternion(),parent:new THREE.Quaternion(),lowerRotation:new THREE.Quaternion()});
- const hip=upper.getWorldPosition(s.hip),dir=s.dir.copy(target).sub(hip),d=Math.max(.05,Math.min(lengthA+lengthB-.0001,dir.length()));dir.normalize();
- const bend=s.bend.set(0,0,person.fd);bend.addScaledVector(dir,-bend.dot(dir)).normalize();
- const a=(lengthA*lengthA-lengthB*lengthB+d*d)/(2*d),height=Math.sqrt(Math.max(0,lengthA*lengthA-a*a)),knee=s.knee.copy(hip).addScaledVector(dir,a).addScaledVector(bend,height);
- s.segment.copy(knee).sub(hip).normalize();s.rotation.setFromUnitVectors(s.down,s.segment);upper.parent.getWorldQuaternion(s.parent);upper.quaternion.copy(s.parent.invert().multiply(s.rotation));person.g.updateMatrixWorld(true);
- s.segment.copy(target).sub(knee).normalize();s.lowerRotation.setFromUnitVectors(s.down,s.segment);lower.quaternion.copy(upper.getWorldQuaternion(s.parent).invert().multiply(s.lowerRotation));person.g.updateMatrixWorld(true);
- ankle.quaternion.copy(lower.getWorldQuaternion(s.parent).invert());person.g.updateMatrixWorld(true);
+ const upper=person.th[index],lower=person.kn[index],ankle=person.an[index],hip=upper.getWorldPosition(new THREE.Vector3()),end=target,lengthA=.41*person.g.scale.y,lengthB=.40*person.g.scale.y;
+ const dir=end.clone().sub(hip),d=Math.max(.05,Math.min(lengthA+lengthB-.0001,dir.length()));dir.normalize();
+ const bend=new THREE.Vector3(0,0,person.fd);bend.addScaledVector(dir,-bend.dot(dir)).normalize();
+ const a=(lengthA*lengthA-lengthB*lengthB+d*d)/(2*d),height=Math.sqrt(Math.max(0,lengthA*lengthA-a*a)),knee=hip.clone().addScaledVector(dir,a).addScaledVector(bend,height),down=new THREE.Vector3(0,-1,0);
+ const rotation=new THREE.Quaternion().setFromUnitVectors(down,knee.clone().sub(hip).normalize()),parent=upper.parent.getWorldQuaternion(new THREE.Quaternion());upper.quaternion.copy(parent.invert().multiply(rotation));person.g.updateMatrixWorld(true);
+ const lowerRot=new THREE.Quaternion().setFromUnitVectors(down,end.clone().sub(knee).normalize());lower.quaternion.copy(upper.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(lowerRot));person.g.updateMatrixWorld(true);
+ ankle.quaternion.copy(lower.getWorldQuaternion(new THREE.Quaternion()).invert());person.g.updateMatrixWorld(true);
 }
 function rainbowPose(person,time,state){
  const {plant,point:rainbowPoint}=state;
@@ -1843,7 +1842,7 @@ function rainbowPose(person,time,state){
  let i=0;
  while(i<rainbowKeys.length-2&&time>rainbowKeys[i+1][0])i++;
  const [start,from]=rainbowKeys[i],[end,to]=rainbowKeys[i+1];
- const weight=smooth(time,start,end),pose=state.poseCache||(state.poseCache={});
+ const weight=smooth(time,start,end),pose={};
  const entry=state.entryPose?smooth(time,0,.18):1;
  for(const key in NEU){
   const target=THREE.MathUtils.lerp(from[key]??NEU[key],to[key]??NEU[key],weight);
@@ -1903,7 +1902,7 @@ function applyRainbow(person,time,state){
   const pressure=smooth(time,.08,.24)*(1-smooth(time,rainbowHandoff,.72));
   if(pressure>0){
    const ankle=person.an[1].getWorldPosition(state.point);
-   ankle.lerp(state.solveTarget||(state.solveTarget=new THREE.Vector3()).set(state.ball.x+.055,state.ball.y-.024,state.ball.z-fd*.20),pressure);
+   ankle.lerp(state.ball.clone().add(new THREE.Vector3(.055,-.024,-fd*.20)),pressure);
    solveRainbowLeg(person,1,ankle);
   }
  state.roll=fd*(gather*1.1+roll*1.8+handoff*.7);
@@ -1958,7 +1957,7 @@ window.NetTestAvatar={rainbowContact,prepareRainbow,rainbow:applyRainbow,gaze:ap
  setT(m,pose);damp(m,1,1);
 },bicycle(m,time,origin,angle,adjustment=null){
  resetPoseScratch(m);if(!adjustment)adjustment=poseV(m);
- const smooth=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)},pose=bicyclePose(time,m.bicyclePoseCache||(m.bicyclePoseCache={})),contactTilt=1.46*smooth((1.04-.48)/.72);
+ const smooth=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)},pose=bicyclePose(time),contactTilt=1.46*smooth((1.04-.48)/.72);
  let spin=1.46*smooth((time-.48)/.72);
  if(time>1.04){const u=Math.max(0,Math.min(1,(time-1.04)/1.01)),u2=u*u,u3=u2*u,startSpeed=1.46*6*((1.04-.48)/.72)*(1-(1.04-.48)/.72)/.72;
   spin=(2*u3-3*u2+1)*contactTilt+(u3-2*u2+u)*1.01*startSpeed+(-2*u3+3*u2)*Math.PI*2;
