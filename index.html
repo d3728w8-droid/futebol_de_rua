@@ -3971,11 +3971,11 @@ function updatePlayerHealthBar(a){
  fill.material=a.hp<=10?healthBarAssets.red:a.hp<=20?healthBarAssets.orange:healthBarAssets.yellow;
  fill.visible=ratio>0;fill.scale.x=.50*ratio;fill.position.x=(ratio-1)*.25;
 }
-function matchKnockdownDuration(){return 5;}
+function matchKnockdownDuration(tackle=false){return tackle?2:5;}
 function poseMatchKnockdown(a){
  const rig=a.rig,duration=matchKnockdownDuration(),t=duration-a.stun;
  const fall=T.MathUtils.smoothstep(t,0,a.tackleKnockdown?.10:.55);
- const rise=T.MathUtils.smoothstep(t,3.65,duration);
+ const rise=T.MathUtils.smoothstep(t,a.tackleKnockdown?duration-.35:3.65,duration);
  // The player remains lying on the ground until the final recovery phase.
  const lying=fall*(1-rise),tilt=1.48*lying;
  const brace=fall*(1-T.MathUtils.smoothstep(t,.62,1.02));
@@ -4011,7 +4011,7 @@ function applyMatchDamage(victim,attacker,amount){
  victim.hp=Math.max(0,victim.hp-damage);victim.healthBarUntil=now+2500;
  if(computerVictim)victim.aiHitShieldUntil=now+780;
  if(victim.hp===0){
-  victim.stun=matchKnockdownDuration();victim.tackleKnockdown=tackle;cancelMatchCombo(victim);stopMatchPull(victim);
+  victim.stun=matchKnockdownDuration(tackle);victim.tackleKnockdown=tackle;cancelMatchCombo(victim);stopMatchPull(victim);
   victim.bodyTackle=null;victim.step=-1;victim.chest=-1;
  }
  victim.damage=null;victim.minorHit=null;victim.knockback.set(0,0,0);
@@ -5143,9 +5143,9 @@ function startMatchBodyTackle(a,manual,ai=false,target=null){
 }
 function updateMatchBodyTackle(a,dt){
  const t=a.bodyTackle;t.clock+=dt;
- const contact=t.manual?.12:.16,slide=Math.max(0,1-T.MathUtils.smoothstep(t.clock,.24,.62));
+ const contact=t.manual?.12:.16,slide=Math.max(0,1-T.MathUtils.smoothstep(t.clock,.34,.82));
  const reach=t.manual?1.28:1.18,rig=a.rig;
- if(t.clock<.42){
+ if(t.clock<.60){
   const forward=a.scratch.step.set(Math.sin(a.angle),0,Math.cos(a.angle));
   matchMove(a,forward.multiplyScalar(dt*4.0*slide));
  }
