@@ -5424,10 +5424,10 @@ function animateTrainingGoalkeeper(a){
  if(t>=3.18){a.goalkeeperAction=-1;rig.pel.position.y=.93;rig.pel.rotation.z=0;rig.tor.rotation.z=0;rig.tor.rotation.x=0;}
 }
 function trainingGoalkeeperTarget(a,dt){
- const p=a.rig.g.position,goalZ=-MATCH_GOAL_LINE,keeperZ=--MATCH_GOAL_LINE+.62;
+ const p=a.rig.g.position,goalZ=-MATCH_GOAL_LINE,keeperZ=-MATCH_GOAL_LINE+.62;
  a.goalkeeperCooldown=Math.max(0,(a.goalkeeperCooldown||0)-dt);
  if(a.goalkeeperAction>=0)a.goalkeeperAction+=dt;
- const incoming=ballVelocity.z<-.22&&football.position.z>-MATCH_GOAL_LINE+1.4&&football.position.z<-5.0;
+ const incoming=ballVelocity.z<-.22&&football.position.z>-MATCH_GOAL_LINE-1.4&&football.position.z<-5.0;
  let targetX=0,targetZ=keeperZ;
  if(incoming){
   const travel=Math.max(0,(keeperZ-football.position.z)/ballVelocity.z);
