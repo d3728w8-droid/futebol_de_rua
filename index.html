@@ -61,10 +61,6 @@
 #onlineJoinForm label{display:grid;gap:5px;min-width:0;font-size:13px}
 #onlineRoomCode,#onlineShareCode{box-sizing:border-box;width:100%;min-height:40px;padding:8px;color:#fff8e8;background:#101b18;border:1px solid #fff5;border-radius:5px;font:inherit}
 #onlineModeLabel{display:flex;align-items:center;justify-content:space-between;margin-top:14px;font-size:14px}
-#quickModePicker{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
-#quickModePicker[hidden]{display:none}
-#quickModePicker button{min-height:48px;font-weight:900;letter-spacing:.04em;border:1px solid #e9c77e99}
-#quickModePicker button[aria-pressed="true"]{background:#e9c77e;color:#171b17;border-color:#e9c77e}
 #onlineTeamSize{min-height:36px;padding:0 12px;background:#101b18;color:#fff8e8;border:1px solid #fff5;border-radius:5px;font:inherit}
 #onlineRoomInfo{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;margin-top:12px}
 #onlineRoomInfo[hidden]{display:none}
@@ -472,9 +468,7 @@
    <button id="uniformBack" type="button" class="appearanceBack">VOLTAR</button>
   </div>
   <div id="lobbyLocalMenu" role="group" aria-label="Modos locais" hidden>
-   <button id="lobbyTrain" type="button">Treino livre</button>
    <button id="lobbyCpu" type="button">1×1 contra o Rafa</button>
-   <button id="lobbyKingNet" type="button">REI DA REDE</button>
   </div>
   <dialog id="rafaDifficulty" aria-labelledby="rafaDifficultyTitle">
    <h2 id="rafaDifficultyTitle">ESCOLHA A DIFICULDADE</h2>
@@ -528,10 +522,6 @@
    <i class="roomKit home"></i><i class="roomKit home extra"></i><i class="roomKit away"></i><i class="roomKit away extra"></i><i class="roomKit free"></i><i class="roomBall"></i>
   </div>
  </div><div class="roomDesk">
- <div id="quickModePicker" hidden aria-label="Escolher modalidade">
-  <button id="quickKingNet" type="button" aria-pressed="false">REI DA REDE</button>
-  <button id="quickFutsal" type="button" aria-pressed="false">FUTSAL</button>
- </div>
  <fieldset id="roomFormats"><legend>Formato da partida</legend>
   <label><input type="radio" name="roomSize" value="1" checked><span><b>1×1</b> Duelo</span></label>
   <label><input type="radio" name="roomSize" value="2"><span><b>2×2</b> Duplas</span></label>
@@ -2878,7 +2868,7 @@ function setupGameplayAudio(){
   document.addEventListener('click',e=>{
    const button=e.target?.closest?.('button, [role="button"], input[type="button"], input[type="submit"]');
    if(!button||button.disabled||match)return;
-   const confirm=['lobbyTrain','lobbyCpu','lobbyKingNet','lobbyMobile','duelRematch'].includes(button.id);
+   const confirm=['lobbyCpu','lobbyMobile','duelRematch'].includes(button.id);
    playMenuSound(confirm?'menuConfirm':'menuTap');
   },true);
   document.addEventListener('visibilitychange',syncLobbyMusic);
@@ -4027,7 +4017,7 @@ function applyMatchDamage(victim,attacker,amount){
  victim.minorHit=victim.hp>0?{clock:0,kind,lateral}:null;
  spawnMatchSweat(victim,kind,attacker);
 }
-function initializeGameModes(){for(let n=1;n<=1;n++)$('mode'+n).onclick=()=>startMatch(n);$('modeTrain').onclick=()=>startMatch(1,true);$('modeLocal').onclick=()=>startMatch(1,false,true);$('modeDuelTouch').onclick=()=>startMatch(1,false,true,true);
+function initializeGameModes(){for(let n=1;n<=1;n++)$('mode'+n).onclick=()=>startMatch(n);$('modeTrain').onclick=()=>{};$('modeLocal').onclick=()=>startMatch(1,false,true);$('modeDuelTouch').onclick=()=>startMatch(1,false,true,true);
  $('duelRematch').onclick=()=>{
   if(match?.duelRules?.winner!=null&&!match.online){
    const {size,training,local,duelTouch,duelRules,kingNet}=match;
@@ -7320,14 +7310,12 @@ function lobbyChoice(mode){
  if(quick)quickMode='';
  $('modePicker').hidden=!home;$('onlineRoomActions').hidden=mode!=='private';
  $('onlineJoinForm').hidden=true;$('onlineRoomInfo').hidden=true;$('onlineTeams').hidden=true;
- $('quickModePicker').hidden=!quick;
- $('quickKingNet').setAttribute('aria-pressed','false');$('quickFutsal').setAttribute('aria-pressed','false');
- $('roomFormats').hidden=home||quick;$('roomFormats').disabled=false;$('roomRules').hidden=mode!=='private';
+ $('roomFormats').hidden=home;$('roomFormats').disabled=false;$('roomRules').hidden=mode!=='private';
  const freeFormat=$('roomFreeFormat');if(freeFormat)freeFormat.hidden=mode!=='private';
  if(quick&&$('roomFormats').querySelector('input:checked')?.value==='3'){$('roomFormats').querySelector('input[value="1"]').checked=true;drawRoomCourt(1);}
- showRoomRules(false);$('cancelSearch').hidden=true;$('quickSearch').hidden=true;
+ showRoomRules(false);$('cancelSearch').hidden=true;$('quickSearch').hidden=!quick;
  $('onlineLobbyTitle').textContent=home?'Multiplayer':quick?'Partida rápida':'Sala personalizada';
- setOnlineStatus(home?'Escolha como jogar.':quick?'Escolha REI DA REDE ou FUTSAL.':'Crie uma sala ou entre com o código de um amigo.');
+ setOnlineStatus(home?'Escolha como jogar.':quick?'Escolha 1×1 ou 2×2 e aperte Buscar partida.':'Crie uma sala ou entre com o código de um amigo.');
 }
 
 function setupOnlineLobby(){
@@ -7345,21 +7333,7 @@ function setupOnlineLobby(){
  };
  $('pickQuick').onclick=()=>lobbyChoice('quick');
  $('pickPrivate').onclick=()=>lobbyChoice('private');
- const chooseQuickMode=mode=>{
-  quickMode=mode;
-  $('quickKingNet').setAttribute('aria-pressed',String(mode==='kingnet'));
-  $('quickFutsal').setAttribute('aria-pressed',String(mode==='futsal'));
-  $('roomFormats').hidden=false;
-  $('roomFormats').querySelector('input[value="1"]').checked=true;
-  $('roomFreeFormat').hidden=true;
-  drawRoomCourt(1);
-  $('quickSearch').hidden=false;
-  $('onlineLobbyTitle').textContent=mode==='kingnet'?'Rei da Rede':'Futsal';
-  setOnlineStatus('Escolha 1×1 ou 2×2 e aperte Buscar partida.');
- };
- $('quickKingNet').onclick=()=>chooseQuickMode('kingnet');
- $('quickFutsal').onclick=()=>chooseQuickMode('futsal');
- $('quickSearch').onclick=()=>connectMatchServer('quick',size(),'',null,false,quickMode);
+ $('quickSearch').onclick=()=>connectMatchServer('quick',size(),'',null,false,'futsal');
  $('cancelSearch').onclick=()=>{closeOnlineRoom();lobbyChoice('home');};
  $('onlineLobbyClose').onclick=()=>dialog.close();
  dialog.addEventListener?.('close',()=>{nickname.pendingSearch=null;restoreChatFromOnlineLobby();});
@@ -7650,11 +7624,7 @@ function setupCourtPreview(){
   visualMenu.hidden=!opening;
   visualButton.setAttribute('aria-expanded',String(opening));
  };
- for(const [id,mode] of [['lobbyTrain','modeTrain']]){
-  $(id).onclick=()=>$(mode).onclick();
- }
- $('lobbyCpu').onclick=()=>{showLocal(false);rafaDifficulty.showModal();};
- $('lobbyKingNet').onclick=()=>{showLocal(false);startMatch(1,false,false,false,0,null,true);};
+  $('lobbyCpu').onclick=()=>{showLocal(false);rafaDifficulty.showModal();};
  $('rafaDifficultyBack').onclick=()=>rafaDifficulty.close();
  rafaDifficulty.querySelectorAll('[data-rafa-level]').forEach(button=>button.onclick=()=>{
   localAIDifficulty=button.dataset.rafaLevel;
