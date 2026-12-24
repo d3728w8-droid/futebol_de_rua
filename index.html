@@ -5398,32 +5398,42 @@ function updateComputerMatchClock(dt){
 }
 
 function trainingGoalkeeperTarget(a,dt){
- const p=a.rig.g.position,goalZ=-15.8;
+ const p=a.rig.g.position,goalZ=-15.8,keeperZ=-14.75;
  a.goalkeeperDive=Math.max(0,(a.goalkeeperDive||0)-dt);
+ const incoming=ballVelocity.z<-.18&&football.position.z>-17.2&&football.position.z<-4.5;
+ // Calcula onde a bola chegará à linha de defesa, incluindo a velocidade lateral.
+ let targetX=T.MathUtils.clamp(football.position.x,-goalSpec.w+.12,goalSpec.w-.12);
+ if(incoming){
+  const travel=Math.max(0,(keeperZ+.18-football.position.z)/ballVelocity.z);
+  targetX=T.MathUtils.clamp(football.position.x+ballVelocity.x*travel,-goalSpec.w+.08,goalSpec.w-.08);
+ }
+ const dx=targetX-p.x;
+ // Rafa reage a qualquer chute que venha na direção da sua baliza, não apenas aos mais próximos.
+ const threat=incoming&&football.position.y<3.35&&Math.abs(football.position.x)<goalSpec.w+.65;
+ if(threat&&Math.abs(dx)>.22&&a.goalkeeperDive<=0&&Math.abs(dx)<2.8&&football.position.y<3.0)a.goalkeeperDive=.62;
+ // Defesa de alcance: mãos e mergulho cobrem bolas altas e os dois cantos da baliza.
+ const inGoalMouth=Math.abs(football.position.x)<goalSpec.w+.22&&football.position.y<goalSpec.h+.55&&football.position.y>groundY+ballRadius-.18;
+ const closeToKeeper=Math.abs(football.position.z-keeperZ)<1.55&&Math.abs(football.position.x-p.x)<1.28;
+ if(incoming&&inGoalMouth&&closeToKeeper){
+  const side=Math.sign(football.position.x-p.x)||Math.sign(ballVelocity.x)||1;
+  football.position.z=keeperZ+.20;
+  football.position.x=T.MathUtils.clamp(football.position.x,-goalSpec.w+.15,goalSpec.w-.15);
+  football.position.y=Math.max(groundY+ballRadius,Math.min(football.position.y,groundY+2.55));
+  ballVelocity.set(side*(1.8+Math.abs(ballVelocity.x)*.35),1.65,3.6);
+  ballSpin.set(0,0,0);match.owner=null;match.pickupDelay=.22;
+  a.goalkeeperDive=.62;playGameplaySound('touch',football.position,.95);
+ }
+ // Se a bola já entrou na rede, Rafa vai buscá-la e devolve para a quadra.
  if(football.position.z<goalZ+.12&&Math.abs(football.position.x)<goalSpec.w+.45&&football.position.y<goalSpec.h+.45){
-  const target=new T.Vector3(T.MathUtils.clamp(football.position.x,-.65,.65),groundY,goalZ+1.05);
-  if(p.distanceTo(target)<.72){
+  const target=new T.Vector3(T.MathUtils.clamp(football.position.x,-.72,.72),groundY,goalZ+1.05);
+  if(p.distanceTo(target)<.82){
    football.position.set(T.MathUtils.clamp(football.position.x,-.45,.45),groundY+ballRadius,goalZ+1);
-   ballVelocity.set((Math.random()-.5)*1.1,.8,6.2);ballSpin.set(0,0,0);
-   a.goalkeeperDive=.25;playGameplaySound('touch',football.position,.8);
+   ballVelocity.set((Math.random()-.5)*.65,.9,6.5);ballSpin.set(0,0,0);
+   a.goalkeeperDive=.28;playGameplaySound('touch',football.position,.8);
   }
   return target;
  }
- let targetX=T.MathUtils.clamp(football.position.x,-goalSpec.w+.22,goalSpec.w-.22);
- if(ballVelocity.z<-.25){const t=T.MathUtils.clamp((goalZ+1.05-football.position.z)/ballVelocity.z,0,1.35);targetX=T.MathUtils.clamp(football.position.x+ballVelocity.x*t,-goalSpec.w+.18,goalSpec.w-.18);}
- const threat=ballVelocity.z<-.4&&football.position.z>-19&&football.position.z<-5&&football.position.y<3.2,dx=targetX-p.x;
- if(threat&&Math.abs(dx)>.48&&a.goalkeeperDive<=0&&Math.abs(dx)<2.05&&football.position.y<2.65)a.goalkeeperDive=.62;
- if(threat&&Math.abs(dx)<.72&&Math.abs(football.position.z-goalZ)<2.1&&football.position.y<2.35&&Math.hypot(football.position.x-p.x,football.position.z-p.z)<1){
-  const side=Math.sign(football.position.x-p.x)||1;ballVelocity.set(side*(1.5+Math.random()),1.8,2.8);match.owner=null;match.pickupDelay=.25;a.goalkeeperDive=.3;playGameplaySound('touch',football.position,.95);
- }
- return new T.Vector3(T.MathUtils.clamp(targetX,-goalSpec.w+.12,goalSpec.w-.12),groundY,goalZ+1.05);
-}
-function animateTrainingGoalkeeper(a){
- const dive=a.goalkeeperDive||0,side=Math.sign(football.position.x-a.rig.g.position.x)||1;
- // Postura de goleiro: sempre de frente para a quadra, com as duas mãos altas.
- window.NetTestAvatar.crowdPose(a.rig,a.time,false,0);
- if(dive>0){const progress=1-Math.min(1,dive/.62),amount=Math.sin(progress*Math.PI);a.rig.g.position.y=groundY+.34*amount;a.rig.g.rotation.z=-side*1.02*amount;a.rig.pel.rotation.z=-side*.16*amount;}
- else{a.rig.g.position.y=groundY;a.rig.g.rotation.z=0;a.rig.pel.rotation.z=0;}
+ return new T.Vector3(targetX,groundY,keeperZ);
 }
 function updateMatch(dt){if(!match)return;
  const online=match.online,now=performance.now();
@@ -5473,10 +5483,10 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
      if(a.goalkeeper){destination=trainingGoalkeeperTarget(a,dt);fast=!!destination&&position.distanceTo(destination)>.16;}else if(match.afterComputerGoal?.opponent===a){destination=match.afterComputerGoal.target;}
      else if(match.owner===a){destination=planAICarry(a);if(a.air)continue;fast=true;
      }else{destination=positionPlans.get(a);fast=!!destination&&position.distanceTo(destination)>1.4;}
-     if(a.footballPlay?.phase==='wall'){destination=a.footballPlay.target;fast=true;}
-     if(a.aiDodgeTarget&&a.time<a.aiDodgeUntil&&match.owner!==a){destination=a.aiDodgeTarget;fast=true;}
+     if(!a.goalkeeper&&a.footballPlay?.phase==='wall'){destination=a.footballPlay.target;fast=true;}
+     if(!a.goalkeeper&&a.aiDodgeTarget&&a.time<a.aiDodgeUntil&&match.owner!==a){destination=a.aiDodgeTarget;fast=true;}
      const strikeTarget=matchContestOpponent(a);
-     if(strikeTarget&&a.aiThreatTarget===strikeTarget&&a.kick<0){const delta=a.scratch.delta.copy(strikeTarget.rig.g.position).sub(position);delta.y=0;const gap=delta.length();if(gap>.001){delta.divideScalar(gap);destination=a.scratch.destination.copy(strikeTarget.rig.g.position).addScaledVector(delta,.12);fast=gap>1.0;}}
+     if(!a.goalkeeper&&strikeTarget&&a.aiThreatTarget===strikeTarget&&a.kick<0){const delta=a.scratch.delta.copy(strikeTarget.rig.g.position).sub(position);delta.y=0;const gap=delta.length();if(gap>.001){delta.divideScalar(gap);destination=a.scratch.destination.copy(strikeTarget.rig.g.position).addScaledVector(delta,.12);fast=gap>1.0;}}
      if(destination)movement.copy(matchAIMovement(a,destination,dt));
      if(a.footballPlay?.phase==='lift')movement.set(0,0,0);
     }
@@ -5488,7 +5498,7 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
    // No Online, R1/Shift reproduz a corrida do Treino livre (4.4); a animação rápida depende do sprint, não apenas do movimento.
    if(human||remoteHuman)fast=sprinting;
    const speed=(human||remoteHuman)?(sprinting?4.4:2.3):(fast?(match.owner===a?3.8:4.25)*aiSpeed:2.35*aiSpeed);const beforeMove=a.scratch.beforeMove.copy(a.rig.g.position);matchMove(a,a.scratch.step.copy(movement).multiplyScalar(dt*speed*1.10*(match.owner!==a&&!hasMatchChestBall(a)?MATCH_OFF_BALL_SPEED_MULTIPLIER:1)*matchPullSpeed(a)*(isMatchGuarding(a)?.90:1)*(match.owner===a?.85:1)*(a.step>=0?.65:1)));const traveled=a.rig.g.position.distanceTo(beforeMove);a.scratch.juggleVelocity.copy(a.rig.g.position).sub(beforeMove).setY(0).divideScalar(Math.max(.000001,dt));if(traveled>.0001){
-    if(match.owner===a){a.soundTouchDistance=(a.soundTouchDistance||0)+traveled;if(a.soundTouchDistance>1.35){a.soundTouchDistance%=1.35;playGameplaySound('touch',football.position,.35);}}}if(a.chest>=.18&&!match.owner){const carried=a.scratch.carried.copy(a.rig.g.position).sub(beforeMove);carried.y=0;football.position.add(carried);}if(movement.lengthSq()>.01&&!heldRival&&!(a.kick>=0&&a.kind==='pass'&&!a.fired)){const desired=Math.atan2(movement.x,movement.z);const turn=Math.atan2(Math.sin(desired-a.angle),Math.cos(desired-a.angle));const previousMoveAngle=a.shoeMoveAngle,moveSpeed=traveled/Math.max(.001,dt),onlineShoe=!!match.online,moveReversal=previousMoveAngle!==undefined&&Math.abs(Math.atan2(Math.sin(desired-previousMoveAngle),Math.cos(desired-previousMoveAngle)))>(onlineShoe?1.85:2.35);if(moveSpeed>1.4)a.shoeMoveAngle=desired;if(moveReversal&&moveSpeed>1.7&&Math.random()<(onlineShoe?.72:.30)){const now=performance.now(),shoeCooldown=onlineShoe?(0.45+Math.random()*.35):(1.05+Math.random()*.75);if(now-(a.shoeSqueakAt??-Infinity)>shoeCooldown*1000){a.shoeSqueakAt=now;const shoe=['shoe1','shoe2','shoe3'][Math.floor(Math.random()*3)],slot=a.onlineSlot??match.actors.indexOf(a);playGameplaySound(shoe,a.rig.g.position,.48+Math.random()*.18,'shoe-'+slot);}}updateMatchTurn(a,turn,fast,true,0);a.angle+=human?turn*Math.min(1,dt*13):Math.max(-dt*(match.cpuMatch?4.2:3.2),Math.min(dt*(match.cpuMatch?4.2:3.2),turn))}
+    if(match.owner===a){a.soundTouchDistance=(a.soundTouchDistance||0)+traveled;if(a.soundTouchDistance>1.35){a.soundTouchDistance%=1.35;playGameplaySound('touch',football.position,.35);}}}if(a.chest>=.18&&!match.owner){const carried=a.scratch.carried.copy(a.rig.g.position).sub(beforeMove);carried.y=0;football.position.add(carried);}if(movement.lengthSq()>.01&&!heldRival&&!(a.kick>=0&&a.kind==='pass'&&!a.fired)){const desired=Math.atan2(movement.x,movement.z);const turn=Math.atan2(Math.sin(desired-a.angle),Math.cos(desired-a.angle));const previousMoveAngle=a.shoeMoveAngle,moveSpeed=traveled/Math.max(.001,dt),onlineShoe=!!match.online,moveReversal=previousMoveAngle!==undefined&&Math.abs(Math.atan2(Math.sin(desired-previousMoveAngle),Math.cos(desired-previousMoveAngle)))>(onlineShoe?1.85:2.35);if(moveSpeed>1.4)a.shoeMoveAngle=desired;if(moveReversal&&moveSpeed>1.7&&Math.random()<(onlineShoe?.72:.30)){const now=performance.now(),shoeCooldown=onlineShoe?(0.45+Math.random()*.35):(1.05+Math.random()*.75);if(now-(a.shoeSqueakAt??-Infinity)>shoeCooldown*1000){a.shoeSqueakAt=now;const shoe=['shoe1','shoe2','shoe3'][Math.floor(Math.random()*3)],slot=a.onlineSlot??match.actors.indexOf(a);playGameplaySound(shoe,a.rig.g.position,.48+Math.random()*.18,'shoe-'+slot);}}if(!a.goalkeeper){updateMatchTurn(a,turn,fast,true,0);a.angle+=human?turn*Math.min(1,dt*13):Math.max(-dt*(match.cpuMatch?4.2:3.2),Math.min(dt*(match.cpuMatch?4.2:3.2),turn));}else a.angle=0}
   }
   if(a.kick>=0){a.kick+=dt;if(!a.fired&&a.kick>=(a.kind==='pass'?.14:.10)){a.fired=true;fireMatchKick(a)}if(a.kick>(a.kind==='pass'?.14:.10)+.32)a.kick=-1;}
   if(!human&&a.kick<0&&!a.air&&a.stun<=0){const rival=matchContestOpponent(a);if(rival&&a.rig.g.position.distanceTo(rival.rig.g.position)<1.6){const desired=Math.atan2(rival.rig.g.position.x-a.rig.g.position.x,rival.rig.g.position.z-a.rig.g.position.z),turn=Math.atan2(Math.sin(desired-a.angle),Math.cos(desired-a.angle));a.angle+=Math.max(-dt*4,Math.min(dt*4,turn));}}
@@ -5519,7 +5529,7 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
     }
    }
   }
-  a.rig.g.rotation.y=a.angle;if(!a.air&&!a.interruptedAir)a.rig.g.position.y=groundY;
+  if(a.goalkeeper)a.angle=0;a.rig.g.rotation.y=a.angle;if(!a.air&&!a.interruptedAir&&!a.goalkeeper)a.rig.g.position.y=groundY;
   a.visualPoseNeeded=animateMatchActor(a)||defensiveBaseHeld(a);
   if(a.visualPoseNeeded){
   window.NetTestAvatar.pose(a.rig,a.time,movement.lengthSq()>.01,fast,a.kick,a.chest,match.owner===a);
