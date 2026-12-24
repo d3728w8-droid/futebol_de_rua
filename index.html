@@ -4645,7 +4645,7 @@ function markingHeld(a){
 }
 function defensiveBaseHeld(a,now=performance.now()){
  const computerBase=!!(match?.cpuMatch&&!isHumanActor(a)&&a.aiBaseUntil>now);
- return (markingHeld(a)||computerBase)&&now>=a.markFrom&&a.stun<=0&&!a.air&&!a.interruptedAir&&a.kick<0&&a.combo<0&&a.chest<0&&!a.juggle;
+ return !a.bodyTackle&&(markingHeld(a)||computerBase)&&now>=a.markFrom&&a.stun<=0&&!a.air&&!a.interruptedAir&&a.kick<0&&a.combo<0&&a.chest<0&&!a.juggle;
 }
 // O agachamento conserva a pose atual e, ao acertar o portador,
 // apenas solta a bola para uma disputa: nunca transfere a posse ao defensor.
@@ -4732,7 +4732,7 @@ function matchKeyDown(e){
  if(!action)return;
  const {actor:a,kind}=action;
  if(a.hp===0)return;
- if(kind!=='pass'&&defensiveBaseHeld(a))return;
+ if(kind!=='pass'&&defensiveBaseHeld(a)&&!(kind==='combat'&&match.cpuMatch&&!match.training&&!match.kingNet&&!match.online&&match.owner!==a&&(keys.ShiftLeft||keys.ShiftRight)))return;
  if(kind==='combat'){
   // No 1x1 contra Rafa, R1 + quadrado executa o carrinho.
   if(match.cpuMatch&&!match.training&&!match.kingNet&&!match.online&&match.owner!==a&&(keys.ShiftLeft||keys.ShiftRight)){
@@ -4758,13 +4758,13 @@ function matchKeyDown(e){
    match[combatPressSlot(a)]=null;
    return;
   }
-  a.markCode=e.code;a.markFrom=0;a.bodyTackle=null;a.step=-1;
+  cancelMatchBodyTackle(a);a.markCode=e.code;a.markFrom=0;a.step=-1;
   const markDx=football.position.x-a.rig.g.position.x,markDz=football.position.z-a.rig.g.position.z;
   a.markAngle=markDx*markDx+markDz*markDz>.0004?Math.atan2(markDx,markDz)+Math.PI/2:a.angle;
   match[combatPressSlot(a)]=null;
   return;
  }
- stopMatchPull(a);a.bodyTackle=null;a.step=-1;cancelMatchCombo(a);
+ stopMatchPull(a);cancelMatchBodyTackle(a);a.step=-1;cancelMatchCombo(a);
  if(a.air||a.stun>0||a.chest>=0||a.kick>=0)return;
  if(kind==='pass')beginMatchPassInput(a,e.code,e.defend);else beginMatchCharge(a,kind,e.code);
 }
@@ -5128,11 +5128,17 @@ function applyMatchFightHit(victim,attacker,amount,disarm=false){
  }
  return false;
 }
+function cancelMatchBodyTackle(a){
+ if(!a?.bodyTackle)return;
+ a.bodyTackle=null;a.rig.g.rotation.set(0,a.angle,0);a.rig.pel.position.y=.93;a.rig.pel.rotation.x=0;
+}
 function startMatchBodyTackle(a,manual,ai=false,target=null){
  if((!manual&&!ai)||match.owner===a||a.stun>0||a.air||a.chest>=0||a.kick>=0)return false;
  if(a.bodyTackle)return false;
  if(a.steal>0)return false;
- cancelMatchCombo(a);clearMatchCharge(a);a.step=-1;a.steal=manual?.68:.58;
+ cancelMatchCombo(a);clearMatchCharge(a);a.step=-1;
+ a.markCode=null;a.markFrom=0;a.markAngle=null;cancelMatchBodyTackle(a);
+ a.turnAnim=null;a.steal=manual?.68:.58;
  a.bodyTackle={clock:0,hit:false,manual,target};return true;
 }
 function updateMatchBodyTackle(a,dt){
