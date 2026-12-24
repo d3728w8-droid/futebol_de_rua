@@ -6661,7 +6661,7 @@ function beginOnlineMatch(session,light){
  session.history=[];session.clockOffset=Infinity;session.renderStamp=NaN;session.renderAt=NaN;session.refreshAt=-Infinity;session.renderDelay=80;session.sample={};session.rootVelocity=new T.Vector3();session.accumulator=0;
  $('onlineLobby').close();
  daylight(light);
- try{startMatch(session.size,false,true,false,0,session,session.mode==='kingnet');}
+ try{startMatch(session.size,false,true,false,0,session,session.mode==='kingnet');setTrainingOrangeFloor(true);setLocalCourtExpanded(true);}
  catch(error){session.initializing=false;console.error('Falha ao preparar a partida',error);onlineExit(session,'Não foi possível preparar os gráficos da partida. Reabra o jogo e tente novamente.');return false;}
  session.nodes=match.actors.map(onlineNodes);
  const readyAt=performance.now();session.initializing=false;session.simAt=readyAt;session.maintenanceAt=readyAt;
