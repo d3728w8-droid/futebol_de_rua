@@ -4356,6 +4356,9 @@ function checkComputerGoal(previous,current){
 }
 function checkDuelGoal(previous,current){
  if(match?.kingNet)return false;
+ // No futsal online, a preparação de 30 segundos não conta gols.
+ // A validação só é liberada quando o relógio oficial dos 5 minutos começa.
+ if(match?.online?.mode==='futsal'&&(!match.online.warmupEndsAt||performance.now()<match.online.warmupEndsAt))return false;
  const rules=match?.duelRules;
  if(!rules||match.online?.size===3||rules.pause>0||rules.winner!=null||match.owner)return false;
  for(const side of [-1,1]){
