@@ -4735,7 +4735,7 @@ function matchKeyDown(e){
  if(kind!=='pass'&&defensiveBaseHeld(a))return;
  if(kind==='combat'){
   // No 1x1 contra Rafa, R1 + quadrado executa o carrinho.
-  if(match.cpuMatch&&!match.training&&!match.kingNet&&!match.online&&(keys.ShiftLeft||keys.ShiftRight)){
+  if(match.cpuMatch&&!match.training&&!match.kingNet&&!match.online&&match.owner!==a&&(keys.ShiftLeft||keys.ShiftRight)){
    startMatchBodyTackle(a,true);return;
   }
   if(match.owner===a){
@@ -5129,7 +5129,7 @@ function applyMatchFightHit(victim,attacker,amount,disarm=false){
  return false;
 }
 function startMatchBodyTackle(a,manual,ai=false,target=null){
- if((!manual&&!ai)||a.stun>0||a.air||a.chest>=0||a.kick>=0)return false;
+ if((!manual&&!ai)||match.owner===a||a.stun>0||a.air||a.chest>=0||a.kick>=0)return false;
  if(a.bodyTackle)return false;
  if(a.steal>0)return false;
  cancelMatchCombo(a);clearMatchCharge(a);a.step=-1;a.steal=manual?.68:.58;
@@ -5145,7 +5145,7 @@ function updateMatchBodyTackle(a,dt){
  }
  const drop=T.MathUtils.smoothstep(t.clock,0,.13)*(1-T.MathUtils.smoothstep(t.clock,.62,.88));
  // Carrinho baixo: o corpo quase deitado e as duas pernas esticadas para a frente.
- rig.g.rotation.x=1.22*drop;
+ rig.g.rotation.set(0,a.angle,0);rig.g.rotateX(1.22*drop);
  rig.th[0].rotation.x=0;rig.th[1].rotation.x=0;
  rig.kn[0].rotation.x=0;rig.kn[1].rotation.x=0;
  rig.pel.position.y=.93;
@@ -5169,7 +5169,7 @@ function updateMatchBodyTackle(a,dt){
    }
   }
  }
- if(t.clock>=.88){rig.g.rotation.x=0;rig.pel.position.y=.93;rig.pel.rotation.x=0;a.bodyTackle=null;}
+ if(t.clock>=.88){rig.g.rotation.set(0,a.angle,0);rig.pel.position.y=.93;rig.pel.rotation.x=0;a.bodyTackle=null;}
 }
 function findMatchStrikeTarget(a,step){
  const result=a.scratch.strike,human=isHumanActor(a),reach=step.reach+(human?.12:0),cone=human?.60:.68;
