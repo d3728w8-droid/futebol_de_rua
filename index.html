@@ -5556,7 +5556,9 @@ let punchCount=0;const punchAims=match.punchAims;updateMatchPull(dt);updateHeldM
   }
   if(a.goalkeeper)a.angle=0;a.rig.g.rotation.y=a.angle;if(!a.air&&!a.interruptedAir&&!a.goalkeeper)a.rig.g.position.y=groundY;
   a.visualPoseNeeded=animateMatchActor(a)||defensiveBaseHeld(a);
-  if(a.visualPoseNeeded){
+  // Durante lambreta, bicicleta ou outra ação aérea, a animação própria controla o rig.
+  // A pose locomotora não deve sobrescrever a pose aérea no mesmo frame.
+  if(a.visualPoseNeeded&&!a.air){
   window.NetTestAvatar.pose(a.rig,a.time,movement.lengthSq()>.01,fast,a.kick,a.chest,match.owner===a);
   if(a.turnAnim&&movement.lengthSq()>.01&&a.kick<0&&a.combo<0&&a.chest<0&&!a.air&&!a.bodyTackle&&!(a.step>=0))window.NetTestAvatar.turn(a.rig,a.time,a.turnAnim.clock,a.turnAnim.mode,a.turnAnim.sign,match.owner===a);
   a.rig.g.userData.chargePrepared=false;
