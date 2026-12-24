@@ -472,10 +472,6 @@
    <button id="uniformBack" type="button" class="appearanceBack">VOLTAR</button>
   </div>
   <div id="lobbyLocalMenu" role="group" aria-label="Modos locais" hidden>
-   <div id="lobbyLocalMaps" role="group" aria-label="Escolher mapa">
-    <button id="lobbyMapOne" type="button" aria-pressed="true">MAPA 1</button>
-    <button id="lobbyMapTwo" type="button" aria-pressed="false">MAPA 2</button>
-   </div>
    <button id="lobbyTrain" type="button">Treino livre</button>
    <button id="lobbyCpu" type="button">1×1 contra o Rafa</button>
    <button id="lobbyKingNet" type="button">REI DA REDE</button>
@@ -7426,44 +7422,8 @@ function setupCourtPreview(){
  const rafaDifficulty=$('rafaDifficulty');
  const buttons=['courtDay','courtSunset','courtNight'].map($);
  const playLocal=$('lobbyPlay'),localMenu=$('lobbyLocalMenu');
- const mapOne=$('lobbyMapOne'),mapTwo=$('lobbyMapTwo');
- try{selectedLocalMap=localStorage.getItem('street.localMap')==='map2'?'map2':'map1';}catch{selectedLocalMap='map1';}
- function chooseLocalMap(map){selectedLocalMap=map;try{localStorage.setItem('street.localMap',map);}catch{}mapOne.setAttribute('aria-pressed',String(map==='map1'));mapTwo.setAttribute('aria-pressed',String(map==='map2'));}
- function enterMapTwo(){
-  chooseLocalMap('map2');
-  localMap2Visibility=new Map(world.children.filter(node=>node!==localMap2Root).map(node=>[node,node.visible]));
-  for(const node of world.children)if(node!==localMap2Root)node.visible=false;
-  localMap2Root.visible=true;localMap2Active=true;
-  closeVisualMenus();localMenu.hidden=true;playLocal.setAttribute('aria-expanded','false');preview.hidden=true;
-  free=false;target.set(0,0,0);yaw=.66;pitch=.69;distance=43;
-  if(!mapTwoCameraButton){
-   mapTwoCameraButton=document.createElement('button');mapTwoCameraButton.type='button';
-   mapTwoCameraButton.textContent='Câmera livre';mapTwoCameraButton.id='mapTwoCameraFree';
-   mapTwoCameraButton.style.cssText='position:fixed;z-index:60;top:16px;right:16px;padding:11px 16px;border-radius:10px;background:#182825e8;border:1px solid #ffffff55;color:#fff;font:600 13px system-ui;cursor:pointer';
-   document.body.appendChild(mapTwoCameraButton);
-   mapTwoCameraButton.onclick=()=>{
-    free=!free;mapTwoCameraButton.classList.toggle('selected',free);
-    mapTwoCameraButton.style.background=free?'#d9bc78':'#182825e8';
-    mapTwoCameraButton.style.color=free?'#202a28':'#fff';
-    if(free)camera.position.set(Math.sin(yaw)*Math.cos(pitch)*distance,target.y+Math.sin(pitch)*distance,Math.cos(yaw)*Math.cos(pitch)*distance);
-   };
-  }
-  mapTwoCameraButton.hidden=false;mapTwoCameraButton.classList.remove('selected');
-  mapTwoCameraButton.style.background='#182825e8';mapTwoCameraButton.style.color='#fff';
- }
- function exitMapTwo(){
-  if(!localMap2Active)return;
-  localMap2Root.visible=false;
-  for(const [node,visible] of localMap2Visibility||[])if(node.parent===world)node.visible=visible;
-  localMap2Visibility=null;localMap2Active=false;free=false;
-  if(mapTwoCameraButton)mapTwoCameraButton.hidden=true;
-  preview.hidden=false;localMenu.hidden=false;playLocal.setAttribute('aria-expanded','true');
-  target.set(0,0,0);yaw=.66;pitch=.69;distance=33;
- }
- document.addEventListener('keydown',event=>{if(localMap2Active&&event.code==='Escape'){event.preventDefault();exitMapTwo();}});
- mapOne.onclick=()=>chooseLocalMap('map1');
- mapTwo.onclick=enterMapTwo;
- chooseLocalMap(selectedLocalMap);
+ selectedLocalMap='map1';
+ try{localStorage.setItem('street.localMap','map1');}catch{}
  const visualButton=$('lobbyVisual'),visualMenu=$('lobbyVisualMenu');
  const appearanceMenu=$('lobbyAppearanceMenu');
  const uniformMenu=$('lobbyUniformMenu');
