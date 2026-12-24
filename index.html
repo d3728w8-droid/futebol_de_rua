@@ -4887,7 +4887,7 @@ function planKingNetAICarry(a){
 }
 function planAICarry(a){
  if(match.kingNet&&a.team===1)return planKingNetAICarry(a);
- const p=a.rig.g.position,goal=a.team?13:-13,forward=a.team?1:-1;
+ const p=a.rig.g.position,halfWidth=matchCourtHalfWidth(),halfLength=matchCourtHalfLength(),courtScale=halfWidth/4.2,goal=a.team?halfLength-1.95:-(halfLength-1.95),forward=a.team?1:-1;
  const nearest=match.actors.filter(b=>b.team!==a.team&&b.hp>0).sort((b,c)=>b.rig.g.position.distanceToSquared(p)-c.rig.g.position.distanceToSquared(p))[0];
  const pressure=nearest?nearest.rig.g.position.distanceTo(p):10,distance=Math.abs(goal-p.z);
  const rules=match.duelRules,deficit=match.cpuMatch&&rules?rules.score[0]-rules.score[1]:0;
@@ -4900,15 +4900,15 @@ function planAICarry(a){
   const roll=Math.random(),special=!easy&&a.time>=(a.specialReady||0);
   if(!easy&&special&&distance>3.5&&roll<.42*(hard?1.18:1)*urgency&&tryAIRainbow(a,nearest))return null;
   if(special&&distance<11&&distance>2.8&&pressure>1.45&&roll<.18*urgency)startAIFootballPlay(a,'lift');
-  else if(special&&distance>2.8&&pressure<2.8&&Math.abs(p.x)<3.25&&roll<.34*urgency)startAIFootballPlay(a,'wall');
+  else if(special&&distance>2.8&&pressure<2.8&&Math.abs(p.x)<3.25*courtScale&&roll<.34*urgency)startAIFootballPlay(a,'wall');
   else if(special&&distance>2.8&&distance<11&&pressure<3.0&&roll<.52*urgency)startAIFootballPlay(a,'cover');
   const shotRange=easy?5.0:hard?8.8:6.6;
   const shotChance=easy?.48:hard?.88:.66;
-  if(distance<shotRange&&Math.abs(p.x)<(hard?3.25:easy?2.35:2.7)&&pressure>(easy?.95:.85)&&Math.random()<shotChance)startMatchKick(a,'shot',.035+Math.random()*.12);
+  if(distance<shotRange&&Math.abs(p.x)<(hard?3.25:easy?2.35:2.7)*courtScale&&pressure>(easy?.95:.85)&&Math.random()<shotChance)startMatchKick(a,'shot',.035+Math.random()*.12);
   else if(!easy&&nearest&&pressure<1.8&&special&&a.stepCooldown<=0&&Math.random()<(hard?.72:.48))startMatchStepover(a);
   const challenged=nearest&&pressure<2.9&&(nearest.rig.g.position.z-p.z)*forward>-.6;
   const stride=challenged?1.65:.9,advance=(challenged&&pressure<1.05?.55:challenged?1.65:3.15)*urgency;
-  const z=T.MathUtils.clamp(p.z+forward*advance,-11.7,11.7),lane=side=>T.MathUtils.clamp(p.x+side*stride,-3.2,3.2);
+  const z=T.MathUtils.clamp(p.z+forward*advance,-halfLength+2.0,halfLength-2.0),lane=side=>T.MathUtils.clamp(p.x+side*stride,-halfWidth+1.0,halfWidth-1.0);
   const score=x=>challenged?Math.hypot(x-nearest.rig.g.position.x,z-nearest.rig.g.position.z)-Math.abs(x)*.28:-Math.abs(x);
   const left=lane(-1),right=lane(1);a.carryTarget=a.scratch.carry.set(score(left)>score(right)?left:right,groundY,z);
  }
