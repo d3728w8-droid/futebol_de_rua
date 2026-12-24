@@ -3658,11 +3658,17 @@ daylight('night');
   localMap2Root.add(copy);
  }
 }
+// Retira do Mapa 2 os carros estacionados e as grades/cercas da quadra.
+for(const root of [...localMap2Root.children]){
+ const remove=[];
+ root.traverse(node=>{if(node.name==='Carros_Estacionados'||node.name==='Cercamento_Dinamico_Quadra')remove.push(node);});
+ for(const node of remove)node.parent?.remove(node);
+}
 // O Mapa 2 passa a ser um estádio independente; o cenário original permanece no Mapa 1.
 // Mantém a cidade clonada no Mapa 2 e instala o estádio em escala de bairro no centro.
 localMap2Root.name='Mapa_2_Cidade_com_Estadio';
 {
- const stadium=new T.Group();stadium.name='Estadio_Mapa_2';stadium.scale.setScalar(.24);localMap2Root.add(stadium);
+ const stadium=new T.Group();stadium.name='Estadio_Mapa_2';stadium.scale.setScalar(.32);localMap2Root.add(stadium);
  const mat=(color,roughness=.85,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
  const grass=mat(0x287a3c),grassDark=mat(0x216b34),white=mat(0xf4f2e9),concrete=mat(0x777f83),dark=mat(0x26343a),roof=mat(0x34434a,.68,.25),seatA=mat(0x174d86),seatB=mat(0xe5e8eb),seatC=mat(0xc63b32),lamp=mat(0x59636a,.55,.35),glow=mat(0xffedc2,.35);
  const addBox=(name,x,y,z,w,h,d,material,group=stadium)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),material);m.name=name;m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;group.add(m);return m;};
