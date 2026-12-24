@@ -3382,7 +3382,7 @@ let match=null;const matchCache=[];let streetFenceRoot=null;const plazaPoles=[];
 const trainingOrangeFloor=[];const trainingOrangeMaterial=new T.MeshStandardMaterial({map:courtTiles,roughness:.96});
 function registerTrainingOrangeFloor(mesh){if(mesh&&!trainingOrangeFloor.some(item=>item.mesh===mesh))trainingOrangeFloor.push({mesh,original:mesh.material});return mesh}
 function setTrainingOrangeFloor(enabled){for(const item of trainingOrangeFloor)item.mesh.material=enabled?trainingOrangeMaterial:item.original;world.traverse(node=>{if(node.name==='Poste_da_Quadra')node.visible=!enabled;});for(const pole of plazaPoles){pole.visible=!enabled;if(enabled&&pole.parent) pole.parent.remove(pole);else if(!enabled&&!pole.parent)world.add(pole);}}
-function expandedLocalCourt(){return !!match&&!match.online&&!match.training;}
+function expandedLocalCourt(){return !!match&&!match.online;}
 function matchCourtHalfWidth(){return expandedLocalCourt()?8.55:4.2;}
 function matchCourtHalfLength(){return expandedLocalCourt()?17.45:14.95;}
 function setLocalCourtExpanded(enabled){const active=!!enabled;const training=!!match?.training;const expandFence=active||training;const hidePoles=active||training;if(streetFenceRoot)streetFenceRoot.scale.set(expandFence?2:1,1,expandFence?1.17:1);if(plazaAsphalt)plazaAsphalt.scale.x=active?1.35:1;if(halfwayLine)halfwayLine.scale.x=active?2:1;for(const pole of plazaPoles)pole.visible=!hidePoles;}
@@ -4946,8 +4946,8 @@ function updateMatchRainbow(a,dt){
  a.rig.g.updateMatrixWorld(true);
  if(!state.hit&&match.owner===a){
   football.position.copy(state.ball).applyQuaternion(state.yaw).add(origin);
-  football.position.x=T.MathUtils.clamp(football.position.x,-4.20+ballRadius,4.20-ballRadius);
-  football.position.z=T.MathUtils.clamp(football.position.z,-14.95+ballRadius,14.95-ballRadius);
+  football.position.x=T.MathUtils.clamp(football.position.x,-matchCourtHalfWidth()+ballRadius,matchCourtHalfWidth()-ballRadius);
+  football.position.z=T.MathUtils.clamp(football.position.z,-matchCourtHalfLength()+ballRadius,matchCourtHalfLength()-ballRadius);
   ballVelocity.set(0,0,0);
   football.rotateOnWorldAxis(new T.Vector3(1,0,0).applyQuaternion(state.yaw),state.roll-(state.previousRoll??0));
   state.previousRoll=state.roll;
