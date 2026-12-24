@@ -3316,6 +3316,7 @@ function releasePad(){
    if(match&&match===padMatch)matchKeyUp({code,cancelled:true});
   }
  }
+ if(keys.ShiftRight){keys.ShiftRight=false;if(match&&match===padMatch)matchKeyUp({code:'ShiftRight',cancelled:true});}
  padMove.set(0,0);padMask=0;padReady=false;
 }
 function pollPad(){
@@ -3345,6 +3346,8 @@ function pollPad(){
  let mask=0;
  for(let i=0;i<padCodes.length;i++)if(pad.buttons[i]?.pressed)mask|=1<<i;
  if(!padReady){if(mask)return;padReady=true;}
+ const sprintHeld=!!pad.buttons[5]?.pressed;
+ if(sprintHeld!==!!keys.ShiftRight){keys.ShiftRight=sprintHeld;const event={code:'ShiftRight',preventDefault(){}};if(sprintHeld)matchKeyDown(event);else matchKeyUp(event);}
  const dx=Number(!!pad.buttons[15]?.pressed)-Number(!!pad.buttons[14]?.pressed);
  const dy=Number(!!pad.buttons[13]?.pressed)-Number(!!pad.buttons[12]?.pressed);
  padMove.set(dx||dy?dx:pad.axes[0]||0,dx||dy?dy:pad.axes[1]||0);
@@ -4731,6 +4734,10 @@ function matchKeyDown(e){
  if(a.hp===0)return;
  if(kind!=='pass'&&defensiveBaseHeld(a))return;
  if(kind==='combat'){
+  // No 1x1 contra Rafa, R1 + quadrado executa o carrinho.
+  if(match.cpuMatch&&!match.training&&!match.kingNet&&!match.online&&(keys.ShiftLeft||keys.ShiftRight)){
+   startMatchBodyTackle(a,true);return;
+  }
   if(match.owner===a){
    match[combatPressSlot(a)]={actor:a,code:e.code,rainbowAt:a.time+.35,startedAt:a.time};
    return;
