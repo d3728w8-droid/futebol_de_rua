@@ -7429,7 +7429,7 @@ function setupCourtPreview(){
   for(const node of world.children)if(node!==localMap2Root)node.visible=false;
   localMap2Root.visible=true;localMap2Active=true;
   closeVisualMenus();localMenu.hidden=true;playLocal.setAttribute('aria-expanded','false');preview.hidden=true;
-  free=false;target.set(0,0,0);yaw=.48;pitch=.72;distance=30;
+  free=false;target.set(0,7,0);yaw=.48;pitch=.58;distance=105;
   if(!mapTwoCameraButton){
    mapTwoCameraButton=document.createElement('button');mapTwoCameraButton.type='button';
    mapTwoCameraButton.textContent='Câmera livre';mapTwoCameraButton.id='mapTwoCameraFree';
