@@ -5397,6 +5397,21 @@ function updateComputerMatchClock(dt){
  if(seconds===0){rules.winner=rules.score[0]===rules.score[1]?2:rules.score[1]>rules.score[0]?1:0;rules.pause=0;paintDuelScore();}
 }
 
+function animateTrainingGoalkeeper(a){
+ const rig=a.rig,now=a.time,dive=Math.max(0,Math.min(1,(a.goalkeeperDive||0)/.62));
+ const active=dive>.02;
+ // Postura de goleiro: joelhos flexionados e braços preparados; no mergulho,
+ // o tronco acompanha o movimento e as mãos sobem em direção à bola.
+ if(window.NetTestAvatar?.crowdPose)window.NetTestAvatar.crowdPose(rig,now,active,active?1:0);
+ const phase=active?Math.sin((1-dive)*Math.PI):0;
+ rig.pel.rotation.z=(rig.pel.rotation.z||0)+phase*.22;
+ rig.pel.position.y=.93-phase*.10;
+ if(rig.body){
+  rig.body.rotation.z=phase*(a.goalkeeperDiveSide||1)*.72;
+  rig.body.rotation.x=-.10-phase*.16;
+ }
+ if(rig.g)rig.g.rotation.z=phase*(a.goalkeeperDiveSide||1)*.10;
+}
 function trainingGoalkeeperTarget(a,dt){
  const p=a.rig.g.position,goalZ=-15.8,keeperZ=-14.75;
  a.goalkeeperDive=Math.max(0,(a.goalkeeperDive||0)-dt);
@@ -5410,7 +5425,7 @@ function trainingGoalkeeperTarget(a,dt){
  const dx=targetX-p.x;
  // Rafa reage a qualquer chute que venha na direção da sua baliza, não apenas aos mais próximos.
  const threat=incoming&&football.position.y<3.35&&Math.abs(football.position.x)<goalSpec.w+.65;
- if(threat&&Math.abs(dx)>.22&&a.goalkeeperDive<=0&&Math.abs(dx)<2.8&&football.position.y<3.0)a.goalkeeperDive=.62;
+ if(threat&&Math.abs(dx)>.22&&a.goalkeeperDive<=0&&Math.abs(dx)<2.8&&football.position.y<3.0){a.goalkeeperDive=.62;a.goalkeeperDiveSide=Math.sign(dx)||1;}
  // Defesa de alcance: mãos e mergulho cobrem bolas altas e os dois cantos da baliza.
  const inGoalMouth=Math.abs(football.position.x)<goalSpec.w+.22&&football.position.y<goalSpec.h+.55&&football.position.y>groundY+ballRadius-.18;
  const closeToKeeper=Math.abs(football.position.z-keeperZ)<1.55&&Math.abs(football.position.x-p.x)<1.28;
@@ -5421,7 +5436,7 @@ function trainingGoalkeeperTarget(a,dt){
   football.position.y=Math.max(groundY+ballRadius,Math.min(football.position.y,groundY+2.55));
   ballVelocity.set(side*(1.8+Math.abs(ballVelocity.x)*.35),1.65,3.6);
   ballSpin.set(0,0,0);match.owner=null;match.pickupDelay=.22;
-  a.goalkeeperDive=.62;playGameplaySound('touch',football.position,.95);
+  a.goalkeeperDive=.62;a.goalkeeperDiveSide=side;playGameplaySound('touch',football.position,.95);
  }
  // Se a bola já entrou na rede, Rafa vai buscá-la e devolve para a quadra.
  if(football.position.z<goalZ+.12&&Math.abs(football.position.x)<goalSpec.w+.45&&football.position.y<goalSpec.h+.45){
