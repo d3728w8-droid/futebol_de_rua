@@ -5149,18 +5149,21 @@ function updateMatchBodyTackle(a,dt){
   const forward=a.scratch.step.set(Math.sin(a.angle),0,Math.cos(a.angle));
   matchMove(a,forward.multiplyScalar(dt*4.0*slide));
  }
- const impulse=T.MathUtils.smoothstep(t.clock,0,.06)*(1-T.MathUtils.smoothstep(t.clock,.16,.32));
- const slidePose=T.MathUtils.smoothstep(t.clock,.14,.32)*(1-T.MathUtils.smoothstep(t.clock,.62,.88));
- // Fase 1: impulso para iniciar o carrinho; fase 2: deslizamento rente ao chão.
- const bodyTilt=.78*impulse+1.22*slidePose;
+ const preparation=T.MathUtils.smoothstep(t.clock,0,.025)*(1-T.MathUtils.smoothstep(t.clock,.07,.15));
+ const impulse=T.MathUtils.smoothstep(t.clock,.07,.15)*(1-T.MathUtils.smoothstep(t.clock,.19,.29));
+ const slidePose=T.MathUtils.smoothstep(t.clock,.20,.31)*(1-T.MathUtils.smoothstep(t.clock,.61,.73));
+ const recovery=T.MathUtils.smoothstep(t.clock,.61,.74)*(1-T.MathUtils.smoothstep(t.clock,.82,.88));
+ // Quatro fases contínuas: preparação, impulso, deslizamento e recuperação.
+ const bodyTilt=.28*preparation+.88*impulse+1.22*slidePose+.34*recovery;
  rig.g.rotation.set(0,a.angle,0);rig.g.rotateX(-bodyTilt);
- rig.th[0].rotation.x=(-.48*impulse-.34*slidePose);
- rig.th[1].rotation.x=(-.16*impulse+.08*slidePose);
- rig.kn[0].rotation.x=.28*impulse+.92*slidePose;
- rig.kn[1].rotation.x=.10*impulse+.08*slidePose;
- const armOpen=.58*impulse+.78*slidePose;
+ rig.th[0].rotation.x=-.12*preparation-.48*impulse-.34*slidePose-.18*recovery;
+ rig.th[1].rotation.x=.02*preparation-.16*impulse+.08*slidePose-.08*recovery;
+ rig.kn[0].rotation.x=.12*preparation+.28*impulse+.92*slidePose+.28*recovery;
+ rig.kn[1].rotation.x=.04*preparation+.10*impulse+.08*slidePose+.12*recovery;
+ const armOpen=.22*preparation+.58*impulse+.78*slidePose+.30*recovery;
  rig.sh[0].rotation.z+=rig.sgn*armOpen;rig.sh[1].rotation.z-=rig.sgn*armOpen;
- rig.el[0].rotation.x+=.10*impulse+.12*slidePose;rig.el[1].rotation.x+=.10*impulse+.12*slidePose;
+ const elbowBend=.04*preparation+.10*impulse+.12*slidePose+.06*recovery;
+ rig.el[0].rotation.x+=elbowBend;rig.el[1].rotation.x+=elbowBend;
  rig.pel.position.y=.93;
  if(!t.hit&&t.clock>=contact){
   t.hit=true;
