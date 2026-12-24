@@ -7433,6 +7433,8 @@ function openWarmup(){
   // Escala de vitrine: o personagem é o destaque do menu, não um atleta em campo.
   lobbyRig.g.scale.multiplyScalar(1.2);
  }
+ // Replica no cenário do lobby apenas a quadra do Treino Livre; o jogador fica na cena isolada.
+ setTrainingOrangeFloor(true);miniGoals("small");setLocalCourtExpanded(true);
  lobbyWarmup.add(lobbyRig.g);
  lobbyRig.g.visible=true;setRigGameplayDetail(lobbyRig,mobileGraphics);
  lobbyRig.g.position.copy(lobbyHome);lobbyAutoYaw=.91;lobbyRig.g.rotation.set(0,lobbyAutoYaw,0);
@@ -7442,6 +7444,7 @@ function openWarmup(){
 }
 function closeWarmup(){
  matchParkedCars.visible=true;
+ setTrainingOrangeFloor(false);setLocalCourtExpanded(false);miniGoals("large");
  if(!lobbyWarmup.parent)return;
  lobbyPreviewScene.remove(lobbyWarmup);
  if(lobbyRig){
