@@ -3380,12 +3380,12 @@ function daylight(value){courtLight=value;if(renderer)renderer.shadowMap.needsUp
  :(night?'#162c42':sunset?'#dab395':'#b9d5df'));scene.fog.color.copy(scene.background);sun.color.set(sunset?'#ffd2a0':'#fff3dd');sun.intensity=night?(mobileGraphics?.68:.12):sunset?2:1.65;sun.position.set(sunset?-18:20,sunset?15:34,-16);ambient.intensity=night?(mobileGraphics?.86:.45):(mobileGraphics?1.12:1.4);facadeMat.emissiveIntensity=night?.95:0;litHeadlights.emissiveIntensity=night?1.45:0;lamps.forEach(light=>{light.visible=night&&!mobileGraphics;light.intensity=night&&!mobileGraphics?light.userData.nightIntensity:0;light.userData.pool.visible=night&&mobileGraphics;light.userData.lens.emissiveIntensity=night?.65:0});updateSceneryLighting();document.querySelectorAll('[data-light]').forEach(b=>b.classList.toggle('selected',b.dataset.light===value))}
 let match=null;const matchCache=[];let streetFenceRoot=null;const plazaPoles=[];let plazaAsphalt=null,halfwayLine=null;
 const trainingOrangeFloor=[];const trainingOrangeMaterial=new T.MeshStandardMaterial({map:courtTiles,roughness:.96});
-function registerTrainingOrangeFloor(mesh){if(mesh)trainingOrangeFloor.push({mesh,original:mesh.material});return mesh}
-function setTrainingOrangeFloor(enabled){for(const item of trainingOrangeFloor)item.mesh.material=enabled?trainingOrangeMaterial:item.original;for(const pole of plazaPoles){if(enabled){if(pole.parent) pole.parent.remove(pole);}else if(!pole.parent)world.add(pole);pole.visible=true;}}
+function registerTrainingOrangeFloor(mesh){if(mesh&&!trainingOrangeFloor.some(item=>item.mesh===mesh))trainingOrangeFloor.push({mesh,original:mesh.material});return mesh}
+function setTrainingOrangeFloor(enabled){for(const item of trainingOrangeFloor)item.mesh.material=enabled?trainingOrangeMaterial:item.original;world.traverse(node=>{if(node.name==='Poste_da_Quadra')node.visible=!enabled;});for(const pole of plazaPoles){pole.visible=!enabled;if(enabled&&pole.parent) pole.parent.remove(pole);else if(!enabled&&!pole.parent)world.add(pole);}}
 function expandedLocalCourt(){return !!match&&!match.online&&!match.training;}
 function matchCourtHalfWidth(){return expandedLocalCourt()?8.55:4.2;}
 function matchCourtHalfLength(){return expandedLocalCourt()?17.45:14.95;}
-function setLocalCourtExpanded(enabled){const active=!!enabled;if(streetFenceRoot)streetFenceRoot.scale.set(active?2:1,1,active?1.17:1);if(plazaAsphalt)plazaAsphalt.scale.x=active?1.35:1;if(halfwayLine)halfwayLine.scale.x=active?2:1;for(const pole of plazaPoles)pole.visible=!active;}
+function setLocalCourtExpanded(enabled){const active=!!enabled;const hidePoles=active||!!match?.training;if(streetFenceRoot)streetFenceRoot.scale.set(active?2:1,1,active?1.17:1);if(plazaAsphalt)plazaAsphalt.scale.x=active?1.35:1;if(halfwayLine)halfwayLine.scale.x=active?2:1;for(const pole of plazaPoles)pole.visible=!hidePoles;}
 let crowdTime=0;const streetChildren=[],barAdults=[];
 let sun,ambient,fighters=[],combatBallOwner=null,combatPickup=0;
 try{renderer=globalThis.simulationOnly?globalThis.serverRenderer:new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});resizeGameCanvas();renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=!mobileGraphics;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;document.body.prepend(renderer.domElement);scene=new T.Scene();scene.background=new T.Color('#dab395');scene.fog=new T.Fog('#dab395',mobileGraphics?65:48,130);scene.add(world);camera=new T.PerspectiveCamera(48,innerWidth/innerHeight,mobileGraphics?.35:.1,200);ambient=new T.HemisphereLight(0xc7e2ee,0x81776a,1.55);scene.add(ambient);sun=new T.DirectionalLight(0xffd2a0,2.05);sun.position.set(-18,15,-16);sun.castShadow=true;sun.shadow.mapSize.set(mobileGraphics?1024:1536,mobileGraphics?1024:1536);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;sun.shadow.normalBias=.035;scene.add(sun);scene.add(sun.target);
@@ -3692,22 +3692,7 @@ localMap2Root.name='Mapa_2_Cidade_com_Estadio';
   bar(-3.66,1.22,0,.16,2.44,.16);bar(3.66,1.22,0,.16,2.44,.16);bar(0,2.44,0,7.48,.16,.16);
   const net=new T.Mesh(new T.BoxGeometry(7.25,2.35,2.2),new T.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.45}));net.position.set(0,1.18,sign*1.05);goal.add(net);stadium.add(goal);
  }
- // Arquibancadas laterais em vários níveis, com setores coloridos.
- for(const side of [-1,1]){
-  addBox('Estrutura_arquibancada_lateral_'+side,side*29,4,0,13,8,88,concrete);
-  for(let row=0;row<8;row++){
-   const x=side*(23.5+row*1.35),y=1.2+row*.92;
-   addBox('Fileira_de_assentos_'+side+'_'+row,x,y,0,1.25,.62,82,row%4===0?seatC:row%3===0?seatB:seatA);
-  }
-  addBox('Cobertura_lateral_'+side,side*28,13.2,0,15,1.0,94,roof);
-  addBox('Viga_cobertura_'+side,side*21,11.8,0,.65,3,88,dark);
- }
- // Arquibancadas atrás dos gols.
- for(const end of [-1,1]){
-  addBox('Estrutura_arquibancada_fundo_'+end,0,3,end*54,66,7,10,concrete);
-  for(let row=0;row<6;row++)addBox('Assentos_fundo_'+end+'_'+row,0,1.1+row*.9,end*(49+row*1.5),62,.62,1.25,row%3===0?seatC:seatA);
-  addBox('Cobertura_fundo_'+end,0,10,end*56,70,.9,13,roof);
- }
+ // Arquibancadas removidas do estádio do Mapa 2.
  // Torres de refletores nos quatro cantos.
  for(const x of [-38,38])for(const z of [-48,48]){
   addBox('Torre_de_refletor',x,12,z,.8,24,.8,lamp);
