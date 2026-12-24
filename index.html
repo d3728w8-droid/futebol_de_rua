@@ -1950,8 +1950,8 @@ window.NetTestAvatar={rainbowContact,prepareRainbow,rainbow:applyRainbow,gaze:ap
  resetPoseScratch(m);if(!adjustment)adjustment=poseV(m);
  const smooth=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)},pose=bicyclePose(time),contactTilt=1.46*smooth((1.04-.48)/.72);
  let spin=1.46*smooth((time-.48)/.72);
- if(time>1.04){const u=Math.max(0,Math.min(1,(time-1.04)/1.01)),u2=u*u,u3=u2*u,startSpeed=1.46*6*((1.04-.48)/.72)*(1-(1.04-.48)/.72)/.72;
-  spin=(2*u3-3*u2+1)*contactTilt+(u3-2*u2+u)*1.01*startSpeed+(-2*u3+3*u2)*Math.PI*2;
+ if(time>1.04){const u=Math.max(0,Math.min(1,(time-1.04)/1.01));
+  spin=contactTilt+(Math.PI*2-contactTilt)*u;
  }
  setT(m,pose);damp(m,1,1);m.g.rotation.set(-m.fd*spin,angle,0,'YXZ');
  const pivot=poseV(m,0,.93*m.g.scale.y,0),rotated=poseV(m).copy(pivot).applyEuler(m.g.rotation),flight=Math.max(0,Math.min(1.53,time-.52));
