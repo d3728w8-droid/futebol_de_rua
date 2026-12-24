@@ -3573,9 +3573,8 @@ const centerPaint=new T.MeshStandardMaterial({color:mobileGraphics?0xe8e4d8:0xd7
 halfwayLine=new T.Mesh(new T.PlaneGeometry(8.4,mobileGraphics?.085:.035),centerPaint);halfwayLine.name='Linha_Meio_Quadra';halfwayLine.rotation.x=-Math.PI/2;halfwayLine.position.set(0,-.028,0);halfwayLine.receiveShadow=true;world.add(halfwayLine);
 const centerCircle=new T.Mesh(new T.RingGeometry(mobileGraphics?.415:.46,.49,64),centerPaint);centerCircle.name='Circulo_Centro_Quadra';centerCircle.rotation.x=-Math.PI/2;centerCircle.position.set(0,-.027,0);centerCircle.receiveShadow=true;world.add(centerCircle);
 const centerSpot=new T.Mesh(new T.CircleGeometry(.035,24),centerPaint);centerSpot.name='Ponto_Central_Quadra';centerSpot.rotation.x=-Math.PI/2;centerSpot.position.set(0,-.026,0);world.add(centerSpot);
-// Mapa 2: cópia isolada apenas do piso da quadra e das marcações centrais.
-localMap2Root=new T.Group();localMap2Root.name='Mapa_2_Quadra_Vazia';
-localMap2Root.add(plazaAsphalt.clone(),halfwayLine.clone(),centerCircle.clone(),centerSpot.clone());
+// A raiz do Mapa 2 recebe uma cópia independente de todo o cenário após a montagem.
+localMap2Root=new T.Group();localMap2Root.name='Mapa_2_Cidade_Independente';
 localMap2Root.visible=false;world.add(localMap2Root);
 
 
@@ -3642,6 +3641,22 @@ daylight('night');
  const shadowMap=texture(128,(x,s)=>{const g=x.createRadialGradient(s/2,s/2,2,s/2,s/2,s/2);g.addColorStop(0,'rgba(0,0,0,.9)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,s,s)});
  ballShadow=new T.Mesh(new T.PlaneGeometry(.70,.70),new T.MeshBasicMaterial({map:shadowMap,transparent:true,depthWrite:false,opacity:.4}));ballShadow.rotation.x=-Math.PI/2;world.add(ballShadow);
  world.remove(football);world.remove(ballShadow);ballPaused=true;ownsBall=false;mateOwns=false;fighters=[];initializeGameModes();optimizeStaticScenery();
+// Duplica a cidade inteira para que futuras alterações no Mapa 2 não atinjam o Mapa 1.
+{
+ const dynamicRoots=new Set([testPlayer?.g,teammate?.g,football,ballShadow,localMap2Root].filter(Boolean));
+ for(const source of [...world.children]){
+  if(dynamicRoots.has(source))continue;
+  const copy=source.clone(true);
+  copy.traverse(node=>{
+   if(node.isMesh){
+    if(node.geometry)node.geometry=node.geometry.clone();
+    if(Array.isArray(node.material))node.material=node.material.map(material=>material?.clone?.()??material);
+    else if(node.material)node.material=node.material.clone();
+   }
+  });
+  localMap2Root.add(copy);
+ }
+}
  document.querySelectorAll('[data-ball]').forEach(b=>b.onclick=()=>launchBall(b.dataset.ball));$('resetBall').onclick=resetBall;$('pauseBall').onclick=()=>{ballPaused=!ballPaused;$('pauseBall').textContent=ballPaused?'Continuar':'Pausar'};$('focusBall').onclick=()=>{free=false;target.copy(football.position);yaw=.55;pitch=.32;distance=5};
  const canvas=renderer.domElement;canvas.addEventListener('pointerdown',e=>{if(!match)return;drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag={x:e.clientX,y:e.clientY};if(!match||free)yaw-=dx*.005;pitch=Math.max(free?-1.1:.02,Math.min(1.35,pitch+dy*.004))});canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);canvas.addEventListener('wheel',e=>{e.preventDefault();if(!match||match.local)return;if(!free)match.cameraZoom=Math.max(-4,Math.min(12,(match.cameraZoom||0)+e.deltaY*.015));else distance=Math.max(4,Math.min(75,distance+e.deltaY*.025))},{passive:false});
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>preset(b.dataset.view));document.querySelectorAll('[data-light]').forEach(b=>b.onclick=()=>daylight(b.dataset.light));$('free').onclick=()=>{if(!free){play=false;free=true;pitch=.02;$('free').classList.add('selected')}else preset('overview')};addEventListener('keydown',e=>{if($('keyboardGuide').open||$('onlineLobby').open||e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;keys[e.code]=true;if(match){matchKeyDown(e);return;}if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()});addEventListener('keyup',e=>{if($('keyboardGuide').open||$('onlineLobby').open||e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;keys[e.code]=false;if(match)matchKeyUp(e)});addEventListener('blur',()=>{
