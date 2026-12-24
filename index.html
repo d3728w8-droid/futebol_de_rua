@@ -3974,12 +3974,34 @@ function updatePlayerHealthBar(a){
 function matchKnockdownDuration(tackle=false){return tackle?2:5;}
 function poseMatchKnockdown(a){
  const rig=a.rig,duration=matchKnockdownDuration(),t=duration-a.stun;
- const fall=T.MathUtils.smoothstep(t,0,a.tackleKnockdown?.10:.55);
- const rise=T.MathUtils.smoothstep(t,a.tackleKnockdown?duration-.35:3.65,duration);
- // The player remains lying on the ground until the final recovery phase.
+ window.NetTestAvatar.pose(rig,a.time,false,false,-1,-1,false);
+ if(a.tackleKnockdown){
+  // Três fases: impacto e queda, permanência no chão, apoio dos braços e levantamento.
+  const impact=T.MathUtils.smoothstep(t,0,.22);
+  const grounded=T.MathUtils.smoothstep(t,.14,.36)*(1-T.MathUtils.smoothstep(t,1.48,2));
+  const recovery=T.MathUtils.smoothstep(t,1.48,2);
+  const tilt=1.48*impact*(1-recovery);
+  rig.pel.rotation.z=tilt;
+  rig.pel.position.y=.93*Math.cos(tilt)+.20*Math.sin(tilt);
+  rig.tor.rotation.x+=.12*grounded-.42*recovery;
+  rig.th[0].rotation.x+=rig.sgn*(.20*grounded-.10*recovery);
+  rig.kn[0].rotation.x-=rig.sgn*.32*grounded;
+  rig.th[1].rotation.x+=rig.sgn*(.20*grounded-.10*recovery);
+  rig.kn[1].rotation.x-=rig.sgn*.32*grounded;
+  const brace=.68*impact*(1-T.MathUtils.smoothstep(t,.22,.42));
+  const push=.62*recovery;
+  rig.sh[0].rotation.x+=rig.sgn*(brace+push);
+  rig.sh[1].rotation.x-=rig.sgn*(brace+push);
+  rig.el[0].rotation.x+=rig.sgn*(.92*brace+.24*push);
+  rig.el[1].rotation.x-=rig.sgn*(.92*brace+.24*push);
+  rig.sh[0].rotation.z-=.20*grounded;
+  rig.sh[1].rotation.z+=.20*grounded;
+  return;
+ }
+ const fall=T.MathUtils.smoothstep(t,0,.55);
+ const rise=T.MathUtils.smoothstep(t,3.65,duration);
  const lying=fall*(1-rise),tilt=1.48*lying;
  const brace=fall*(1-T.MathUtils.smoothstep(t,.62,1.02));
- window.NetTestAvatar.pose(rig,a.time,false,false,-1,-1,false);
  rig.pel.rotation.z=tilt;
  rig.pel.position.y=.93*Math.cos(tilt)+.20*Math.sin(tilt);
  rig.tor.rotation.x+=.12*lying;
