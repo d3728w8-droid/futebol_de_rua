@@ -5398,19 +5398,10 @@ function updateComputerMatchClock(dt){
 }
 
 function animateTrainingGoalkeeper(a){
- const rig=a.rig,now=a.time,dive=Math.max(0,Math.min(1,(a.goalkeeperDive||0)/.62));
- const active=dive>.02;
- // Postura de goleiro: joelhos flexionados e braços preparados; no mergulho,
- // o tronco acompanha o movimento e as mãos sobem em direção à bola.
- if(window.NetTestAvatar?.crowdPose)window.NetTestAvatar.crowdPose(rig,now,active,active?1:0);
- const phase=active?Math.sin((1-dive)*Math.PI):0;
- rig.pel.rotation.z=(rig.pel.rotation.z||0)+phase*.22;
- rig.pel.position.y=.93-phase*.10;
- if(rig.body){
-  rig.body.rotation.z=phase*(a.goalkeeperDiveSide||1)*.72;
-  rig.body.rotation.x=-.10-phase*.16;
- }
- if(rig.g)rig.g.rotation.z=phase*(a.goalkeeperDiveSide||1)*.10;
+ const rig=a.rig,diving=(a.goalkeeperDive||0)>.08;
+ // Em repouso, braços em posição de espera; no salto, os dois braços
+ // sobem juntos para formar a defesa. Não giramos o corpo inteiro.
+ if(window.NetTestAvatar?.crowdPose)window.NetTestAvatar.crowdPose(rig,a.time,false,diving?0:2);
 }
 function trainingGoalkeeperTarget(a,dt){
  const p=a.rig.g.position,goalZ=-15.8,keeperZ=-14.75;
@@ -5428,13 +5419,11 @@ function trainingGoalkeeperTarget(a,dt){
  if(threat&&Math.abs(dx)>.22&&a.goalkeeperDive<=0&&Math.abs(dx)<2.8&&football.position.y<3.0){a.goalkeeperDive=.62;a.goalkeeperDiveSide=Math.sign(dx)||1;}
  // Defesa de alcance: mãos e mergulho cobrem bolas altas e os dois cantos da baliza.
  const inGoalMouth=Math.abs(football.position.x)<goalSpec.w+.22&&football.position.y<goalSpec.h+.55&&football.position.y>groundY+ballRadius-.18;
- const closeToKeeper=Math.abs(football.position.z-keeperZ)<1.55&&Math.abs(football.position.x-p.x)<1.28;
+ const closeToKeeper=Math.abs(football.position.z-keeperZ)<.58&&Math.abs(football.position.x-p.x)<.72&&football.position.y<goalSpec.h+.18;
  if(incoming&&inGoalMouth&&closeToKeeper){
   const side=Math.sign(football.position.x-p.x)||Math.sign(ballVelocity.x)||1;
-  football.position.z=keeperZ+.20;
-  football.position.x=T.MathUtils.clamp(football.position.x,-goalSpec.w+.15,goalSpec.w-.15);
-  football.position.y=Math.max(groundY+ballRadius,Math.min(football.position.y,groundY+2.55));
-  ballVelocity.set(side*(1.8+Math.abs(ballVelocity.x)*.35),1.65,3.6);
+  // Só rebate no contato real: não teleporta a bola para a mão do goleiro.
+  ballVelocity.set(side*(2.4+Math.abs(ballVelocity.x)*.45),1.9,4.2);
   ballSpin.set(0,0,0);match.owner=null;match.pickupDelay=.22;
   a.goalkeeperDive=.62;a.goalkeeperDiveSide=side;playGameplaySound('touch',football.position,.95);
  }
