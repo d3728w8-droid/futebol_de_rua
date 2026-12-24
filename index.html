@@ -5149,13 +5149,18 @@ function updateMatchBodyTackle(a,dt){
   const forward=a.scratch.step.set(Math.sin(a.angle),0,Math.cos(a.angle));
   matchMove(a,forward.multiplyScalar(dt*4.0*slide));
  }
- const drop=T.MathUtils.smoothstep(t.clock,0,.13)*(1-T.MathUtils.smoothstep(t.clock,.62,.88));
- // Carrinho baixo: corpo rente ao chão, uma perna recolhida e braços abertos.
- rig.g.rotation.set(0,a.angle,0);rig.g.rotateX(-1.22*drop);
- rig.th[0].rotation.x=-.34*drop;rig.th[1].rotation.x=.08*drop;
- rig.kn[0].rotation.x=.92*drop;rig.kn[1].rotation.x=.08*drop;
- rig.sh[0].rotation.z+=rig.sgn*.78*drop;rig.sh[1].rotation.z-=rig.sgn*.78*drop;
- rig.el[0].rotation.x+=.12*drop;rig.el[1].rotation.x+=.12*drop;
+ const impulse=T.MathUtils.smoothstep(t.clock,0,.06)*(1-T.MathUtils.smoothstep(t.clock,.16,.32));
+ const slidePose=T.MathUtils.smoothstep(t.clock,.14,.32)*(1-T.MathUtils.smoothstep(t.clock,.62,.88));
+ // Fase 1: impulso para iniciar o carrinho; fase 2: deslizamento rente ao chão.
+ const bodyTilt=.78*impulse+1.22*slidePose;
+ rig.g.rotation.set(0,a.angle,0);rig.g.rotateX(-bodyTilt);
+ rig.th[0].rotation.x=(-.48*impulse-.34*slidePose);
+ rig.th[1].rotation.x=(-.16*impulse+.08*slidePose);
+ rig.kn[0].rotation.x=.28*impulse+.92*slidePose;
+ rig.kn[1].rotation.x=.10*impulse+.08*slidePose;
+ const armOpen=.58*impulse+.78*slidePose;
+ rig.sh[0].rotation.z+=rig.sgn*armOpen;rig.sh[1].rotation.z-=rig.sgn*armOpen;
+ rig.el[0].rotation.x+=.10*impulse+.12*slidePose;rig.el[1].rotation.x+=.10*impulse+.12*slidePose;
  rig.pel.position.y=.93;
  if(!t.hit&&t.clock>=contact){
   t.hit=true;
