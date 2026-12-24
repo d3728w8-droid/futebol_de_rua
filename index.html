@@ -3658,6 +3658,59 @@ daylight('night');
   localMap2Root.add(copy);
  }
 }
+// O Mapa 2 passa a ser um estádio independente; o cenário original permanece no Mapa 1.
+for(const child of [...localMap2Root.children])localMap2Root.remove(child);
+localMap2Root.name='Mapa_2_Estadio_de_Futebol';
+{
+ const stadium=new T.Group();stadium.name='Estadio_Mapa_2';localMap2Root.add(stadium);
+ const mat=(color,roughness=.85,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
+ const grass=mat(0x287a3c),grassDark=mat(0x216b34),white=mat(0xf4f2e9),concrete=mat(0x777f83),dark=mat(0x26343a),roof=mat(0x34434a,.68,.25),seatA=mat(0x174d86),seatB=mat(0xe5e8eb),seatC=mat(0xc63b32),lamp=mat(0x59636a,.55,.35),glow=mat(0xffedc2,.35);
+ const addBox=(name,x,y,z,w,h,d,material,group=stadium)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),material);m.name=name;m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;group.add(m);return m;};
+ const addLine=(name,x,z,w,d)=>addBox(name,x,.075,z,w,.045,d,white);
+ addBox('Base_do_estadio',0,-.8,0,116,1.2,112,grassDark);
+ const field=new T.Mesh(new T.PlaneGeometry(68,100),grass);field.name='Gramado_profissional';field.rotation.x=-Math.PI/2;field.position.y=-.15;field.receiveShadow=true;stadium.add(field);
+ for(let i=0;i<10;i++)addBox('Faixa_do_gramado_'+i,0,-.135,-45+i*10,68,.012,10,i%2?grass:grassDark);
+ addLine('Linha_lateral_superior',0,50,68,.16);addLine('Linha_lateral_inferior',0,-50,68,.16);
+ addLine('Linha_lateral_esquerda',-34,0,.16,100);addLine('Linha_lateral_direita',34,0,.16,100);
+ addLine('Linha_do_meio',0,0,68,.14);
+ const circle=new T.Mesh(new T.RingGeometry(7.9,8.08,64),white);circle.name='Circulo_central';circle.rotation.x=-Math.PI/2;circle.position.y=-.055;stadium.add(circle);
+ const spot=new T.Mesh(new T.CircleGeometry(.22,24),white);spot.rotation.x=-Math.PI/2;spot.position.set(0,-.045,0);stadium.add(spot);
+ for(const sign of [-1,1]){
+  const z=sign*39;
+  addLine('Area_grande_'+sign,0,z,40,.14);addLine('Area_pequena_'+sign,0,sign*45,20,.14);
+  addLine('Area_lateral_a_'+sign,-20,sign*44,.14,12);addLine('Area_lateral_b_'+sign,20,sign*44,.14,12);
+  addLine('Pequena_lateral_a_'+sign,-10,sign*47,.14,6);addLine('Pequena_lateral_b_'+sign,10,sign*47,.14,6);
+  addLine('Linha_de_fundo_'+sign,0,sign*50,68,.16);
+  const goal=new T.Group();goal.name='Trave_de_futebol_'+sign;goal.position.set(0,0,sign*50);
+  const postMat=white,bar=(x,y,z,w,h,d)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),postMat);m.position.set(x,y,z);m.castShadow=true;goal.add(m);};
+  bar(-3.66,1.22,0,.16,2.44,.16);bar(3.66,1.22,0,.16,2.44,.16);bar(0,2.44,0,7.48,.16,.16);
+  const net=new T.Mesh(new T.BoxGeometry(7.25,2.35,2.2),new T.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.45}));net.position.set(0,1.18,sign*1.05);goal.add(net);stadium.add(goal);
+ }
+ // Arquibancadas laterais em vários níveis, com setores coloridos.
+ for(const side of [-1,1]){
+  addBox('Estrutura_arquibancada_lateral_'+side,side*29,4,0,13,8,88,concrete);
+  for(let row=0;row<8;row++){
+   const x=side*(23.5+row*1.35),y=1.2+row*.92;
+   addBox('Fileira_de_assentos_'+side+'_'+row,x,y,0,1.25,.62,82,row%4===0?seatC:row%3===0?seatB:seatA);
+  }
+  addBox('Cobertura_lateral_'+side,side*28,13.2,0,15,1.0,94,roof);
+  addBox('Viga_cobertura_'+side,side*21,11.8,0,.65,3,88,dark);
+ }
+ // Arquibancadas atrás dos gols.
+ for(const end of [-1,1]){
+  addBox('Estrutura_arquibancada_fundo_'+end,0,3,end*54,66,7,10,concrete);
+  for(let row=0;row<6;row++)addBox('Assentos_fundo_'+end+'_'+row,0,1.1+row*.9,end*(49+row*1.5),62,.62,1.25,row%3===0?seatC:seatA);
+  addBox('Cobertura_fundo_'+end,0,10,end*56,70,.9,13,roof);
+ }
+ // Torres de refletores nos quatro cantos.
+ for(const x of [-38,38])for(const z of [-48,48]){
+  addBox('Torre_de_refletor',x,12,z,.8,24,.8,lamp);
+  const bank=new T.Group();bank.name='Painel_de_refletores';bank.position.set(x,24,z);stadium.add(bank);
+  for(let i=0;i<4;i++){const f=new T.Mesh(new T.BoxGeometry(.8,.5,.12),glow);f.position.set((i-1.5)*.9,0,0);bank.add(f);}
+ }
+ addBox('Muro_externo_norte',0,2,-62,112,4,1.2,dark);addBox('Muro_externo_sul',0,2,62,112,4,1.2,dark);
+ addBox('Muro_externo_leste',57,2,0,1.2,4,124,dark);addBox('Muro_externo_oeste',-57,2,0,1.2,4,124,dark);
+}
  document.querySelectorAll('[data-ball]').forEach(b=>b.onclick=()=>launchBall(b.dataset.ball));$('resetBall').onclick=resetBall;$('pauseBall').onclick=()=>{ballPaused=!ballPaused;$('pauseBall').textContent=ballPaused?'Continuar':'Pausar'};$('focusBall').onclick=()=>{free=false;target.copy(football.position);yaw=.55;pitch=.32;distance=5};
  const canvas=renderer.domElement;canvas.addEventListener('pointerdown',e=>{if(!match)return;drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag={x:e.clientX,y:e.clientY};if(!match||free)yaw-=dx*.005;pitch=Math.max(free?-1.1:.02,Math.min(1.35,pitch+dy*.004))});canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);canvas.addEventListener('wheel',e=>{e.preventDefault();if(!match){if(free){const direction=new T.Vector3(-Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));camera.position.addScaledVector(direction,-e.deltaY*.012)}return}if(match.local)return;if(!free)match.cameraZoom=Math.max(-4,Math.min(12,(match.cameraZoom||0)+e.deltaY*.015));else distance=Math.max(4,Math.min(75,distance+e.deltaY*.025))},{passive:false});
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>preset(b.dataset.view));document.querySelectorAll('[data-light]').forEach(b=>b.onclick=()=>daylight(b.dataset.light));$('free').onclick=()=>{if(!free){play=false;free=true;pitch=.02;$('free').classList.add('selected')}else preset('overview')};addEventListener('keydown',e=>{if($('keyboardGuide').open||$('onlineLobby').open||e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;keys[e.code]=true;if(match){matchKeyDown(e);return;}if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault()});addEventListener('keyup',e=>{if($('keyboardGuide').open||$('onlineLobby').open||e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;keys[e.code]=false;if(match)matchKeyUp(e)});addEventListener('blur',()=>{
