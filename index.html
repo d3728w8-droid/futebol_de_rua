@@ -5145,7 +5145,7 @@ function updateMatchBodyTackle(a,dt){
  }
  const drop=T.MathUtils.smoothstep(t.clock,0,.13)*(1-T.MathUtils.smoothstep(t.clock,.62,.88));
  // Carrinho baixo: o corpo quase deitado e as duas pernas esticadas para a frente.
- rig.g.rotation.set(0,a.angle,0);rig.g.rotateX(1.22*drop);
+ rig.g.rotation.set(0,a.angle,0);rig.g.rotateX(-1.22*drop);
  rig.th[0].rotation.x=0;rig.th[1].rotation.x=0;
  rig.kn[0].rotation.x=0;rig.kn[1].rotation.x=0;
  rig.pel.position.y=.93;
