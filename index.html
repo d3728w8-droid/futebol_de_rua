@@ -4334,9 +4334,9 @@ function paintDuelScore(){
  }
 }
 function crossedGoalLine(previous,current,side){
- // Gol só vale no cruzamento real do plano da linha de gol, na frente da rede.
- // Estar parado ou bater na parte de trás/lateral da rede nunca conta como gol.
- const line=13,from=side*previous.z,to=side*current.z;
+ // Gol só vale no cruzamento real do plano frontal da trave, antes da rede.
+ // A linha acompanha a posição física atual da trave em todos os modos.
+ const line=MATCH_GOAL_LINE,from=side*previous.z,to=side*current.z;
  if(from>=line||to<line||to<=from)return false;
  const t=T.MathUtils.clamp((line-from)/(to-from),0,1);
  const x=T.MathUtils.lerp(previous.x,current.x,t);
