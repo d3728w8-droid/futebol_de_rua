@@ -2372,7 +2372,7 @@ function adaptMatchResolution(frameTime){
   steadyFrames=0;if(renderDetail>0){renderDetail--;updateMatchVisualDetail(0,true);}
  }
 }
-let selectedLocalMap='map1';
+let selectedLocalMap='map1',localMap2Root=null,localMap2Active=false,localMap2Visibility=null;
 let renderer,scene,camera,facadeMat,litHeadlights;const lamps=[];const world=new T.Group();
 const matchParkedCars=new T.Group();
 function mergeIndexedParts(parts){
@@ -3573,6 +3573,10 @@ const centerPaint=new T.MeshStandardMaterial({color:mobileGraphics?0xe8e4d8:0xd7
 halfwayLine=new T.Mesh(new T.PlaneGeometry(8.4,mobileGraphics?.085:.035),centerPaint);halfwayLine.name='Linha_Meio_Quadra';halfwayLine.rotation.x=-Math.PI/2;halfwayLine.position.set(0,-.028,0);halfwayLine.receiveShadow=true;world.add(halfwayLine);
 const centerCircle=new T.Mesh(new T.RingGeometry(mobileGraphics?.415:.46,.49,64),centerPaint);centerCircle.name='Circulo_Centro_Quadra';centerCircle.rotation.x=-Math.PI/2;centerCircle.position.set(0,-.027,0);centerCircle.receiveShadow=true;world.add(centerCircle);
 const centerSpot=new T.Mesh(new T.CircleGeometry(.035,24),centerPaint);centerSpot.name='Ponto_Central_Quadra';centerSpot.rotation.x=-Math.PI/2;centerSpot.position.set(0,-.026,0);world.add(centerSpot);
+// Mapa 2: cópia isolada apenas do piso da quadra e das marcações centrais.
+localMap2Root=new T.Group();localMap2Root.name='Mapa_2_Quadra_Vazia';
+localMap2Root.add(plazaAsphalt.clone(),halfwayLine.clone(),centerCircle.clone(),centerSpot.clone());
+localMap2Root.visible=false;world.add(localMap2Root);
 
 
 
@@ -3781,7 +3785,7 @@ function batchCrowdDetails(m){
 function optimizeStaticScenery(){
  addSceneryContactShade();
  world.updateMatrixWorld(true);
- const protectedRoots=new Set([testPlayer?.g,teammate?.g,football,ballShadow,plaza,streetFenceRoot,halfwayLine,...goalNets.map(n=>n.g),...streetChildren.map(c=>c.m.g),...barAdults.map(c=>c.m.g),...lamps.map(l=>l.parent)]);
+ const protectedRoots=new Set([testPlayer?.g,teammate?.g,football,ballShadow,plaza,streetFenceRoot,localMap2Root,halfwayLine,...goalNets.map(n=>n.g),...streetChildren.map(c=>c.m.g),...barAdults.map(c=>c.m.g),...lamps.map(l=>l.parent)]);
  const groups=new Map(),roots=world.children.filter(root=>!protectedRoots.has(root));
  for(const root of roots)root.traverse(mesh=>{
   if(!mesh.isMesh||mesh.isSkinnedMesh||Array.isArray(mesh.material)||mesh.material.transparent||!mesh.visible)return;
@@ -7350,8 +7354,25 @@ function setupCourtPreview(){
  const mapOne=$('lobbyMapOne'),mapTwo=$('lobbyMapTwo');
  try{selectedLocalMap=localStorage.getItem('street.localMap')==='map2'?'map2':'map1';}catch{selectedLocalMap='map1';}
  function chooseLocalMap(map){selectedLocalMap=map;try{localStorage.setItem('street.localMap',map);}catch{}mapOne.setAttribute('aria-pressed',String(map==='map1'));mapTwo.setAttribute('aria-pressed',String(map==='map2'));}
+ function enterMapTwo(){
+  chooseLocalMap('map2');
+  localMap2Visibility=new Map(world.children.filter(node=>node!==localMap2Root).map(node=>[node,node.visible]));
+  for(const node of world.children)if(node!==localMap2Root)node.visible=false;
+  localMap2Root.visible=true;localMap2Active=true;
+  closeVisualMenus();localMenu.hidden=true;playLocal.setAttribute('aria-expanded','false');preview.hidden=true;
+  free=false;target.set(0,0,0);yaw=.48;pitch=.72;distance=30;
+ }
+ function exitMapTwo(){
+  if(!localMap2Active)return;
+  localMap2Root.visible=false;
+  for(const [node,visible] of localMap2Visibility||[])if(node.parent===world)node.visible=visible;
+  localMap2Visibility=null;localMap2Active=false;
+  preview.hidden=false;localMenu.hidden=false;playLocal.setAttribute('aria-expanded','true');
+  target.set(0,0,0);yaw=.66;pitch=.69;distance=33;
+ }
+ document.addEventListener('keydown',event=>{if(localMap2Active&&event.code==='Escape'){event.preventDefault();exitMapTwo();}});
  mapOne.onclick=()=>chooseLocalMap('map1');
- mapTwo.onclick=()=>chooseLocalMap('map2');
+ mapTwo.onclick=enterMapTwo;
  chooseLocalMap(selectedLocalMap);
  const visualButton=$('lobbyVisual'),visualMenu=$('lobbyVisualMenu');
  const appearanceMenu=$('lobbyAppearanceMenu');
