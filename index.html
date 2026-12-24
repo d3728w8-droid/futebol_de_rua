@@ -105,6 +105,9 @@
 #courtTimes button[aria-pressed="true"]{background:#e9c77e;color:#171b17;font-weight:800}
 #lobbyLocalMenu{display:grid;gap:4px;margin-top:8px;width:min(100%,255px);padding:6px;background:#141c19ed;border:1px solid #fff4;border-radius:7px}
 #lobbyLocalMenu button{padding:7px 10px;border:0;border-radius:4px;background:#ffffff12}
+#lobbyLocalMaps{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding-bottom:6px;margin-bottom:3px;border-bottom:1px solid #ffffff26}
+#lobbyLocalMaps button{font-size:12px;text-align:center;padding:8px 5px;background:#ffffff10;border:1px solid #ffffff24}
+#lobbyLocalMaps button[aria-pressed="true"]{background:#e9c77e;color:#171b17;border-color:#e9c77e;font-weight:900}
 #keyboardGuide{width:min(480px,calc(100% - 24px));max-height:85vh;box-sizing:border-box;padding:18px;color:#fff8e8;background:#182825;border:1px solid #ffffff40;border-radius:14px}
 #keyboardGuide::backdrop{background:#080c0bd0}
 #keyboardGuide h2{margin:0 0 8px;font-size:21px}
@@ -469,6 +472,10 @@
    <button id="uniformBack" type="button" class="appearanceBack">VOLTAR</button>
   </div>
   <div id="lobbyLocalMenu" role="group" aria-label="Modos locais" hidden>
+   <div id="lobbyLocalMaps" role="group" aria-label="Escolher mapa">
+    <button id="lobbyMapOne" type="button" aria-pressed="true">MAPA 1</button>
+    <button id="lobbyMapTwo" type="button" aria-pressed="false">MAPA 2</button>
+   </div>
    <button id="lobbyTrain" type="button">Treino livre</button>
    <button id="lobbyCpu" type="button">1×1 contra o Rafa</button>
    <button id="lobbyKingNet" type="button">REI DA REDE</button>
@@ -2365,6 +2372,7 @@ function adaptMatchResolution(frameTime){
   steadyFrames=0;if(renderDetail>0){renderDetail--;updateMatchVisualDetail(0,true);}
  }
 }
+let selectedLocalMap='map1';
 let renderer,scene,camera,facadeMat,litHeadlights;const lamps=[];const world=new T.Group();
 const matchParkedCars=new T.Group();
 function mergeIndexedParts(parts){
@@ -7339,6 +7347,12 @@ function setupCourtPreview(){
  const rafaDifficulty=$('rafaDifficulty');
  const buttons=['courtDay','courtSunset','courtNight'].map($);
  const playLocal=$('lobbyPlay'),localMenu=$('lobbyLocalMenu');
+ const mapOne=$('lobbyMapOne'),mapTwo=$('lobbyMapTwo');
+ try{selectedLocalMap=localStorage.getItem('street.localMap')==='map2'?'map2':'map1';}catch{selectedLocalMap='map1';}
+ function chooseLocalMap(map){selectedLocalMap=map;try{localStorage.setItem('street.localMap',map);}catch{}mapOne.setAttribute('aria-pressed',String(map==='map1'));mapTwo.setAttribute('aria-pressed',String(map==='map2'));}
+ mapOne.onclick=()=>chooseLocalMap('map1');
+ mapTwo.onclick=()=>chooseLocalMap('map2');
+ chooseLocalMap(selectedLocalMap);
  const visualButton=$('lobbyVisual'),visualMenu=$('lobbyVisualMenu');
  const appearanceMenu=$('lobbyAppearanceMenu');
  const uniformMenu=$('lobbyUniformMenu');
