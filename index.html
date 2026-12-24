@@ -4947,7 +4947,10 @@ function updateMatchRainbow(a,dt){
  a.rig.g.position.y=groundY+height;
  a.rig.g.rotation.set(0,a.angle,0);
  a.rig.g.updateMatrixWorld(true);
- if(!state.hit&&match.owner===a){
+ if(!state.hit&&(match.owner===a||match.training)){
+  // No treino, a lambreta não pode perder a posse antes do contato:
+  // isso poderia pular o quadro exato da transferência e prender a bola na pose.
+  if(match.training)match.owner=a;
   football.position.copy(state.ball).applyQuaternion(state.yaw).add(origin);
   football.position.x=T.MathUtils.clamp(football.position.x,-matchCourtHalfWidth()+ballRadius,matchCourtHalfWidth()-ballRadius);
   football.position.z=T.MathUtils.clamp(football.position.z,-matchCourtHalfLength()+ballRadius,matchCourtHalfLength()-ballRadius);
