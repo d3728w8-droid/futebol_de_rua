@@ -3381,7 +3381,7 @@ function daylight(value){courtLight=value;if(renderer)renderer.shadowMap.needsUp
 let match=null;const matchCache=[];let streetFenceRoot=null;const plazaPoles=[];let plazaAsphalt=null,halfwayLine=null;
 const trainingOrangeFloor=[];const trainingOrangeMaterial=new T.MeshStandardMaterial({map:courtTiles,roughness:.96});
 function registerTrainingOrangeFloor(mesh){if(mesh)trainingOrangeFloor.push({mesh,original:mesh.material});return mesh}
-function setTrainingOrangeFloor(enabled){for(const item of trainingOrangeFloor)item.mesh.material=enabled?trainingOrangeMaterial:item.original;}
+function setTrainingOrangeFloor(enabled){for(const item of trainingOrangeFloor)item.mesh.material=enabled?trainingOrangeMaterial:item.original;for(const pole of plazaPoles)pole.visible=!enabled;}
 function expandedLocalCourt(){return !!match&&!match.online&&!match.training;}
 function matchCourtHalfWidth(){return expandedLocalCourt()?8.55:4.2;}
 function matchCourtHalfLength(){return expandedLocalCourt()?17.45:14.95;}
