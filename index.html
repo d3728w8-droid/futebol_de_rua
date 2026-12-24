@@ -5398,19 +5398,31 @@ function updateComputerMatchClock(dt){
 }
 
 function animateTrainingGoalkeeper(a){
- const rig=a.rig,amount=Math.max(0,Math.min(1,(a.goalkeeperDive||0)/.62));
- const jump=Math.sin(amount*Math.PI);
- // Braços erguidos durante o salto, com pequena elevação do tronco e
- // inclinação lateral; sem rodar o jogador inteiro.
- if(window.NetTestAvatar?.crowdPose)window.NetTestAvatar.crowdPose(rig,a.time,false,amount>.04?0:2);
- rig.pel.position.y=.93+jump*.20;
- rig.pel.rotation.z=(a.goalkeeperDiveSide||1)*jump*.16;
+ const rig=a.rig;
+ if(window.NetTestAvatar?.crowdPose)window.NetTestAvatar.crowdPose(rig,a.time,false,2);
+ const t=a.goalkeeperAction??-1,side=a.goalkeeperDiveSide||1;
+ let lift=0,fall=0,arms=0,elbows=0,legs=0;
+ if(t>=0&&t<.48){
+  const u=t/.48;lift=Math.sin(u*Math.PI)*.38;fall=u*.72;arms=.95+u*.38;elbows=.45;
+ }else if(t>=.48&&t<2.48){
+  lift=-.58;fall=1.12;arms=1.25;elbows=.22;legs=.55;
+ }else if(t>=2.48&&t<3.18){
+  const u=(t-2.48)/.70;lift=-.58*(1-u);fall=1.12*(1-u);arms=1.25*(1-u);elbows=.22*(1-u);legs=.55*(1-u);
+ }
+ rig.pel.position.y=.93+lift;
+ rig.pel.rotation.z=side*fall*.48;
+ rig.tor.rotation.z=-side*fall*.72;
+ rig.tor.rotation.x=-.18*fall;
+ rig.sh[0].rotation.x=-side*arms;rig.sh[1].rotation.x=-side*arms;
+ rig.el[0].rotation.x=elbows;rig.el[1].rotation.x=elbows;
+ rig.th[0].rotation.x=-legs;rig.th[1].rotation.x=legs*.55;
+ if(t>=3.18){a.goalkeeperAction=-1;rig.pel.position.y=.93;rig.pel.rotation.z=0;rig.tor.rotation.z=0;rig.tor.rotation.x=0;}
 }
 function trainingGoalkeeperTarget(a,dt){
  const p=a.rig.g.position,goalZ=-15.8,keeperZ=-15.18;
- a.goalkeeperDive=Math.max(0,(a.goalkeeperDive||0)-dt);
+ a.goalkeeperCooldown=Math.max(0,(a.goalkeeperCooldown||0)-dt);
+ if(a.goalkeeperAction>=0)a.goalkeeperAction+=dt;
  const incoming=ballVelocity.z<-.22&&football.position.z>-17.2&&football.position.z<-5.0;
- // Rafa fica plantado no centro da baliza quando não há remate.
  let targetX=0,targetZ=keeperZ;
  if(incoming){
   const travel=Math.max(0,(keeperZ-football.position.z)/ballVelocity.z);
@@ -5418,9 +5430,10 @@ function trainingGoalkeeperTarget(a,dt){
  }
  const dx=targetX-p.x;
  const threat=incoming&&football.position.y<3.45&&Math.abs(football.position.x)<goalSpec.w+.75;
- if(threat&&Math.abs(dx)>.28&&a.goalkeeperDive<=0&&Math.abs(dx)<3.0){
-  a.goalkeeperDive=.62;a.goalkeeperDiveSide=Math.sign(dx)||1;
+ if(threat&&a.goalkeeperCooldown<=0&&a.goalkeeperAction<0){
+  a.goalkeeperAction=0;a.goalkeeperCooldown=3.18;a.goalkeeperDiveSide=Math.sign(dx)||Math.sign(ballVelocity.x)||1;
  }
+ if(a.goalkeeperAction>=0&&a.goalkeeperAction<3.18)targetX=p.x;
  // A defesa só acontece no corredor real entre a bola e o corpo do goleiro.
  const inGoalMouth=Math.abs(football.position.x)<goalSpec.w+.18&&football.position.y<goalSpec.h+.25&&football.position.y>groundY+ballRadius-.12;
  const closeToKeeper=Math.abs(football.position.z-keeperZ)<.48&&Math.abs(football.position.x-p.x)<.62&&football.position.y<goalSpec.h+.12;
@@ -5428,7 +5441,7 @@ function trainingGoalkeeperTarget(a,dt){
   const side=Math.sign(football.position.x-p.x)||Math.sign(ballVelocity.x)||1;
   ballVelocity.set(side*(2.6+Math.abs(ballVelocity.x)*.4),1.85,4.4);
   ballSpin.set(0,0,0);match.owner=null;match.pickupDelay=.22;
-  a.goalkeeperDive=.62;a.goalkeeperDiveSide=side;playGameplaySound('touch',football.position,.95);
+  a.goalkeeperAction=0;a.goalkeeperCooldown=3.18;a.goalkeeperDiveSide=side;playGameplaySound('touch',football.position,.95);
  }
  // Se a bola passou pelo goleiro e entrou na rede, ele se aproxima para buscá-la.
  if(football.position.z<goalZ+.12&&Math.abs(football.position.x)<goalSpec.w+.45&&football.position.y<goalSpec.h+.45){
@@ -5436,7 +5449,7 @@ function trainingGoalkeeperTarget(a,dt){
   if(p.distanceTo(target)<.82){
    football.position.set(T.MathUtils.clamp(football.position.x,-.45,.45),groundY+ballRadius,goalZ+1);
    ballVelocity.set((Math.random()-.5)*.65,.9,6.5);ballSpin.set(0,0,0);
-   a.goalkeeperDive=.28;playGameplaySound('touch',football.position,.8);
+   a.goalkeeperAction=0;a.goalkeeperCooldown=3.18;playGameplaySound('touch',football.position,.8);
   }
   return target;
  }
