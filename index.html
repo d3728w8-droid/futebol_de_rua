@@ -2884,7 +2884,8 @@ function setupGameplayAudio(){
   document.addEventListener('visibilitychange',syncLobbyMusic);
  }
 }
-const MATCH_GOAL_LINE=17.45;
+// A linha do gol fica recuada para que toda a trave e sua rede permaneçam dentro da grade.
+const MATCH_GOAL_LINE=15.8, MATCH_FENCE_HALF_WIDTH=8.5, MATCH_FENCE_HALF_LENGTH=17.55;
 function miniGoals(type="large"){
  if(activeGoalType===type)return;
  if(activeGoalType){for(const n of goalNets)world.remove(n.g);goalFrames.length=0;goalNets.length=0;}
@@ -4416,6 +4417,9 @@ function attachMatchBall(a){
  const lead=a.rig.g.userData.lastMoving?.10*Math.sin(a.time*20)**2:0,roll=carriedBallRoll,s=carriedGoalBarrierScratch,dribbleReach=a.step>=0?.23:.46;
  s.previous.copy(roll.owner===a?roll.ball:football.position);
  football.position.copy(a.rig.g.position);football.position.x+=Math.sin(a.angle)*(dribbleReach+lead);football.position.z+=Math.cos(a.angle)*(dribbleReach+lead);football.position.y=groundY+ballRadius;
+ // A bola dominada também precisa respeitar o plano físico da grade lateral e do fundo.
+ football.position.x=T.MathUtils.clamp(football.position.x,-MATCH_FENCE_HALF_WIDTH+ballRadius,MATCH_FENCE_HALF_WIDTH-ballRadius);
+ football.position.z=T.MathUtils.clamp(football.position.z,-MATCH_FENCE_HALF_LENGTH+ballRadius,MATCH_FENCE_HALF_LENGTH-ballRadius);
  if(constrainCarriedBallAtGoal(a)){
   roll.blending=false;
   // Solta a bola na última posição segura e limpa a posse/ações antes de
