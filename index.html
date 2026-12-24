@@ -3556,18 +3556,6 @@ for(const [x,z,color,length,hasNightLights=false] of [
 matchParkedCars.add(...parkedCars.children.slice(1));
 world.add(matchParkedCars);
 
-// Lado oposto ao portão, com dois degraus contínuos.
-const stands=new T.Group();
-stands.name='Arquibancada_Continua';
-world.add(stands);
-const standBase=new T.MeshStandardMaterial({color:0x294766,roughness:.93});
-const seatMaterial=new T.MeshStandardMaterial({color:0x1678d1,roughness:.85});
-const seatEdge=new T.MeshStandardMaterial({color:0xf2be49,roughness:.86});
-for(const [x,height] of [[5.47,.28],[6.28,.59]]){
- box(.81,height,22,x,height/2,0,standBase,stands).castShadow=false;
- box(.79,.075,22,x,height+.038,0,seatMaterial,stands).castShadow=false;
- box(.09,.09,22,x-.365,height+.038,0,seatEdge,stands).castShadow=false;
-}
 miniGoals();streetFence();
 const centerPaint=new T.MeshStandardMaterial({color:mobileGraphics?0xe8e4d8:0xd7d6c9,roughness:1,transparent:true,opacity:mobileGraphics?.90:.76,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
 const halfwayLine=new T.Mesh(new T.PlaneGeometry(8.4,mobileGraphics?.085:.035),centerPaint);halfwayLine.name='Linha_Meio_Quadra';halfwayLine.rotation.x=-Math.PI/2;halfwayLine.position.set(0,-.028,0);halfwayLine.receiveShadow=true;world.add(halfwayLine);
