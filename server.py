@@ -414,7 +414,7 @@ def clean_visual(value):
 def admit(p, m):
     kind, size = m.get('type'), m.get('size')
     mode = m.get('mode', 'futsal') if kind == 'quick' else 'futsal'
-    if kind == 'quick' and mode not in ('futsal', 'kingnet'):
+    if kind == 'quick' and mode != 'futsal':
         raise ValueError('Modalidade inválida.')
     if kind == 'join':
         room = rooms.get(str(m.get('code','')).upper())
