@@ -2370,7 +2370,7 @@ function adaptMatchResolution(frameTime){
 }
 let selectedLocalMap='map1',localMap2Root=null,localMap2Active=false,localMap2Visibility=null;
 let mapTwoCameraButton=null;
-let renderer,scene,camera,facadeMat,litHeadlights;const lamps=[];const world=new T.Group();
+let renderer,scene,camera,facadeMat,litHeadlights,gameWebGLContextLost=false;const lamps=[];const world=new T.Group();
 const matchParkedCars=new T.Group();
 function mergeIndexedParts(parts){
  const geometry=new T.BufferGeometry();
@@ -3388,7 +3388,7 @@ function matchCourtHalfLength(){return expandedLocalCourt()?17.45:14.95;}
 function setLocalCourtExpanded(enabled){const active=!!enabled;const training=!!match?.training;const expandFence=active||training;const hidePoles=active||training;if(streetFenceRoot)streetFenceRoot.scale.set(expandFence?2:1,1,expandFence?1.17:1);if(plazaAsphalt)plazaAsphalt.scale.x=active?1.35:1;if(halfwayLine)halfwayLine.scale.x=active?2:1;for(const pole of plazaPoles)pole.visible=!hidePoles;}
 let crowdTime=0;const streetChildren=[],barAdults=[];
 let sun,ambient,fighters=[],combatBallOwner=null,combatPickup=0;
-try{renderer=globalThis.simulationOnly?globalThis.serverRenderer:new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});resizeGameCanvas();renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=!mobileGraphics;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;document.body.prepend(renderer.domElement);scene=new T.Scene();scene.background=new T.Color('#dab395');scene.fog=new T.Fog('#dab395',mobileGraphics?65:48,130);scene.add(world);camera=new T.PerspectiveCamera(48,innerWidth/innerHeight,mobileGraphics?.35:.1,200);ambient=new T.HemisphereLight(0xc7e2ee,0x81776a,1.55);scene.add(ambient);sun=new T.DirectionalLight(0xffd2a0,2.05);sun.position.set(-18,15,-16);sun.castShadow=true;sun.shadow.mapSize.set(mobileGraphics?1024:1536,mobileGraphics?1024:1536);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;sun.shadow.normalBias=.035;scene.add(sun);scene.add(sun.target);
+try{renderer=globalThis.simulationOnly?globalThis.serverRenderer:new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});resizeGameCanvas();renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=!mobileGraphics;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;document.body.prepend(renderer.domElement);renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();gameWebGLContextLost=true;});renderer.domElement.addEventListener('webglcontextrestored',()=>{gameWebGLContextLost=false;resizeGameCanvas();renderer.shadowMap.needsUpdate=renderer.shadowMap.enabled;});scene=new T.Scene();scene.background=new T.Color('#dab395');scene.fog=new T.Fog('#dab395',mobileGraphics?65:48,130);scene.add(world);camera=new T.PerspectiveCamera(48,innerWidth/innerHeight,mobileGraphics?.35:.1,200);ambient=new T.HemisphereLight(0xc7e2ee,0x81776a,1.55);scene.add(ambient);sun=new T.DirectionalLight(0xffd2a0,2.05);sun.position.set(-18,15,-16);sun.castShadow=true;sun.shadow.mapSize.set(mobileGraphics?1024:1536,mobileGraphics?1024:1536);sun.shadow.camera.left=-37;sun.shadow.camera.right=37;sun.shadow.camera.top=42;sun.shadow.camera.bottom=-42;sun.shadow.normalBias=.035;scene.add(sun);scene.add(sun.target);
 // A quadra ocupa o centro, cercada por uma volta de asfalto e piso de praça.
 const plaza=new T.Group();
 plaza.name='Praca_da_Quadra';
@@ -8000,6 +8000,7 @@ initGameplayAudio();
 if(!globalThis.simulationOnly)setupNickname();
 
 function frame(t){requestAnimationFrame(frame);const frameTime=(t-last)/1000||0,dt=Math.min(.04,frameTime);last=t;
+ if(gameWebGLContextLost)return;
  if(document.hidden){
   if(match?.online?.host)advanceOnlineHost(match.online);
   return;
