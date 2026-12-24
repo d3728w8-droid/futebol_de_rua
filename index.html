@@ -4978,7 +4978,7 @@ function updateMatchAir(a,dt){if(match.training)dt=Math.max(dt,1/120);const v=a.
  else{v.clock+=dt;const remain=Math.max(0,v.contact-v.clock),target=!v.hit?football.position.clone().addScaledVector(ballVelocity,remain).add(new T.Vector3(0,-4.905*remain*remain,0)):null,phase=v.clock<=v.contact?.78+.24*v.clock/v.contact:1.02+(v.clock-v.contact)*2.6;toe=window.NetTestAvatar.volley(a.rig,Math.min(2.2,phase),target,0,a.time,false,false);if(v.clock>.7){a.air=null;return}}
  a.angle=v.angle;if(!v.hit&&v.clock>=v.contact){v.hit=true;if(v.type==='bicycle'&&!isHumanActor(a)&&match.ballRelease?.actor!==a)return;match.ballRelease={actor:a,time:a.time};if(football.position.y>groundY+ballRadius+.025&&toe.distanceTo(football.position)<.32){let angle=v.angle,speed=v.kind==='pass'?5.4:9.9;if(v.kind==='shot')angle=Math.atan2((Math.random()*2-1)*1.8-football.position.x,(a.team?13:-13)-football.position.z);ballVelocity.set(Math.sin(angle)*speed,v.kind==='pass'?.6:1.4,Math.cos(angle)*speed);playGameplaySound(v.kind==='pass'?'touch':'kick',football.position);if(v.kind==='shot')varyAIShot(a,'bicycle');if(v.kind==='pass'){const direction=new T.Vector3(Math.sin(angle),0,Math.cos(angle)),mates=matchPassReceivers(a).sort((b,c)=>{const score=b=>{const d=b.rig.g.position.clone().sub(football.position);return d.length()-d.dot(direction)*2;};return score(b)-score(c);});selectMatchPassReceiver(a,mates[0]);}match.owner=null;match.lastTouch=a.team;match.pickupDelay=.5;a.cooldown=1.2;ballSpin.set(ballVelocity.z/ballRadius,0,-ballVelocity.x/ballRadius)}}}
 // Football decisions use the descending interception point and available passing lanes.
-function matchIntercept(){const h=football.position.y>1.3?1.45:groundY+ballRadius,d=ballVelocity.y**2+19.62*Math.max(0,football.position.y-h),flight=Math.max(0,Math.min(1.65,(ballVelocity.y+Math.sqrt(d))/9.81)),point=runtimeScratch.intercept.copy(football.position).addScaledVector(ballVelocity,flight);point.x=T.MathUtils.clamp(point.x,-3.7,3.7);point.z=T.MathUtils.clamp(point.z,-14.25,14.25);point.y=groundY;return point;}
+function matchIntercept(){const h=football.position.y>1.3?1.45:groundY+ballRadius,d=ballVelocity.y**2+19.62*Math.max(0,football.position.y-h),flight=Math.max(0,Math.min(1.65,(ballVelocity.y+Math.sqrt(d))/9.81)),point=runtimeScratch.intercept.copy(football.position).addScaledVector(ballVelocity,flight);point.x=T.MathUtils.clamp(point.x,-matchCourtHalfWidth()+.5,matchCourtHalfWidth()-.5);point.z=T.MathUtils.clamp(point.z,-matchCourtHalfLength()+.7,matchCourtHalfLength()-.7);point.y=groundY;return point;}
 function matchPassOption(a){const origin=a.rig.g.position,forward=a.team?1:-1;return matchPassReceivers(a).filter(b=>!b.air&&b.stun<=0).map(b=>{const target=b.rig.g.position,lane=new T.Line3(origin,target),opponents=match.actors.filter(c=>c.team!==a.team),clearance=Math.min(...opponents.map(c=>lane.closestPointToPoint(c.rig.g.position,true,new T.Vector3()).distanceTo(c.rig.g.position))),space=Math.min(...opponents.map(c=>c.rig.g.position.distanceTo(target))),progress=(target.z-origin.z)*forward;return {actor:b,clearance,score:progress*.7+Math.min(space,4)+Math.min(clearance,2)-origin.distanceTo(target)*.12};}).sort((b,c)=>c.score-b.score)[0];}
 function canMatchJuggle(a){
  return !match.owner&&match.pickupDelay<=0&&hasMatchJuggleInput(a)&&a.cooldown<=0&&a.kick<0&&a.combo<0&&a.chest<0&&a.stun<=0&&!a.air&&!a.interruptedAir&&!a.bodyTackle;
@@ -5309,7 +5309,7 @@ function matchAIMovement(a,destination,dt){
   if(state.sample&&match.owner!==a){const estimate=s.estimate.copy(point).sub(state.sample).multiplyScalar((match.kingNet?.2:.12)/Math.max(.2,state.interval||.3));if(estimate.length()>(match.kingNet?.85:.55))estimate.setLength(match.kingNet?.85:.55);point.add(estimate);}
   state.sample=state.samplePoint.copy(destination);state.interval=interval;state.wait=interval;
   if(match.owner!==a){const error=match.cpuMatch?(level==='easy'?.48:level==='hard'?.07:.18):.4;point.x+=(Math.random()-.5)*error;point.z+=(Math.random()-.5)*error;}
-  const limit=match.owner?12:14.25;point.x=T.MathUtils.clamp(point.x,-3.7,3.7);point.z=T.MathUtils.clamp(point.z,-limit,limit);state.target.copy(point);
+  const halfWidth=matchCourtHalfWidth(),halfLength=matchCourtHalfLength(),limit=halfLength-(match.owner?2:.7);point.x=T.MathUtils.clamp(point.x,-halfWidth+.5,halfWidth-.5);point.z=T.MathUtils.clamp(point.z,-limit,limit);state.target.copy(point);
  }
  const desired=s.desired.copy(state.target).sub(a.rig.g.position);desired.y=0;const gap=desired.length();
  if(gap>.18)desired.multiplyScalar(Math.min(1,gap/.9)/gap);else desired.set(0,0,0);matchSpacing(a,desired);
@@ -5661,7 +5661,7 @@ function updateMiniMap(){
  const w=Math.max(1,Math.round(canvas.clientWidth)),h=Math.max(1,Math.round(canvas.clientHeight)),dpr=Math.min(2,window.devicePixelRatio||1);
  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
  const ctx=canvas.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
- const pad=7,px=pad,py=pad,pw=w-pad*2,ph=h-pad*2,halfW=expandedLocalCourt()?8.55:8.2,halfD=expandedLocalCourt()?17.1:14.2;
+ const pad=7,px=pad,py=pad,pw=w-pad*2,ph=h-pad*2,halfW=matchCourtHalfWidth(),halfD=matchCourtHalfLength();
  // O campo é exibido deitado: os gols ficam nas extremidades esquerda e direita.
  const X=z=>px+(z+halfD)/(halfD*2)*pw,Z=x=>py+(x+halfW)/(halfW*2)*ph;
  const line=(x1,y1,x2,y2)=>{ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();};
@@ -6614,9 +6614,9 @@ function renderOnlineBall(session,state,dt,snap,sample=null){
   position.addScaledVector(session.ballSpeed.fromArray(state.ballVelocity),age);
   if(state.ball[1]>groundY+ballRadius+.005||state.ballVelocity[1]>.05)position.y-=4.905*age*age;
  }
- position.x=T.MathUtils.clamp(position.x,-4.20+ballRadius,4.20-ballRadius);
+ position.x=T.MathUtils.clamp(position.x,-matchCourtHalfWidth()+ballRadius,matchCourtHalfWidth()-ballRadius);
  position.y=Math.max(groundY+ballRadius,position.y);
- position.z=T.MathUtils.clamp(position.z,-14.95+ballRadius,14.95-ballRadius);
+ position.z=T.MathUtils.clamp(position.z,-matchCourtHalfLength()+ballRadius,matchCourtHalfLength()-ballRadius);
  const weight=snap||!moving?1:1-Math.exp(-dt*(localControl?32:24));
  football.position.copy(position);
  
