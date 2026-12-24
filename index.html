@@ -3399,8 +3399,8 @@ plazaAsphalt.material=new T.MeshStandardMaterial({map:courtTiles,roughness:.96})
 plazaAsphalt.name='Piso_Terracota_Com_Placas';
 plazaAsphalt.castShadow=false;
 for(const side of [-1,1]){
- const sideWalk=registerTrainingOrangeFloor(box(walkWidth,.14,asphaltLength+2*walkWidth,side*(asphaltWidth+walkWidth)/2,-.10,0,mats.concrete,plaza));
- const endWalk=registerTrainingOrangeFloor(box(asphaltWidth,.14,walkWidth,0,-.10,side*(asphaltLength+walkWidth)/2,mats.concrete,plaza));
+ const sideWalk=registerTrainingOrangeFloor(box(walkWidth,.14,asphaltLength+2*walkWidth,side*(asphaltWidth+walkWidth)/2,-.088,0,mats.concrete,plaza));
+ const endWalk=registerTrainingOrangeFloor(box(asphaltWidth,.14,walkWidth,0,-.088,side*(asphaltLength+walkWidth)/2,mats.concrete,plaza));
  sideWalk.castShadow=endWalk.castShadow=false;
 }
 const city=new T.Group();
