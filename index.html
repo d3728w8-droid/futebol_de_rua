@@ -468,6 +468,7 @@
    <button id="uniformBack" type="button" class="appearanceBack">VOLTAR</button>
   </div>
   <div id="lobbyLocalMenu" role="group" aria-label="Modos locais" hidden>
+   <button id="lobbyTrain" type="button">TREINO LIVRE</button>
    <button id="lobbyCpu" type="button">1×1 contra o Rafa</button>
   </div>
   <dialog id="rafaDifficulty" aria-labelledby="rafaDifficultyTitle">
@@ -2868,7 +2869,7 @@ function setupGameplayAudio(){
   document.addEventListener('click',e=>{
    const button=e.target?.closest?.('button, [role="button"], input[type="button"], input[type="submit"]');
    if(!button||button.disabled||match)return;
-   const confirm=['lobbyCpu','lobbyMobile','duelRematch'].includes(button.id);
+   const confirm=['lobbyTrain','lobbyCpu','lobbyMobile','duelRematch'].includes(button.id);
    playMenuSound(confirm?'menuConfirm':'menuTap');
   },true);
   document.addEventListener('visibilitychange',syncLobbyMusic);
@@ -4017,7 +4018,7 @@ function applyMatchDamage(victim,attacker,amount){
  victim.minorHit=victim.hp>0?{clock:0,kind,lateral}:null;
  spawnMatchSweat(victim,kind,attacker);
 }
-function initializeGameModes(){for(let n=1;n<=1;n++)$('mode'+n).onclick=()=>startMatch(n);$('modeTrain').onclick=()=>{};$('modeLocal').onclick=()=>startMatch(1,false,true);$('modeDuelTouch').onclick=()=>startMatch(1,false,true,true);
+function initializeGameModes(){for(let n=1;n<=1;n++)$('mode'+n).onclick=()=>startMatch(n);$('modeTrain').onclick=()=>startMatch(1,true);$('modeLocal').onclick=()=>startMatch(1,false,true);$('modeDuelTouch').onclick=()=>startMatch(1,false,true,true);
  $('duelRematch').onclick=()=>{
   if(match?.duelRules?.winner!=null&&!match.online){
    const {size,training,local,duelTouch,duelRules,kingNet}=match;
@@ -7624,7 +7625,8 @@ function setupCourtPreview(){
   visualMenu.hidden=!opening;
   visualButton.setAttribute('aria-expanded',String(opening));
  };
-  $('lobbyCpu').onclick=()=>{showLocal(false);rafaDifficulty.showModal();};
+  $('lobbyTrain').onclick=()=>{showLocal(false);startMatch(1,true);};
+ $('lobbyCpu').onclick=()=>{showLocal(false);rafaDifficulty.showModal();};
  $('rafaDifficultyBack').onclick=()=>rafaDifficulty.close();
  rafaDifficulty.querySelectorAll('[data-rafa-level]').forEach(button=>button.onclick=()=>{
   localAIDifficulty=button.dataset.rafaLevel;
