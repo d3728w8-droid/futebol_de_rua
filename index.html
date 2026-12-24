@@ -4925,6 +4925,8 @@ function updateMatchRainbow(a,dt){
  // No Treino Livre, evita que passos de tempo quase nulos deixem a lambreta presa numa pose.
  if(match.training)dt=Math.max(dt,1/120);
  const state=a.air;
+ // No Treino Livre, mantém a posse durante a sequência de levantamento da lambreta.
+ if(match.training&&!state.hit&&match.owner!==a)match.owner=a;
  const before=a.rig.g.position.clone();
  const oldClock=state.clock;state.clock+=dt*state.phaseSpeed;
  const time=state.hit?state.clock:Math.min(state.clock,state.contact);
