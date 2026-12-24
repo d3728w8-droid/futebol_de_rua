@@ -3399,8 +3399,8 @@ plazaAsphalt.material=new T.MeshStandardMaterial({map:courtTiles,roughness:.96})
 plazaAsphalt.name='Piso_Terracota_Com_Placas';
 plazaAsphalt.castShadow=false;
 for(const side of [-1,1]){
- const sideWalk=registerTrainingOrangeFloor(box(walkWidth,.14,asphaltLength+2*walkWidth,side*(asphaltWidth+walkWidth)/2,-.07,0,mats.concrete,plaza));
- const endWalk=registerTrainingOrangeFloor(box(asphaltWidth,.14,walkWidth,0,-.07,side*(asphaltLength+walkWidth)/2,mats.concrete,plaza));
+ const sideWalk=registerTrainingOrangeFloor(box(walkWidth,.14,asphaltLength+2*walkWidth,side*(asphaltWidth+walkWidth)/2,-.10,0,mats.concrete,plaza));
+ const endWalk=registerTrainingOrangeFloor(box(asphaltWidth,.14,walkWidth,0,-.10,side*(asphaltLength+walkWidth)/2,mats.concrete,plaza));
  sideWalk.castShadow=endWalk.castShadow=false;
 }
 const city=new T.Group();
@@ -3435,7 +3435,7 @@ function cityBox(w,h,d,x,y,z,material){
 }
 for(const side of [-1,1]){
  // Calçada interna, avenida longitudinal e quarteirões do outro lado.
- cityGround('Piso_Praca_Urbana',2.4,37.4,side*9.15,-.013,0,mats.concrete);
+ cityGround('Piso_Praca_Urbana',2.4,37.4,side*9.15,-.03,0,mats.concrete);
  cityBox(.22,.14,37.4,side*10.45,-.034,0,curb);
  cityGround('Calcada_Quarteirao',20,37.4,side*27.4,-.014,0,mats.concrete);
  for(const end of [-1,1]){
